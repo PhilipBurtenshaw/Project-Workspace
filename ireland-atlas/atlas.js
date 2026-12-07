@@ -153,7 +153,7 @@ const LUAS_COLOR = { red: '#f15a50', green: '#2bd177', unknown: '#a8b1c5' };
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 // Every tram stop in the Dublin area, plus the tram routes with their track geometry;
 // each stop is matched to the line whose track it sits on
-const LUAS_QUERY = '[out:json][timeout:25];node["railway"="tram_stop"](53.20,-6.50,53.45,-6.05);out body;rel["route"="tram"](53.20,-6.50,53.45,-6.05);out geom;';
+const LUAS_QUERY = '[out:json][timeout:25];(node["railway"="tram_stop"](53.20,-6.50,53.45,-6.05);node["public_transport"="stop_position"]["tram"="yes"](53.20,-6.50,53.45,-6.05););out body;rel["route"="tram"](53.20,-6.50,53.45,-6.05);out geom;';
 async function luasFromOSM() {
   let json, lastErr;
   for (const url of OVERPASS) {
@@ -205,8 +205,11 @@ addLayer({
   id: 'luas', label: 'Luas stops', color: '#2bd177',
   async load() {
     let stops, partial = false;
-    try { stops = await luasFromOSM(); if (!stops.length) throw new Error('no stops'); }
-    catch (e) { console.warn('Overpass failed, using SDCC data', e); stops = await luasFromSDCC(); partial = true; }
+    if (Array.isArray(window.LUAS) && window.LUAS.length) stops = window.LUAS;      // data/luas.js (build_luas_data.py)
+    else {
+      try { stops = await luasFromOSM(); if (!stops.length) throw new Error('no stops'); }
+      catch (e) { console.warn('Overpass failed, using SDCC data', e); stops = await luasFromSDCC().catch(() => []); partial = true; }
+    }
     let n = 0;
     for (const s of stops) {
       if (!validCoord(s.lat, s.lng)) continue;
