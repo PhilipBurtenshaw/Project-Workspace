@@ -103,6 +103,20 @@
   }
   .chip:hover { border-color: rgba(220,226,240,0.35); }
   .chip.active { color: var(--text); border-color: var(--gold); }
+  .chip.toggle.active { background: rgba(230,178,110,0.12); }
+  .hero-count { margin-top: 10px; font-size: 0.9rem; color: var(--gold); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 14px; padding: 12px; border: 1px solid rgba(220,226,240,0.12); border-radius: 10px; background: rgba(255,255,255,0.02); }
+  .facts div { min-width: 0; }
+  .facts dt { font-size: 0.72rem; text-transform: none; letter-spacing: 0; color: var(--muted); margin-bottom: 2px; }
+  .facts dd { margin: 0; font-size: 0.92rem; color: var(--text); overflow-wrap: anywhere; }
+  .fact-sub { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .trip { margin: 12px 0 0; font-size: 0.88rem; }
+  .trip a { color: var(--gold); }
+  .detail-note a { color: var(--gold); }
+  .safety { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid var(--gold); background: rgba(230,178,110,0.08); font-size: 0.85rem; line-height: 1.5; }
+  .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .next-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--gold); color: #10121a; font-size: 0.7rem; font-weight: 700; vertical-align: 2px; }
+  .list-empty { list-style: none; color: var(--muted); padding: 18px 4px; }
   .chip-label { align-self: center; font-size: 12px; color: var(--muted, #8b93a8); margin-left: 4px; }
   .chip-group { display: inline-flex; align-items: center; }
   .chip-group .chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
@@ -442,122 +456,123 @@ function computeLunarVisibility(ec, lat, lon) {
    confirmed points are approximated for a lightweight visibility model —
    they are not authoritative path tables. */
 
+// utHours = time of greatest eclipse (NASA decade tables, Fred Espenak, GSFC)
 const SOLAR = [
   {
-    id: "s2026-02-17", date: "2026-02-17", type: "annular",
+    id: "s2026-02-17", date: "2026-02-17", type: "annular", utHours: 12 + 13/60,
     title: "Annular eclipse over the Southern Ocean",
     blurb: "A remote annular eclipse over Antarctica and the far southern Indian Ocean, with a partial view from southern Africa and South America.",
     path: [ { lat: -50, lon: 10 }, { lat: -60, lon: 55 }, { lat: -64.7, lon: 86.8 }, { lat: -58, lon: 120 } ],
     widthKm: 616, magnitude: 0.963, falloffKm: 4200, duration: "2m20s",
   },
   {
-    id: "s2026-08-12", date: "2026-08-12", type: "total",
+    id: "s2026-08-12", date: "2026-08-12", type: "total", utHours: 17 + 47/60,
     title: "Total eclipse over the North Atlantic",
     blurb: "Arctic Canada, Greenland, Iceland and northern Spain.",
     path: [ { lat: 75, lon: -70 }, { lat: 70, lon: -40 }, { lat: 65.2, lon: -25.2 }, { lat: 50, lon: -8 }, { lat: 41.7, lon: 0.9 } ],
     widthKm: 294, falloffKm: 3500, duration: "2m18s",
   },
   {
-    id: "s2027-02-06", date: "2027-02-06", type: "annular",
+    id: "s2027-02-06", date: "2027-02-06", type: "annular", utHours: 16 + 0/60,
     title: "Annular eclipse across the South Atlantic",
     blurb: "A long arc from the South Pacific past the tip of South America, across the Atlantic toward southern Africa.",
     path: [ { lat: -45, lon: -95 }, { lat: -40, lon: -70 }, { lat: -31.3, lon: -48.5 }, { lat: -34, lon: 10 } ],
     widthKm: 282, magnitude: 0.928, falloffKm: 3200, duration: "7m51s",
   },
   {
-    id: "s2027-08-02", date: "2027-08-02", type: "total",
+    id: "s2027-08-02", date: "2027-08-02", type: "total", utHours: 10 + 7/60,
     title: "Total eclipse — the long one",
     blurb: "Southern Spain, North Africa, Egypt and the Arabian coast; among the longest totalities of the century.",
     path: [ { lat: 36.5, lon: -6 }, { lat: 34, lon: 2 }, { lat: 29, lon: 18 }, { lat: 25.7, lon: 32.6 }, { lat: 21, lon: 42 }, { lat: 11, lon: 47 } ],
     widthKm: 258, falloffKm: 3500, duration: "6m23s",
   },
   {
-    id: "s2028-01-26", date: "2028-01-26", type: "annular",
+    id: "s2028-01-26", date: "2028-01-26", type: "annular", utHours: 15 + 8/60,
     title: "Annular eclipse, Ecuador to Iberia",
     blurb: "Crosses Ecuador and the Amazon, out over the tropical Atlantic, then Spain and Portugal.",
     path: [ { lat: -2, lon: -80 }, { lat: -2, lon: -60 }, { lat: 3, lon: -51.5 }, { lat: 20, lon: -25 }, { lat: 36.5, lon: -7 } ],
     widthKm: 323, magnitude: 0.921, falloffKm: 3200, duration: "10m27s",
   },
   {
-    id: "s2028-07-22", date: "2028-07-22", type: "total",
+    id: "s2028-07-22", date: "2028-07-22", type: "total", utHours: 2 + 56/60,
     title: "Total eclipse over Australia",
     blurb: "The 'Great Australasian Eclipse' — Kimberley coast to Sydney, then over the Tasman Sea to New Zealand.",
     path: [ { lat: -14, lon: 122 }, { lat: -15.6, lon: 126.7 }, { lat: -25, lon: 135 }, { lat: -33.9, lon: 151 }, { lat: -45.9, lon: 170.5 } ],
     widthKm: 230, falloffKm: 3200, duration: "5m10s",
   },
   {
-    id: "s2029-01-14", date: "2029-01-14", type: "partial",
+    id: "s2029-01-14", date: "2029-01-14", type: "partial", utHours: 17 + 13/60,
     title: "Deep partial eclipse over Arctic Canada",
     blurb: "Greatest eclipse over the Northwest Territories; visible across most of North America.",
     center: { lat: 63.7, lon: -114.2 }, radiusKm: 4500, maxPercent: 87,
   },
   {
-    id: "s2029-06-12", date: "2029-06-12", type: "partial",
+    id: "s2029-06-12", date: "2029-06-12", type: "partial", utHours: 4 + 6/60,
     title: "Partial eclipse near Baffin Bay",
     blurb: "Best seen from Greenland, eastern Canada and northern Europe.",
     center: { lat: 66.8, lon: -66.2 }, radiusKm: 4200, maxPercent: 46,
   },
   {
-    id: "s2029-07-11", date: "2029-07-11", type: "partial",
+    id: "s2029-07-11", date: "2029-07-11", type: "partial", utHours: 15 + 37/60,
     title: "Partial eclipse over the far south",
     blurb: "Greatest eclipse over the Southern Ocean; visible from southern Chile and Argentina.",
     center: { lat: -64.3, lon: -85.6 }, radiusKm: 4000, maxPercent: 23,
   },
   {
-    id: "s2029-12-05", date: "2029-12-05", type: "partial",
+    id: "s2029-12-05", date: "2029-12-05", type: "partial", utHours: 15 + 3/60,
     title: "Deep partial eclipse south of Australia",
     blurb: "Greatest eclipse over the Southern Ocean; visible from southern Australia and Antarctica.",
     center: { lat: -67.5, lon: 135.7 }, radiusKm: 4500, maxPercent: 89,
   },
   {
-    id: "s2030-06-01", date: "2030-06-01", type: "annular",
+    id: "s2030-06-01", date: "2030-06-01", type: "annular", utHours: 6 + 29/60,
     title: "Annular eclipse, Sahara to Japan",
     blurb: "Algeria, Greece and Turkey, across Central Asia and Siberia, to Japan.",
     path: [ { lat: 32, lon: -2 }, { lat: 36, lon: 16 }, { lat: 40, lon: 34 }, { lat: 50, lon: 55 }, { lat: 56.5, lon: 80.1 }, { lat: 45, lon: 110 }, { lat: 35, lon: 135 } ],
     widthKm: 250, magnitude: 0.944, falloffKm: 3200, duration: "5m21s",
   },
   {
-    id: "s2030-11-25", date: "2030-11-25", type: "total",
+    id: "s2030-11-25", date: "2030-11-25", type: "total", utHours: 6 + 51/60,
     title: "Total eclipse, Africa to Australia",
     blurb: "Namibia, Botswana and Mozambique, then a long arc over the Indian Ocean to southern Australia.",
     path: [ { lat: -24, lon: 15 }, { lat: -22, lon: 27 }, { lat: -25, lon: 34 }, { lat: -31, lon: 65 }, { lat: -33, lon: 122 } ],
     widthKm: 210, falloffKm: 3300,
   },
   {
-    id: "s2031-11-14", date: "2031-11-14", type: "hybrid",
+    id: "s2031-11-14", date: "2031-11-14", type: "hybrid", utHours: 21 + 7/60,
     title: "Hybrid eclipse over the Pacific",
     blurb: "A brief total/annular path over the central Pacific grazing Panama and Colombia; a much wider area sees a partial eclipse across North America.",
     path: [ { lat: 5, lon: -100 }, { lat: 7, lon: -85 }, { lat: 9, lon: -75 } ],
     widthKm: 120, falloffKm: 4200, approx: true,
   },
   {
-    id: "s2033-03-30", date: "2033-03-30", type: "total",
+    id: "s2033-03-30", date: "2033-03-30", type: "total", utHours: 18 + 2/60,
     title: "Total eclipse over Alaska",
     blurb: "Crosses Siberia and the Arctic before reaching Alaska — the next total eclipse visible from the United States.",
     path: [ { lat: 68, lon: 150 }, { lat: 75, lon: 178 }, { lat: 72, lon: -160 } ],
     widthKm: 480, falloffKm: 3500, approx: true,
   },
   {
-    id: "s2034-03-20", date: "2034-03-20", type: "total",
+    id: "s2034-03-20", date: "2034-03-20", type: "total", utHours: 10 + 18/60,
     title: "Total eclipse, Africa to South Asia",
     blurb: "Nigeria and Chad, across Sudan and the Arabian Peninsula, into Afghanistan, Pakistan, India and China.",
     path: [ { lat: 10, lon: 5 }, { lat: 15, lon: 25 }, { lat: 25, lon: 50 }, { lat: 30, lon: 70 }, { lat: 28, lon: 90 } ],
     widthKm: 200, falloffKm: 3400, approx: true,
   },
   {
-    id: "s2034-09-12", date: "2034-09-12", type: "annular",
+    id: "s2034-09-12", date: "2034-09-12", type: "annular", utHours: 16 + 19/60,
     title: "Annular eclipse (path not yet modeled)",
     blurb: "Confirmed as an annular eclipse (Saros 135), but this calendar doesn't yet model its ground path — check NASA's eclipse site closer to the date.",
     unmodeled: true,
   },
   {
-    id: "s2035-03-09", date: "2035-03-09", type: "annular",
+    id: "s2035-03-09", date: "2035-03-09", type: "annular", utHours: 23 + 5/60,
     title: "Annular eclipse (path not yet modeled)",
     blurb: "Confirmed as an annular eclipse (Saros 140), but this calendar doesn't yet model its ground path — check NASA's eclipse site closer to the date.",
     unmodeled: true,
   },
   {
-    id: "s2035-09-02", date: "2035-09-02", type: "total",
+    id: "s2035-09-02", date: "2035-09-02", type: "total", utHours: 1 + 56/60,
     title: "Total eclipse, China to Japan",
     blurb: "Northern China and Korea, ending over Japan.",
     path: [ { lat: 40, lon: 110 }, { lat: 38, lon: 127 }, { lat: 36, lon: 138 } ],
@@ -667,6 +682,8 @@ let state = {
   customLabel: "",
   openId: null,
   filter: "all", // all | solar | lunar
+  visibleOnly: false,
+  showPast: false,
 };
 
 /* ---------- your places (kept in this browser only) ---------- */
@@ -695,6 +712,9 @@ function useCustomPlace(name, lat, lon) {
   state.customLon = String(lon);
   state.customLabel = name;
 }
+
+state.visibleOnly = store.get("eclipse-visibleOnly", false) === true;
+state.showPast = store.get("eclipse-showPast", false) === true;
 
 // A shared link (?lat=&lon=) wins; otherwise reopen the last place this browser used
 const last = store.get(LAST_KEY, null);
@@ -968,6 +988,64 @@ function visibilityFor(ec, lat, lon) {
   return ec.kind === "solar" ? computeSolarVisibility(ec, lat, lon) : computeLunarVisibility(ec, lat, lon);
 }
 
+/* ---------- timing, countdown, nearest path, calendar, sharing ---------- */
+function greatestDate(ec) {
+  if (typeof ec.utHours !== "number") return null;
+  const [y, m, d] = ec.date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d) + ec.utHours * 3600000);
+}
+function localTime(dt) {
+  return dt.toLocaleString([], { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+}
+function daysUntil(iso) { return Math.round((new Date(iso + "T00:00:00Z") - TODAY) / 86400000); }
+function countdown(iso) {
+  const d = daysUntil(iso);
+  if (d < 0) return "";
+  if (d === 0) return "Today";
+  if (d === 1) return "Tomorrow";
+  if (d < 60) return `In ${d} days`;
+  if (d < 730) return `In ${d} days (about ${Math.round(d / 30.44)} months)`;
+  return `In about ${(d / 365.25).toFixed(1)} years`;
+}
+// Nearest point of a central path (total/annular) to the viewer, and how far its edge is
+function nearestOnPath(lat, lon, path) {
+  let best = { d: Infinity, lat: 0, lon: 0 };
+  for (let i = 0; i < path.length; i++) {
+    const steps = i < path.length - 1 ? 20 : 1;
+    const dLon = i < path.length - 1 ? normalizeLon(path[i + 1].lon - path[i].lon) : 0;
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps;
+      const plat = i < path.length - 1 ? path[i].lat + (path[i + 1].lat - path[i].lat) * t : path[i].lat;
+      const plon = normalizeLon(path[i].lon + dLon * t);
+      const d = distanceKm(lat, lon, plat, plon);
+      if (d < best.d) best = { d, lat: plat, lon: plon };
+    }
+  }
+  return best;
+}
+function fmtCoord(lat, lon) { return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? "E" : "W"}`; }
+function eclipseLink(ec) { return buildShareURL().split("#")[0] + "#" + ec.id.slice(1); }
+function downloadICS(ec, label, vis) {
+  const g = greatestDate(ec) || new Date(ec.date + "T12:00:00Z");
+  const stamp = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const start = new Date(g - 90 * 60000), end = new Date(+g + 90 * 60000);
+  const esc = (t) => String(t).replace(/[\\,;]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+  const what = `${ec.kind === "solar" ? "Solar" : "Lunar"} eclipse (${TYPE_LABEL[ec.type].toLowerCase()})`;
+  const desc = `${ec.title}. ${ec.blurb} From ${label}: about ${vis.percent}% visible. ` +
+    (ec.kind === "solar" ? "Never look at the Sun without certified eclipse glasses. " : "") + `Details: ${eclipseLink(ec)}`;
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Eclipse Calendar//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:${ec.id}@philipburtenshaw.github.io`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+    `SUMMARY:${esc(what)}`, `DESCRIPTION:${esc(desc)}`, `URL:${eclipseLink(ec)}`,
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:${esc(what + " tomorrow")}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  a.download = `eclipse-${ec.date}.ics`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const SAFETY = `<p class="safety"><b>Watch safely:</b> never look at the Sun directly, or through a camera, binoculars or a telescope, without a proper solar filter. Use certified eclipse glasses (ISO 12312-2) or a pinhole projector. Only during the brief total phase of a total eclipse is it safe to look with the naked eye.</p>`;
+
 function render() {
   const { lat, lon, valid } = activeCoords();
   const label = locationLabel();
@@ -1055,6 +1133,14 @@ function render() {
     });
     filterRow.appendChild(btn);
   });
+  [["visibleOnly", "Visible from here"], ["showPast", "Show past eclipses"]].forEach(([key, text]) => {
+    const btn = document.createElement("button");
+    btn.className = "chip toggle" + (state[key] ? " active" : "");
+    btn.setAttribute("aria-pressed", state[key]);
+    btn.textContent = (state[key] ? "✓ " : "") + text;
+    btn.addEventListener("click", () => { state[key] = !state[key]; store.set("eclipse-" + key, state[key]); render(); });
+    filterRow.appendChild(btn);
+  });
 
   const events = allEvents();
   const rows = valid ? events.map((ec) => ({ ...ec, vis: visibilityFor(ec, lat, lon) })) : [];
@@ -1087,6 +1173,7 @@ function render() {
           <span class="hero-glyph">${next.kind === "solar" ? solarGlyphSVG(next.vis.percent, 44, next.vis.central, next.type === "annular" && next.vis.central) : lunarGlyphSVG(next.vis.percent, 44, next.vis.central)}</span>
         </div>
         <div class="hero-caption">${caption}</div>
+        <div class="hero-count">${escHtml(countdown(next.date))}${greatestDate(next) ? ` · greatest eclipse ${escHtml(localTime(greatestDate(next)))}` : ""}</div>
       `;
     } else {
       hero.innerHTML = "";
@@ -1098,7 +1185,16 @@ function render() {
   // list
   const list = document.getElementById("list");
   list.innerHTML = "";
-  const filtered = rows.filter((r) => state.filter === "all" || r.kind === state.filter);
+  const filtered = rows.filter((r) => (state.filter === "all" || r.kind === state.filter)
+    && (state.showPast || state.openId === r.id || daysUntil(r.date) >= 0)
+    && (!state.visibleOnly || state.openId === r.id || (r.vis.percent || 0) > 0));
+  const nextId = (filtered.find((r) => daysUntil(r.date) >= 0) || {}).id;
+  if (!filtered.length) {
+    const li = document.createElement("li");
+    li.className = "list-empty";
+    li.textContent = state.visibleOnly ? "No eclipses visible from here with these filters. Try turning off \"Visible from here\"." : "No eclipses match these filters.";
+    list.appendChild(li);
+  }
 
   let lastYear = null;
   filtered.forEach((ec) => {
@@ -1114,6 +1210,7 @@ function render() {
 
     const li = document.createElement("li");
     li.className = "list-item";
+    li.id = "ec-" + ec.id;
     const isPast = new Date(ec.date) < TODAY;
     const isOpen = state.openId === ec.id;
     const percentText = ec.vis.percent === null ? "—" : `${ec.vis.percent}%`;
@@ -1130,7 +1227,7 @@ function render() {
       <span class="row-date"><span class="${isPast ? "faded" : ""}">${formatDate(ec.date)}</span></span>
       <span class="row-glyph">${glyph}</span>
       <span class="row-title">
-        <span class="${isPast ? "faded" : ""}">${ec.title}</span>
+        <span class="${isPast ? "faded" : ""}">${ec.title}</span>${ec.id === nextId ? '<span class="next-badge">Next</span>' : ""}
         <span class="row-type">${ec.kind === "lunar" ? "Lunar · " : "Solar · "}${TYPE_LABEL[ec.type]}</span>
       </span>
       <span class="row-percent ${ec.kind === "lunar" ? "lunar" : ""}">${percentText}</span>
@@ -1168,13 +1265,49 @@ function render() {
           ? solarMiniMap(ec, lat, lon) + `<p class="detail-map-caption">Stylized path preview, not to scale. Gold line/circle = eclipse path or visibility zone; ring = your location.</p>`
           : lunarMiniMap(ec, lat, lon) + `<p class="detail-map-caption">Stylized day/night band at peak eclipse. Dashed line = local midnight under the Moon; solid line = your longitude.</p>`;
       }
+      const g = greatestDate(ec);
+      const cd = countdown(ec.date);
+      // At-a-glance summary first, so the key answers are found without reading
+      let seeText;
+      if (ec.unmodeled) seeText = "Not modelled yet";
+      else if (ec.vis.percent === 0) seeText = "Not visible";
+      else if (ec.kind === "solar" && ec.vis.central) seeText = ec.type === "annular" ? `Ring of fire (${ec.vis.percent}% covered)` : "Inside the path of totality";
+      else if (ec.kind === "solar") seeText = `Partial, ${ec.vis.percent}% of the Sun covered`;
+      else seeText = ec.vis.central ? "Total lunar eclipse, Moon up" : `About ${ec.vis.percent}% visible`;
+      const facts = [
+        ["When", `${formatDate(ec.date)}${cd ? `<span class="fact-sub">${escHtml(cd)}</span>` : ""}`],
+        [`From ${escHtml(label)}`, `${escHtml(seeText)}`],
+        g ? ["Greatest eclipse", `${escHtml(localTime(g))}<span class="fact-sub">${ec.kind === "lunar" ? "Same moment everywhere it's visible" : "Worldwide; your local maximum may be an hour or two either side"}</span>`] : null,
+        ec.duration ? [ec.type === "annular" ? "Ring lasts" : "Totality lasts", `up to ${escHtml(ec.duration)}<span class="fact-sub">on the centre line${ec.widthKm ? `, path ~${ec.widthKm} km wide` : ""}</span>`] : null,
+      ].filter(Boolean);
+      const factsHTML = `<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+      let pathLine = "";
+      if (valid && ec.kind === "solar" && ec.path && !ec.vis.central) {
+        const n = nearestOnPath(lat, lon, ec.path), edge = Math.max(0, Math.round(n.d - ec.widthKm / 2));
+        const word = ec.type === "annular" ? "annularity" : ec.type === "hybrid" ? "the central path" : "totality";
+        pathLine = `<p class="trip"><b>Plan a trip:</b> the path of ${word} is about ${edge.toLocaleString()} km away at its nearest point, near ${fmtCoord(n.lat, n.lon)}. ` +
+          `<a href="https://www.openstreetmap.org/?mlat=${n.lat.toFixed(2)}&mlon=${n.lon.toFixed(2)}#map=5/${n.lat.toFixed(2)}/${n.lon.toFixed(2)}" target="_blank" rel="noopener">View on map ↗</a></p>`;
+      }
       detail.innerHTML = `
+        ${factsHTML}
         <p class="detail-text">${ec.blurb}</p>
-        ${approxFlag}
         <p class="detail-note">${note}</p>
-        ${durationLine}
+        ${approxFlag}
+        ${pathLine}
         ${mapHTML}
+        ${ec.kind === "solar" ? SAFETY : ""}
+        <div class="detail-actions">
+          ${daysUntil(ec.date) >= 0 ? '<button class="share-btn" data-act="ics">Add to calendar</button>' : ""}
+          <button class="share-btn" data-act="link">Copy link to this eclipse</button>
+        </div>
       `;
+      detail.querySelector('[data-act="ics"]')?.addEventListener("click", () => downloadICS(ec, label, ec.vis));
+      detail.querySelector('[data-act="link"]')?.addEventListener("click", async (ev) => {
+        const b = ev.currentTarget;
+        try { await navigator.clipboard.writeText(eclipseLink(ec)); b.textContent = "Copied!"; }
+        catch (_) { b.textContent = eclipseLink(ec); }
+        setTimeout(() => (b.textContent = "Copy link to this eclipse"), 2000);
+      });
     }
     li.appendChild(detail);
 
@@ -1270,7 +1403,18 @@ for (let i = 0; i < SHOOTING_STAR_COUNT; i++) {
   starfield.appendChild(line);
 }
 
-render();
+// A link like eclipse-calendar.html#2026-08-12 opens that eclipse and scrolls to it
+function openFromHash() {
+  const id = "s" + location.hash.slice(1), lid = "l" + location.hash.slice(1);
+  const ec = allEvents().find((e) => e.id === id || e.id === lid);
+  if (!ec) return false;
+  state.openId = ec.id;
+  render();
+  document.getElementById("ec-" + ec.id)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  return true;
+}
+window.addEventListener("hashchange", openFromHash);
+if (!openFromHash()) render();
 </script>
 </body>
 </html>

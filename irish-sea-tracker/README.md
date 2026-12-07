@@ -2,6 +2,12 @@
 
 Live map of ships in the Irish Sea, using AIS (the transponder signal ships broadcast).
 
+> **Status (December 2026):** AISStream, the free data feed this uses, closed to new sign-ups and shuts
+> down on 31 December 2026, so this tracker stops working then. The planned replacement is a home AIS
+> receiver (Raspberry Pi + RTL-SDR on 162 MHz, running AIS-catcher) feeding AISHub, which gives
+> contributors free API access to shared AIS data. Meanwhile the Ireland Atlas shows average shipping
+> traffic from EMSA / EMODnet instead of live positions.
+
 ```
 AISStream (websocket)  ──►  server.py  ──►  /api/vessels (JSON)  ──►  index.html (Leaflet map)
  your API key stays here      keeps the latest report per ship          refreshes every 5 s

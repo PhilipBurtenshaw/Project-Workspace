@@ -254,57 +254,43 @@ addLayer({
   }
 });
 
-/* Live ships (needs the local Irish Sea Tracker server) */
-const SHIP_KINDS = c => c === 30 ? ['Fishing', '#26956a'] : c >= 60 && c < 70 ? ['Passenger / ferry', '#1c6fd1'] : c >= 70 && c < 80 ? ['Cargo', '#d98a12']
-  : c >= 80 && c < 90 ? ['Tanker', '#c93b3b'] : c === 36 || c === 37 ? ['Sailing / leisure', '#7d5bc4'] : c >= 50 && c < 60 ? ['Tug / pilot / special', '#7d5bc4'] : ['Unknown', '#9aa3ad'];
-const ships = { markers: new Map(), timer: null };
-const shipIcon = (color, hdg) => L.divIcon({
-  className: '', iconSize: [18, 18], iconAnchor: [9, 9],
-  html: `<svg viewBox="-9 -9 18 18" width="18" height="18" style="transform:rotate(${Number(hdg) || 0}deg)"><polygon points="0,-8 5,7 0,4 -5,7" fill="${color}" stroke="#fff" stroke-width="1.2"/></svg>`
-});
-async function pollShips() {
-  const def = layerById('ships');
-  const url = safeUrl($('shipUrl').value);
-  if (!url) throw new Error('invalid URL');
-  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const list = await res.json();
-  const seen = new Set();
-  for (const v of list) {
-    if (!validCoord(v.lat, v.lon)) continue;
-    seen.add(v.mmsi);
-    const [label, color] = SHIP_KINDS(v.type);
-    const html = `<b>${esc(v.name || 'MMSI ' + v.mmsi)}</b><br>${label}<br>${esc(v.sog ?? '?')} kn, heading ${Math.round(v.hdg ?? 0)}°` + (v.dest ? `<br>To: ${esc(v.dest)}` : '');
-    let m = ships.markers.get(v.mmsi);
-    if (!m) { m = L.marker([v.lat, v.lon]).addTo(def.group).bindPopup(html); ships.markers.set(v.mmsi, m); }
-    m.setLatLng([v.lat, v.lon]).setIcon(shipIcon(color, v.hdg)).setPopupContent(html);
-  }
-  for (const [id, m] of ships.markers) if (!seen.has(id)) { def.group.removeLayer(m); ships.markers.delete(id); }
-  return seen.size;
-}
+/* Roads: motorways and national primary roads (data/roads.js, built by build_roads_data.py) */
+const ROAD_STYLE = {
+  motorway: { color: '#5aa9ff', weight: 3.5, opacity: .95 },
+  trunk: { color: '#9fd3c7', weight: 1.8, opacity: .8 }
+};
 addLayer({
-  id: 'ships', label: 'Live ships (AIS)', color: '#1c6fd1',
-  async load() { return pollShips(); },
-  poll: true,
-  onShow() {
-    $('shipControls').hidden = false;
-    clearInterval(ships.timer);
-    ships.timer = setInterval(() => refreshShips(), 10000);
-  },
-  onHide() {
-    $('shipControls').hidden = true; clearInterval(ships.timer); ships.timer = null;
-    setState(layerById('ships'), '');           // clear the status line once the layer is off
-    layerById('ships').loaded = false;          // re-ticking checks the tracker again
+  id: 'roads', label: 'Roads (motorways and national)', color: '#5aa9ff',
+  swatch: '<span class="swatches"><span class="ln" style="background:#5aa9ff;height:4px"></span><span class="ln" style="background:#9fd3c7;height:2px"></span></span>',
+  async load() {
+    if (!Array.isArray(window.ROADS) || !window.ROADS.length) throw new Error('road data not built yet (run build_roads_data.py)');
+    const trunk = [], motor = [];
+    for (const r of window.ROADS) {
+      const kindName = r.kind === 'motorway' ? 'motorway' : 'national primary road';
+      const line = L.polyline(r.lines, ROAD_STYLE[r.kind] || ROAD_STYLE.trunk)
+        .bindPopup(`<b>${esc(r.ref)}</b>${r.name ? ' · ' + esc(r.name) : ''}<br>${kindName}` + moreLinks(`${r.ref} road Ireland`, `${r.ref} ${kindName} Ireland`));
+      (r.kind === 'motorway' ? motor : trunk).push(line);
+    }
+    trunk.concat(motor).forEach(l => l.addTo(this.group));     // motorways drawn on top
+    return window.ROADS.length;
   }
 });
-const SHIPS_OFFLINE = HOSTED
-  ? 'Needs the Irish Sea Tracker running on your own computer'
-  : 'Tracker server unreachable (is it running?)';
-async function refreshShips() {
-  const def = layerById('ships');
-  try { setState(def, `${await pollShips()} vessels · ${new Date().toLocaleTimeString()}`); }
-  catch (e) { setState(def, SHIPS_OFFLINE, !HOSTED); }
-}
+
+/* Shipping traffic: how busy each sea lane is (EMSA route density via EMODnet Human Activities).
+   Live AIS ship positions were removed when the free AISStream service closed (December 2026). */
+addLayer({
+  id: 'shipping', label: 'Shipping traffic (busy sea lanes)', color: '#4fc3f7',
+  swatch: '<span class="swatches"><span class="ln" style="background:linear-gradient(90deg,#1e3a5f,#4fc3f7,#fff59d);height:6px;width:24px"></span></span>',
+  makeGroup: () => L.tileLayer.wms('https://ows.emodnet-humanactivities.eu/wms', {
+    layers: 'routedensity_allavg', format: 'image/png', transparent: true, opacity: 0.85, version: '1.3.0',
+    attribution: 'Shipping density: EMSA / EMODnet Human Activities'
+  }),
+  async load() {
+    // A WMS layer has no count; report trouble if the first tiles fail
+    this.group.once('tileerror', () => setState(this, 'Shipping map service not responding right now', true));
+    return null;
+  }
+});
 
 /* Dark-sky / telescope sites */
 addLayer({
@@ -316,6 +302,75 @@ addLayer({
     }
     return DARKSKY.length;
   }
+});
+
+/* Aircraft: live ADS-B positions from free public feeds (no key needed), refreshed every 15 s */
+const AIR_FEEDS = [
+  { url: 'https://api.adsb.lol/v2/point/53.5/-7.7/250', kind: 'readsb', credit: 'adsb.lol (ODbL)' },
+  { url: 'https://api.airplanes.live/v2/point/53.5/-7.7/250', kind: 'readsb', credit: 'airplanes.live' },
+  { url: 'https://opensky-network.org/api/states/all?lamin=51.2&lomin=-11&lamax=55.6&lomax=-5', kind: 'opensky', credit: 'The OpenSky Network' }
+];
+const air = { markers: new Map(), timer: null, credit: '' };
+const planeIcon = (hdg, ground) => L.divIcon({
+  className: '', iconSize: [20, 20], iconAnchor: [10, 10],
+  html: `<svg viewBox="-10 -10 20 20" width="20" height="20" style="transform:rotate(${Number(hdg) || 0}deg)"><path d="M0,-9 L1.4,-3 L8,1 L8,2.6 L1.4,0.8 L1,6 L3.2,7.6 L3.2,8.8 L0,8 L-3.2,8.8 L-3.2,7.6 L-1,6 L-1.4,0.8 L-8,2.6 L-8,1 L-1.4,-3 Z" fill="${ground ? '#9aa3ad' : '#f4f8ff'}" stroke="#0b1020" stroke-width="1"/></svg>`
+});
+function normaliseAir(feed, j) {
+  if (feed.kind === 'opensky') return (j.states || []).map(s => ({
+    id: s[0], call: (s[1] || '').trim(), lat: s[6], lon: s[5], alt: s[7] != null ? Math.round(s[7] * 3.281) : null,
+    spd: s[9] != null ? Math.round(s[9] * 1.944) : null, hdg: s[10], ground: s[8], type: '', reg: ''
+  }));
+  return (j.ac || j.aircraft || []).map(a => ({
+    id: a.hex, call: (a.flight || '').trim(), lat: a.lat, lon: a.lon, alt: typeof a.alt_baro === 'number' ? a.alt_baro : null,
+    spd: a.gs != null ? Math.round(a.gs) : null, hdg: a.track ?? a.true_heading, ground: a.alt_baro === 'ground', type: a.t || '', reg: a.r || ''
+  }));
+}
+async function fetchAircraft() {
+  let last;
+  for (const feed of AIR_FEEDS) {
+    try {
+      const res = await fetch(feed.url, { cache: 'no-store', signal: AbortSignal.timeout(9000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      air.credit = feed.credit;
+      return normaliseAir(feed, await res.json());
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('no feed');
+}
+async function pollAircraft() {
+  const def = layerById('aircraft');
+  const list = await fetchAircraft();
+  const seen = new Set();
+  for (const a of list) {
+    if (!a.id || !validCoord(a.lat, a.lon)) continue;
+    seen.add(a.id);
+    const title = a.call || a.reg || a.id.toUpperCase();
+    const html = `<b>${esc(title)}</b>${a.type ? ' · ' + esc(a.type) : ''}${a.reg && a.reg !== title ? '<br>Registration ' + esc(a.reg) : ''}` +
+      `<br>${a.ground ? 'On the ground' : (a.alt != null ? a.alt.toLocaleString() + ' ft' : 'Altitude unknown')}` +
+      (a.spd != null ? ` · ${a.spd} kt` : '') + (a.hdg != null ? ` · heading ${Math.round(a.hdg)}°` : '') +
+      `<div class="plinks"><a href="https://globe.adsb.lol/?icao=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Track ↗</a>` +
+      (a.call ? `<a href="https://duckduckgo.com/?q=${encodeURIComponent('flight ' + a.call)}" target="_blank" rel="noopener">Flight info ↗</a>` : '') + `</div>`;
+    let m = air.markers.get(a.id);
+    if (!m) { m = L.marker([a.lat, a.lon]).addTo(def.group).bindPopup(html); air.markers.set(a.id, m); }
+    m.setLatLng([a.lat, a.lon]).setIcon(planeIcon(a.hdg, a.ground)).setPopupContent(html);
+  }
+  for (const [id, m] of air.markers) if (!seen.has(id)) { def.group.removeLayer(m); air.markers.delete(id); }
+  air.status = `${seen.size} aircraft · live · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · ${air.credit}`;
+  return seen.size;
+}
+addLayer({
+  id: 'aircraft', label: 'Aircraft (live)', color: '#f4f8ff',
+  swatch: '<span class="swatches"><svg viewBox="-10 -10 20 20" width="14" height="14"><path d="M0,-9 L1.4,-3 L8,1 L8,2.6 L1.4,0.8 L1,6 L3.2,7.6 L3.2,8.8 L0,8 L-3.2,8.8 L-3.2,7.6 L-1,6 L-1.4,0.8 L-8,2.6 L-8,1 L-1.4,-3 Z" fill="#f4f8ff"/></svg></span>',
+  async load() { return pollAircraft(); },
+  onShow() {
+    clearInterval(air.timer);
+    air.timer = setInterval(async () => {
+      const def = layerById('aircraft');
+      try { await pollAircraft(); setState(def, air.status); def.countEl.textContent = air.markers.size.toLocaleString(); }
+      catch (e) { setState(def, 'Flight feeds busy; retrying', true); }
+    }, 15000);
+  },
+  onHide() { clearInterval(air.timer); air.timer = null; setState(layerById('aircraft'), ''); layerById('aircraft').loaded = false; }
 });
 
 /* Data centres (shared with the Ireland Data Centre maps) */
@@ -342,6 +397,40 @@ function setState(def, text, isError) {
   el.classList.toggle('loading', /^Loading/.test(text));   // spinner while a slow layer downloads
 }
 
+
+/* ── Themes: one click switches on a set of layers ── */
+const THEMES = [
+  { id: 'sea', label: 'Sea', layers: ['lighthouses', 'wrecks', 'shipping'] },
+  { id: 'move', label: 'Getting around', layers: ['railway', 'luas', 'roads'] },
+  { id: 'sky', label: 'Sky', layers: ['darksky', 'aircraft'] },
+  { id: 'power', label: 'Power', layers: ['datacentres'] }
+];
+function applyTheme(t) {
+  for (const def of layers) {
+    const want = t.layers.includes(def.id);
+    if (def.box.checked !== want) { def.box.checked = want; toggle(def); }
+  }
+  map.setView([53.45, -7.9], 7);
+  markTheme();
+  saveHash();
+}
+function markTheme() {
+  const on = layers.filter(l => l.box.checked).map(l => l.id).sort().join(',');
+  document.querySelectorAll('#themes button').forEach(b => {
+    const t = THEMES.find(x => x.id === b.dataset.id);
+    b.setAttribute('aria-pressed', [...t.layers].sort().join(',') === on);
+  });
+}
+function buildThemes() {
+  const host = $('themes'); if (!host) return;
+  host.innerHTML = '<span class="themes-label">Themes</span>' +
+    THEMES.map(t => `<button type="button" data-id="${t.id}" aria-pressed="false">${esc(t.label)}</button>`).join('');
+  host.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    applyTheme(THEMES.find(t => t.id === b.dataset.id));
+  });
+}
+
 function buildPanel() {
   const host = $('layers');
   for (const def of layers) {
@@ -353,7 +442,7 @@ function buildPanel() {
     def.box = label.querySelector('input');
     def.stateEl = label.querySelector('.state');
     def.countEl = label.querySelector('.count');
-    def.box.addEventListener('change', () => toggle(def));
+    def.box.addEventListener('change', () => { toggle(def); markTheme(); });
   }
 }
 
@@ -368,12 +457,11 @@ async function toggle(def) {
   try {
     const n = await def.loading;
     def.loaded = true;
-    def.countEl.textContent = n.toLocaleString();
-    setState(def, def.id === 'ships' ? `${n} vessels` : '');
-    if (def.poll) refreshShips();
+    def.countEl.textContent = n == null ? '' : n.toLocaleString();
+    setState(def, def.id === 'aircraft' ? air.status : def.id === 'shipping' ? 'Average traffic, darker = quieter' : '');
   } catch (e) {
     console.error(def.id, e);
-    if (def.id === 'ships') setState(def, SHIPS_OFFLINE, !HOSTED);
+    if (def.id === 'aircraft') setState(def, 'Flight feeds unavailable right now; untick and tick to retry', true);
     else setState(def, 'Could not load: ' + e.message, true);
   } finally {
     def.loading = null;                        // a failed load can be retried by re-ticking
@@ -404,11 +492,12 @@ $('toggle').addEventListener('click', () => {
   const open = $('panel').classList.toggle('open');
   $('toggle').setAttribute('aria-expanded', open);
 });
-$('shipUrl').addEventListener('change', () => { layerById('ships').loaded = false; if (layerById('ships').box.checked) toggle(layerById('ships')); });
 
 buildPanel();
+buildThemes();
 // Open the layers from a shared link, or start with the offline-safe layers
 const startLayers = readHash() || ['lighthouses', 'darksky'];
 for (const id of startLayers) { const d = layerById(id); d.box.checked = true; toggle(d); }
 hashReady = true;
 saveHash();
+markTheme();
