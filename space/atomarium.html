@@ -96,7 +96,9 @@ select{padding:.5rem 2rem .5rem .7rem;font-size:16px;border:1px solid var(--line
 
 /* table */
 .tablewrap{overflow-x:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:touch}
-.pt{--tile:clamp(46px,calc((100vw - 48px) / 18.5),70px);
+/* 18 tiles + 17 gaps (51px) + side padding (40px) + room for a scrollbar (20px) must fit the
+   content width, which is capped at 1240px, so the last group never spills off the edge */
+.pt{--tile:clamp(34px,calc((min(100vw, 1240px) - 111px) / 18),64px);
   display:grid;width:max-content;margin:0 auto;gap:3px;
   grid-template-columns:repeat(18,var(--tile));
   grid-template-rows:repeat(7,calc(var(--tile)*1.1)) 12px repeat(2,calc(var(--tile)*1.1))}
