@@ -47,6 +47,9 @@ button{cursor:pointer}
 .top-in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:9px;font:700 1.3rem/1 var(--display);letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto}
 .brand svg{width:28px;height:28px;flex:none}
+.back{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--accent);font-weight:600;font-size:.9rem;text-decoration:none;flex:none}
+.back:hover{border-color:var(--accent)}
+@media (max-width:380px){.back-txt{display:none}}
 .search{order:3;flex:1 1 100%;display:block}
 .search input{width:100%;padding:.6rem .85rem;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .search input::placeholder{color:var(--muted)}
@@ -176,6 +179,7 @@ footer{padding:8px 20px 40px;color:var(--muted);font-size:.85rem;max-width:80ch}
 
 <header class="top">
   <div class="top-in">
+    <a class="back" href="../portfolio/index.html" aria-label="Back to portfolio">←<span class="back-txt"> Portfolio</span></a>
     <a class="brand" href="#" aria-label="Atomarium home">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(30 16 16)"/>
