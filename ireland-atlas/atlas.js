@@ -308,6 +308,7 @@ addLayer({
 
 /* Aircraft: live ADS-B positions from free public feeds (no key needed), refreshed every 15 s */
 const AIR_FEEDS = [
+  { url: 'https://opendata.adsb.fi/api/v3/lat/53.5/lon/-7.7/dist/250', kind: 'readsb', credit: 'adsb.fi' },
   { url: 'https://api.adsb.lol/v2/point/53.5/-7.7/250', kind: 'readsb', credit: 'adsb.lol (ODbL)' },
   { url: 'https://api.airplanes.live/v2/point/53.5/-7.7/250', kind: 'readsb', credit: 'airplanes.live' },
   { url: 'https://opensky-network.org/api/states/all?lamin=51.2&lomin=-11&lamax=55.6&lomax=-5', kind: 'opensky', credit: 'The OpenSky Network' }
@@ -335,7 +336,7 @@ async function fetchAircraft() {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       air.credit = feed.credit;
       return normaliseAir(feed, await res.json());
-    } catch (e) { last = e; }
+    } catch (e) { last = e; console.warn('Aircraft feed failed:', feed.url, e.message); }
   }
   throw last || new Error('no feed');
 }
