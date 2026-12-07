@@ -307,7 +307,11 @@ addLayer({
 });
 
 /* Aircraft: live ADS-B positions from free public feeds (no key needed), refreshed every 15 s */
+// Paste your Cloudflare Worker address here (see cloudflare-worker/aircraft-relay.js), e.g.
+// 'https://ireland-atlas-aircraft.yourname.workers.dev'. The direct feeds below are kept as fallbacks.
+const AIRCRAFT_RELAY = 'https://ireland-atlas-aircraft.philip-burtenshaw.workers.dev';
 const AIR_FEEDS = [
+  ...(AIRCRAFT_RELAY ? [{ url: AIRCRAFT_RELAY, kind: 'relay', credit: 'relay' }] : []),
   { url: 'https://opendata.adsb.fi/api/v3/lat/53.5/lon/-7.7/dist/250', kind: 'readsb', credit: 'adsb.fi' },
   { url: 'https://api.adsb.lol/v2/point/53.5/-7.7/250', kind: 'readsb', credit: 'adsb.lol (ODbL)' },
   { url: 'https://api.airplanes.live/v2/point/53.5/-7.7/250', kind: 'readsb', credit: 'airplanes.live' },
@@ -324,7 +328,8 @@ function normaliseAir(feed, j) {
     spd: s[9] != null ? Math.round(s[9] * 1.944) : null, hdg: s[10], ground: s[8], type: '', reg: ''
   }));
   return (j.ac || j.aircraft || []).map(a => ({
-    id: a.hex, call: (a.flight || '').trim(), lat: a.lat, lon: a.lon, alt: typeof a.alt_baro === 'number' ? a.alt_baro : null,
+    id: a.hex, call: /^[A-Z0-9]{2,8}$/i.test((a.flight || '').trim()) && !/^0+$/.test(a.flight.trim()) ? a.flight.trim() : '',
+    isGroundVehicle: a.t === 'TWR' || a.r === 'TWR' || /^C\d/.test(a.category || ''), lat: a.lat, lon: a.lon, alt: typeof a.alt_baro === 'number' ? a.alt_baro : null,
     spd: a.gs != null ? Math.round(a.gs) : null, hdg: a.track ?? a.true_heading, ground: a.alt_baro === 'ground', type: a.t || '', reg: a.r || ''
   }));
 }
@@ -334,8 +339,9 @@ async function fetchAircraft() {
     try {
       const res = await fetch(feed.url, { cache: 'no-store', signal: AbortSignal.timeout(9000) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      air.credit = feed.credit;
-      return normaliseAir(feed, await res.json());
+      const j = await res.json();
+      air.credit = feed.kind === 'relay' ? (j.source || 'ADS-B feed') : feed.credit;
+      return normaliseAir(feed, j);
     } catch (e) { last = e; console.warn('Aircraft feed failed:', feed.url, e.message); }
   }
   throw last || new Error('no feed');
@@ -344,8 +350,10 @@ async function pollAircraft() {
   const def = layerById('aircraft');
   const list = await fetchAircraft();
   const seen = new Set();
+  // Aircraft get a wider frame than the other layers (Irish Sea, west Britain and the Atlantic approaches)
+  const inAirspace = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && lat >= 48 && lat <= 58.5 && lon >= -17 && lon <= 0;
   for (const a of list) {
-    if (!a.id || !validCoord(a.lat, a.lon)) continue;
+    if (!a.id || !inAirspace(a.lat, a.lon) || a.isGroundVehicle) continue;
     seen.add(a.id);
     const title = a.call || a.reg || a.id.toUpperCase();
     const html = `<b>${esc(title)}</b>${a.type ? ' · ' + esc(a.type) : ''}${a.reg && a.reg !== title ? '<br>Registration ' + esc(a.reg) : ''}` +
