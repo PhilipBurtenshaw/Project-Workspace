@@ -6,7 +6,7 @@
 <title>Ireland Atlas</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
-<link rel="stylesheet" href="atlas.css?v=14">
+<link rel="stylesheet" href="atlas.css?v=18">
 </head>
 <body>
 <div class="app">
@@ -14,7 +14,7 @@
     <header>
       <a class="back" href="../portfolio/index.html">← Back to portfolio</a>
       <h1>Ireland Atlas</h1>
-      <p>Lighthouses, shipwrecks, railways, roads, Luas, shipping lanes, aircraft, data centres and dark-sky sites on one map.</p>
+      <p>Lighthouses, shipwrecks, railways, roads, Luas, aircraft, data centres and dark-sky sites on one map.</p>
     </header>
     <div id="themes" class="themes" role="group" aria-label="Themes"></div>
 
@@ -32,7 +32,7 @@
     </section>
 
     <footer>
-      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at 2026. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Shipping traffic: EMSA route density via EMODnet Human Activities. Aircraft: adsb.lol / airplanes.live / OpenSky. Roads: OpenStreetMap contributors. Luas stops: OpenStreetMap contributors (SDCC open data as a fallback). The address bar keeps your layers and view, so you can share a link to exactly what you see.</p>
+      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at 2026. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Aircraft: adsb.lol / airplanes.live / OpenSky. Roads: OpenStreetMap contributors. Luas stops: OpenStreetMap contributors (SDCC open data as a fallback). The address bar keeps your layers and view, so you can share a link to exactly what you see.</p>
     </footer>
   </aside>
   <button id="toggle" type="button" aria-controls="panel" aria-expanded="true">☰ Layers</button>
@@ -46,6 +46,6 @@
 <script src="data/sites.js"></script>
 <script src="data/luas.js" onerror="void 0"></script>
 <script src="data/roads.js" onerror="void 0"></script>
-<script src="atlas.js?v=15"></script>
+<script src="atlas.js?v=18"></script>
 </body>
 </html>

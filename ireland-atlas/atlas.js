@@ -10,8 +10,26 @@ const moreLinks = (wikiQuery, webQuery = wikiQuery) =>
   `<a href="https://duckduckgo.com/?q=${encodeURIComponent(webQuery)}" target="_blank" rel="noopener">Web search ↗</a></div>`;
 const validCoord = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat >= 48 && lat <= 57 && lng >= -15 && lng <= -4;
 
-const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([53.4, -8.0], 7);
+// Everything in the Atlas is around Ireland: keep the map there. The frame covers the island, offshore
+// wrecks and the airspace the aircraft layer shows; the edges push back gently rather than stopping dead.
+const ATLAS_BOUNDS = L.latLngBounds([48.5, -16], [57.8, -2]);
+const HOME = { center: [53.4, -8.0], zoom: 7 };
+const map = L.map('map', { preferCanvas: true, zoomControl: false, minZoom: 6, maxBounds: ATLAS_BOUNDS, maxBoundsViscosity: 0.85 })
+  .setView(HOME.center, HOME.zoom);
 L.control.zoom({ position: 'topright' }).addTo(map);
+// "Back to Ireland" button under the zoom controls
+const HomeControl = L.Control.extend({
+  options: { position: 'topright' },
+  onAdd() {
+    const b = L.DomUtil.create('button', 'home-btn leaflet-bar');
+    b.type = 'button'; b.title = 'Back to all of Ireland'; b.setAttribute('aria-label', 'Back to all of Ireland');
+    b.textContent = '⌂';
+    L.DomEvent.disableClickPropagation(b);
+    L.DomEvent.on(b, 'click', () => map.setView(HOME.center, HOME.zoom));
+    return b;
+  }
+});
+new HomeControl().addTo(map);
 // OpenStreetMap tiles (no API key needed), darkened in atlas.css
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, className: 'dark-tiles' }).addTo(map);
 
@@ -276,22 +294,6 @@ addLayer({
   }
 });
 
-/* Shipping traffic: how busy each sea lane is (EMSA route density via EMODnet Human Activities).
-   Live AIS ship positions were removed when the free AISStream service closed (December 2026). */
-addLayer({
-  id: 'shipping', label: 'Shipping traffic (busy sea lanes)', color: '#4fc3f7',
-  swatch: '<span class="swatches"><span class="ln" style="background:linear-gradient(90deg,#1e3a5f,#4fc3f7,#fff59d);height:6px;width:24px"></span></span>',
-  makeGroup: () => L.tileLayer.wms('https://ows.emodnet-humanactivities.eu/wms', {
-    layers: 'routedensity_allavg', format: 'image/png', transparent: true, opacity: 0.85, version: '1.3.0',
-    attribution: 'Shipping density: EMSA / EMODnet Human Activities'
-  }),
-  async load() {
-    // A WMS layer has no count; report trouble if the first tiles fail
-    this.group.once('tileerror', () => setState(this, 'Shipping map service not responding right now', true));
-    return null;
-  }
-});
-
 /* Dark-sky / telescope sites */
 addLayer({
   id: 'darksky', label: 'Telescope & dark-sky sites', color: '#b48cff',
@@ -400,7 +402,7 @@ function setState(def, text, isError) {
 
 /* ── Themes: one click switches on a set of layers ── */
 const THEMES = [
-  { id: 'sea', label: 'Sea', layers: ['lighthouses', 'wrecks', 'shipping'] },
+  { id: 'sea', label: 'Sea', layers: ['lighthouses', 'wrecks'] },
   { id: 'move', label: 'Getting around', layers: ['railway', 'luas', 'roads'] },
   { id: 'sky', label: 'Sky', layers: ['darksky', 'aircraft'] },
   { id: 'power', label: 'Power', layers: ['datacentres'] }
@@ -458,7 +460,7 @@ async function toggle(def) {
     const n = await def.loading;
     def.loaded = true;
     def.countEl.textContent = n == null ? '' : n.toLocaleString();
-    setState(def, def.id === 'aircraft' ? air.status : def.id === 'shipping' ? 'Average traffic, darker = quieter' : '');
+    setState(def, def.id === 'aircraft' ? air.status : '');
   } catch (e) {
     console.error(def.id, e);
     if (def.id === 'aircraft') setState(def, 'Flight feeds unavailable right now; untick and tick to retry', true);
