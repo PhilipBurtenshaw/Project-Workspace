@@ -145,6 +145,11 @@ footer{padding:8px 20px 40px;color:var(--muted);font-size:.85rem;max-width:80ch}
 }
 .panel-bar{display:flex;align-items:center;gap:6px;padding:10px 12px 6px}
 .panel-bar .sp{flex:1}
+.iso-wrap{overflow-x:auto}
+.iso{width:100%;border-collapse:collapse;font-size:.9rem;margin:4px 0 6px}
+.iso th{text-align:left;font-weight:600;color:var(--muted);font-size:.8rem;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}
+.iso td{padding:5px 8px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.iso-decay{color:var(--muted);font-size:.8rem}
 .panel-bar .link-msg{font-size:13px;color:var(--muted,inherit);margin-right:4px}
 .panel-bar button{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:none;border-radius:8px}
 .panel-bar svg{width:20px;height:20px}
@@ -271,12 +276,18 @@ footer{padding:8px 20px 40px;color:var(--muted);font-size:.85rem;max-width:80ch}
     <div class="cfg" id="pCfg"></div>
     <div class="block-h">Electrons in each shell</div>
     <ul class="shells" id="pShells"></ul>
+    <div id="isoBlock" hidden>
+      <div class="block-h">Isotopes</div>
+      <div class="iso-wrap"><table class="iso"><thead><tr><th>Isotope</th><th>Natural abundance</th><th>Half-life</th></tr></thead><tbody id="pIso"></tbody></table></div>
+      <p class="note">Stable and naturally occurring isotopes first, then the longest-lived radioactive ones. Source: IAEA Live Chart of Nuclides.</p>
+    </div>
     <dl class="facts" id="pFacts"></dl>
     <p class="note" id="pNote"></p>
     <p class="note">Shell radii and the nucleus are drawn for clarity, not to scale.</p>
   </div>
 </aside>
 
+<script src="data/isotopes.js" onerror="void 0"></script>
 <script>
 (function(){
 'use strict';
@@ -780,6 +791,19 @@ function buildLegend(){
 var panel=$('panel'),scrim=$('scrim'),atom=new AtomView($('atomCanvas'),true);
 var lastFocus=null;
 function fact(k,v){return '<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';}
+// Isotopes from data/isotopes.js (build_isotopes.py); the section stays hidden if that file is missing
+var DECAY={'B-':'beta minus','B+':'beta plus','EC':'electron capture','A':'alpha','SF':'spontaneous fission','IT':'isomeric transition','P':'proton emission','N':'neutron emission','EC+B+':'electron capture / beta plus'};
+function escT(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function renderIsotopes(e){
+  var list=window.ISOTOPES&&window.ISOTOPES[e.z];
+  $('isoBlock').hidden=!(list&&list.length);
+  if(!list||!list.length)return;
+  $('pIso').innerHTML=list.map(function(i){
+    var a=i[0],ab=i[1],hl=i[2],dm=i[3];
+    var d=dm?(DECAY[String(dm).toUpperCase()]||dm):'';
+    return '<tr><td><b>'+escT(e.sym)+'-'+a+'</b></td><td>'+(ab!=null?escT(ab)+'%':'—')+'</td><td>'+escT(hl||'—').replace(/10\^(-?\d+)/,'10<sup>$1</sup>')+(d?' <span class="iso-decay">('+escT(d)+')</span>':'')+'</td></tr>';
+  }).join('');
+}
 function renderPanel(e){
   state.sel=e.z;
   // Shareable link: atomarium.html#Fe opens iron
@@ -789,6 +813,7 @@ function renderPanel(e){
   $('pName').textContent=e.name;
   $('pSub').textContent='Atomic number '+e.z+', '+CATS[e.cat].label.toLowerCase();
   $('pCfg').innerHTML=e.cfg;
+  renderIsotopes(e);
   $('pShells').innerHTML=e.shells.map(function(n,i){return '<li><b>'+'KLMNOPQ'[i]+'</b>'+n+'</li>';}).join('');
   $('pFacts').innerHTML=
     fact('Atomic mass',massStr(e))+

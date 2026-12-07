@@ -164,24 +164,24 @@ out body;
 
 
 def open_stations():
-    last = None
+    last, data = None, None
     for url in OVERPASS_MIRRORS:                       # public servers are often busy: try each mirror twice
         for attempt in range(2):
             try:
                 r = requests.post(url, data={"data": OVERPASS_QUERY}, headers=UA, timeout=120)
                 r.raise_for_status()
+                data = r.json()                        # a busy server can answer 200 with an HTML error page
                 break
-            except requests.RequestException as e:
+            except (requests.RequestException, ValueError) as e:
                 last = e
-                print(f"   Overpass {url} attempt {attempt + 1} failed: {e}")
+                print(f"   Overpass {url} attempt {attempt + 1} failed: {str(e)[:120]}")
                 time.sleep(5)
-        else:
-            continue
-        break
-    else:
-        raise last
+        if data is not None:
+            break
+    if data is None:
+        raise requests.RequestException(f"every Overpass mirror failed ({last})")
     seen, out = set(), []
-    for el in r.json().get("elements", []):
+    for el in data.get("elements", []):
         t = el.get("tags", {})
         name = t.get("name")
         if not name or not in_ireland(el["lat"], el["lon"]) or name in seen:
@@ -227,21 +227,26 @@ def wikidata_years():
 
 
 def fill_years(stations, wd):
-    """Give stations with no opening year one from Wikidata: same name within 5 km, or any station within 300 m."""
+    """Give stations with no opening year one from Wikidata: same name within 5 km, or a name sharing a
+    main word (e.g. "Dublin Heuston" / "Heuston") within 1 km. A nearby station with an unrelated name is
+    never used: rebuilt stations such as Belfast Grand Central must not inherit the old station's year."""
     filled = 0
     for s in stations:
         if s["opened"] is not None:
             continue
         key = norm_name(s["name"])
+        words = {t for t in key.split() if len(t) >= 4}
         best = None
         for w in wd:
             d = km(s["lat"], s["lng"], w["lat"], w["lng"])
-            if (w["key"] == key and d <= 5) or d <= 0.3:
+            shared = words & {t for t in w["key"].split() if len(t) >= 4}
+            if (w["key"] == key and d <= 5) or (shared and d <= 1):
                 if best is None or d < best[0]:
                     best = (d, w)
         if best and (s["closed"] is None or best[1]["year"] <= s["closed"]):
             s["opened"] = best[1]["year"]
             s["opened_source"] = "wikidata"
+            s["opened_match"] = best[1]["name"]       # which Wikidata station the year came from
             filled += 1
     return filled
 
@@ -264,7 +269,10 @@ def main():
             print(f"OpenStreetMap: {len(op)} open stations ({dated} with an opening year)")
             stations += op
         except requests.RequestException as e:
-            print(f"OpenStreetMap request failed ({e}); continuing with closed stations only", file=sys.stderr)
+            # Never overwrite a good file with a half one: the open stations would vanish from the map
+            print(f"OpenStreetMap request failed ({e}).\nNothing was written; data/railway.js is unchanged. "
+                  "Try again in a few minutes, or use --no-osm for closed stations only.", file=sys.stderr)
+            return 1
 
     if not args.no_wikidata:
         missing = sum(1 for s in stations if s["opened"] is None)
@@ -287,4 +295,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
