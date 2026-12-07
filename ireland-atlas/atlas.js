@@ -152,7 +152,7 @@ function drawRail() {
 for (const id of ['railOpen', 'railClosed']) $(id).addEventListener('change', drawRail);
 rail.markers.forEach(({ s, m }) => m.bindPopup(() =>
   `<b>${esc(s.name)}</b><br>${esc([s.county, s.company].filter(Boolean).join(' · '))}` +
-  `<br>Opened: ${s.opened ?? 'year not sourced'}<br>Closed: ${s.closed ?? (s.source === 'osm' ? 'open' : 'year not sourced')}` +
+  `<br>Opened: ${s.opened ?? 'year not sourced'}${s.opened_source === 'wikidata' ? ' <small>(Wikidata)</small>' : ''}<br>Closed: ${s.closed ?? (s.source === 'osm' ? 'open' : 'year not sourced')}` +
   `<br><small>Source: ${s.source === 'osm' ? 'OpenStreetMap contributors' : s.source === 'sample' ? 'ILLUSTRATIVE SAMPLE, not verified (run build_railway_data.py)' : 'Wikipedia (CC BY-SA)'}</small>` +
   moreLinks(`${s.name} railway station`, `${s.name} railway station Ireland history`)));
 addLayer({
@@ -339,6 +339,7 @@ function layerById(id) { return layers.find(l => l.id === id); }
 function setState(def, text, isError) {
   const el = def.stateEl; if (!el) return;
   el.textContent = text; el.style.color = isError ? '#ff8a80' : '';
+  el.classList.toggle('loading', /^Loading/.test(text));   // spinner while a slow layer downloads
 }
 
 function buildPanel() {

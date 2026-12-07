@@ -8,6 +8,9 @@ Build data/railway.js for the Ireland Atlas from real sources.
                       of Ireland, excluding Luas / Dart-style light rail and metro tags.
                       Opening year is used only when OSM has a start_date; otherwise
                       it stays unknown (null). Data licence: ODbL.
+3. Opening years    : Wikidata "date of official opening" (P1619, or inception P571)
+                      for stations still missing a year, matched by name and distance.
+                      Data licence: CC0.
 
 Nothing is invented: a missing year stays null and the atlas says "not sourced".
 
@@ -15,6 +18,7 @@ Usage (from the "ireland-atlas" folder):
     pip install requests
     python build_railway_data.py            # writes data/railway.js
     python build_railway_data.py --no-osm   # closed stations only
+    python build_railway_data.py --no-wikidata   # skip filling opening years
 """
 import argparse
 import json
@@ -36,6 +40,19 @@ OVERPASS_MIRRORS = [
     "https://overpass.private.coffee/api/interpreter",
 ]
 LAT_RANGE, LNG_RANGE = (51.2, 55.6), (-10.9, -5.2)       # island of Ireland
+WIKIDATA_SPARQL = "https://query.wikidata.org/sparql"
+# Railway stations (any subclass) in Ireland or the UK that have a coordinate and an opening date;
+# UK results are trimmed to the island of Ireland afterwards
+WIKIDATA_QUERY = """
+SELECT ?item ?label ?coord ?opened ?inception WHERE {
+  VALUES ?country { wd:Q27 wd:Q145 }
+  ?item wdt:P31/wdt:P279* wd:Q55488 ; wdt:P17 ?country ; wdt:P625 ?coord .
+  OPTIONAL { ?item wdt:P1619 ?opened . }
+  OPTIONAL { ?item wdt:P571 ?inception . }
+  FILTER(BOUND(?opened) || BOUND(?inception))
+  ?item rdfs:label ?label . FILTER(LANG(?label) = "en")
+}
+"""
 
 
 # ── Wikipedia table parsing (stdlib only) ─────────────────────────────────────
@@ -173,9 +190,62 @@ def open_stations():
     return out
 
 
+# ── Wikidata opening years ────────────────────────────────────────────────────
+def norm_name(name):
+    """'Ennis railway station' / 'Ennis Station' / 'Ennis (Inis)' -> 'ennis'"""
+    n = re.sub(r"\(.*?\)", "", name.lower())
+    n = re.sub(r"\b(railway|train|rail)?\s*station\b|\bhalt\b", "", n)
+    return re.sub(r"[^a-z0-9]+", " ", n).strip()
+
+
+def km(lat1, lng1, lat2, lng2):
+    dx = (lng2 - lng1) * 111.32 * 0.6            # cos(53.5 deg) is about 0.6
+    dy = (lat2 - lat1) * 110.54
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def wikidata_years():
+    r = requests.get(WIKIDATA_SPARQL, params={"query": WIKIDATA_QUERY, "format": "json"},
+                     headers={**UA, "Accept": "application/sparql-results+json"}, timeout=180)
+    r.raise_for_status()
+    out = []
+    for b in r.json()["results"]["bindings"]:
+        m = re.match(r"Point\(([-\d.]+) ([-\d.]+)\)", b["coord"]["value"])
+        if not m:
+            continue
+        lng, lat = float(m.group(1)), float(m.group(2))
+        if not in_ireland(lat, lng):
+            continue
+        year = first_year((b.get("opened") or b.get("inception") or {}).get("value", ""))
+        if year:
+            out.append({"name": b["label"]["value"], "key": norm_name(b["label"]["value"]), "lat": lat, "lng": lng, "year": year})
+    return out
+
+
+def fill_years(stations, wd):
+    """Give stations with no opening year one from Wikidata: same name within 5 km, or any station within 300 m."""
+    filled = 0
+    for s in stations:
+        if s["opened"] is not None:
+            continue
+        key = norm_name(s["name"])
+        best = None
+        for w in wd:
+            d = km(s["lat"], s["lng"], w["lat"], w["lng"])
+            if (w["key"] == key and d <= 5) or d <= 0.3:
+                if best is None or d < best[0]:
+                    best = (d, w)
+        if best and (s["closed"] is None or best[1]["year"] <= s["closed"]):
+            s["opened"] = best[1]["year"]
+            s["opened_source"] = "wikidata"
+            filled += 1
+    return filled
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-osm", action="store_true", help="closed stations only")
+    ap.add_argument("--no-wikidata", action="store_true", help="don't fill missing opening years from Wikidata")
     args = ap.parse_args()
 
     stations, skipped = closed_stations()
@@ -191,6 +261,16 @@ def main():
             stations += op
         except requests.RequestException as e:
             print(f"OpenStreetMap request failed ({e}); continuing with closed stations only", file=sys.stderr)
+
+    if not args.no_wikidata:
+        missing = sum(1 for s in stations if s["opened"] is None)
+        try:
+            wd = wikidata_years()
+            print(f"Wikidata: {len(wd)} dated stations on the island of Ireland")
+            n = fill_years(stations, wd)
+            print(f"   filled {n} of {missing} missing opening years")
+        except requests.RequestException as e:
+            print(f"Wikidata request failed ({e}); opening years left as they were", file=sys.stderr)
 
     stations.sort(key=lambda s: (s["opened"] is None, s["opened"] or 0, s["name"]))
     OUT.write_text(

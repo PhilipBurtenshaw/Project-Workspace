@@ -56,3 +56,5 @@ footer{margin-top:14px}
 .pdetails table{border-collapse:collapse;margin-top:4px;font-size:12px}
 .pdetails th{text-align:left;font-weight:600;padding:2px 8px 2px 0;vertical-align:top;color:#4a556b;white-space:nowrap}
 .pdetails td{padding:2px 0;overflow-wrap:anywhere}
+@keyframes spin{to{transform:rotate(360deg)}}
+.state.loading::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
