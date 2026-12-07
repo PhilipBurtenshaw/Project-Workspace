@@ -950,6 +950,23 @@ $('todayName').textContent=tel.name;
 $('todayInfo').textContent='Electrons per shell: '+tel.shells.join(', ');
 $('today').addEventListener('click',function(){openPanel(tel.z,$('today'));});
 
+/* ---------- fit the table to the space it actually has ---------- */
+// Measures the table area (after padding and any scrollbar) and sizes 18 tiles + 17 gaps to fill it,
+// live as the window, zoom level or layout changes. The CSS clamp() is only the starting guess.
+(function(){
+  var wrap=$('tableView'),pt=$('pt');
+  if(!wrap||!pt||!window.ResizeObserver)return;
+  var fit=function(){
+    var cs=getComputedStyle(wrap);
+    var avail=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    var gap=parseFloat(getComputedStyle(pt).columnGap)||3;
+    var tile=Math.floor((avail-17*gap)/18);
+    if(avail>0)pt.style.setProperty('--tile',Math.max(30,Math.min(72,tile))+'px');
+  };
+  new ResizeObserver(fit).observe(wrap);
+  fit();
+})();
+
 /* ---------- init ---------- */
 buildTable();buildList();buildLegend();
 setView(window.innerWidth<800?'list':'table');
