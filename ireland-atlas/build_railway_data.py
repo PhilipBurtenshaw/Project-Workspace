@@ -41,16 +41,19 @@ OVERPASS_MIRRORS = [
 ]
 LAT_RANGE, LNG_RANGE = (51.2, 55.6), (-10.9, -5.2)       # island of Ireland
 WIKIDATA_SPARQL = "https://query.wikidata.org/sparql"
-# Railway stations (any subclass) in Ireland or the UK that have a coordinate and an opening date;
-# UK results are trimmed to the island of Ireland afterwards
+# Railway stations (any subclass) inside a box around the island of Ireland that have an opening date
 WIKIDATA_QUERY = """
 SELECT ?item ?label ?coord ?opened ?inception WHERE {
-  VALUES ?country { wd:Q27 wd:Q145 }
-  ?item wdt:P31/wdt:P279* wd:Q55488 ; wdt:P17 ?country ; wdt:P625 ?coord .
+  SERVICE wikibase:box {
+    ?item wdt:P625 ?coord .
+    bd:serviceParam wikibase:cornerSouthWest "Point(-10.9 51.2)"^^geo:wktLiteral .
+    bd:serviceParam wikibase:cornerNorthEast "Point(-5.2 55.6)"^^geo:wktLiteral .
+  }
+  ?item wdt:P31/wdt:P279* wd:Q55488 .
   OPTIONAL { ?item wdt:P1619 ?opened . }
   OPTIONAL { ?item wdt:P571 ?inception . }
   FILTER(BOUND(?opened) || BOUND(?inception))
-  ?item rdfs:label ?label . FILTER(LANG(?label) = "en")
+  OPTIONAL { ?item rdfs:label ?label . FILTER(LANG(?label) = "en") }
 }
 """
 
@@ -218,7 +221,8 @@ def wikidata_years():
             continue
         year = first_year((b.get("opened") or b.get("inception") or {}).get("value", ""))
         if year:
-            out.append({"name": b["label"]["value"], "key": norm_name(b["label"]["value"]), "lat": lat, "lng": lng, "year": year})
+            label = b.get("label", {}).get("value", "")
+            out.append({"name": label, "key": norm_name(label) if label else "", "lat": lat, "lng": lng, "year": year})
     return out
 
 
