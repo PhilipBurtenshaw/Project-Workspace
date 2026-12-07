@@ -378,11 +378,14 @@ function computeSolarVisibility(ec, lat, lon) {
   if (ec.path) {
     const d = minDistanceToPath(lat, lon, ec.path);
     const half = ec.widthKm / 2;
-    if (d <= half) return { percent: 100, central: true };
+    // In an annular eclipse the Moon is too small to cover the Sun: even inside the path a
+    // bright ring remains, so coverage peaks at the eclipse magnitude (Moon/Sun diameter), not 100%.
+    const peak = ec.type === "annular" ? Math.round(100 * (ec.magnitude || 0.94)) : 100;
+    if (d <= half) return { percent: peak, central: true };
     const beyond = d - half;
     const falloff = ec.falloffKm || 3000;
     if (beyond >= falloff) return { percent: 0, central: false };
-    return { percent: Math.round(100 * (1 - beyond / falloff)), central: false };
+    return { percent: Math.round(peak * (1 - beyond / falloff)), central: false };
   }
   const d = distanceKm(lat, lon, ec.center.lat, ec.center.lon);
   if (d >= ec.radiusKm) return { percent: 0, central: false };
@@ -399,17 +402,29 @@ function zenithLongitudeFromUT(utHours) {
   return normalizeLon(-utHours * 15);
 }
 
+// The eclipsed full Moon sits opposite the Sun, so its declination is roughly the negative of
+// the Sun's for that date. Combined with latitude this gives the Moon's altitude, so polar
+// summer (Moon never rises) and polar winter (Moon up all night) are handled.
+function sunDeclination(isoDate) {
+  const d = new Date(isoDate + "T12:00:00Z");
+  const doy = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000;
+  return 23.44 * Math.sin(toRad((360 / 365) * (doy - 81)));
+}
 function computeLunarVisibility(ec, lat, lon) {
   const zenithLon = zenithLongitudeFromUT(ec.utHours);
   const deltaDeg = angularLonDiff(lon, zenithLon);
   const hoursFromMidnight = deltaDeg / 15;
+  const dec = -sunDeclination(ec.date);
+  const sinAlt = Math.sin(toRad(lat)) * Math.sin(toRad(dec)) + Math.cos(toRad(lat)) * Math.cos(toRad(dec)) * Math.cos(toRad(deltaDeg));
+  const altitude = Math.asin(Math.max(-1, Math.min(1, sinAlt))) * 180 / Math.PI;
+  // Fully visible with the Moon 10° or more above the horizon, fading to nothing just below it
   let visibilityFactor;
-  if (hoursFromMidnight <= 4) visibilityFactor = 1;
-  else if (hoursFromMidnight >= 6.5) visibilityFactor = 0;
-  else visibilityFactor = 1 - (hoursFromMidnight - 4) / 2.5;
+  if (altitude >= 10) visibilityFactor = 1;
+  else if (altitude <= -1) visibilityFactor = 0;
+  else visibilityFactor = (altitude + 1) / 11;
   const depthPercent = ec.umbralMagnitude >= 1 ? 100 : Math.round(ec.umbralMagnitude * 100);
   const percent = Math.round(depthPercent * visibilityFactor);
-  return { percent, central: ec.umbralMagnitude >= 1, zenithLon, hoursFromMidnight };
+  return { percent, central: ec.umbralMagnitude >= 1, zenithLon, hoursFromMidnight, altitude };
 }
 
 /* ---------- data ----------
@@ -425,7 +440,7 @@ const SOLAR = [
     title: "Annular eclipse over the Southern Ocean",
     blurb: "A remote annular eclipse over Antarctica and the far southern Indian Ocean, with a partial view from southern Africa and South America.",
     path: [ { lat: -50, lon: 10 }, { lat: -60, lon: 55 }, { lat: -64.7, lon: 86.8 }, { lat: -58, lon: 120 } ],
-    widthKm: 616, falloffKm: 4200, duration: "2m20s",
+    widthKm: 616, magnitude: 0.963, falloffKm: 4200, duration: "2m20s",
   },
   {
     id: "s2026-08-12", date: "2026-08-12", type: "total",
@@ -439,7 +454,7 @@ const SOLAR = [
     title: "Annular eclipse across the South Atlantic",
     blurb: "A long arc from the South Pacific past the tip of South America, across the Atlantic toward southern Africa.",
     path: [ { lat: -45, lon: -95 }, { lat: -40, lon: -70 }, { lat: -31.3, lon: -48.5 }, { lat: -34, lon: 10 } ],
-    widthKm: 282, falloffKm: 3200, duration: "7m51s",
+    widthKm: 282, magnitude: 0.928, falloffKm: 3200, duration: "7m51s",
   },
   {
     id: "s2027-08-02", date: "2027-08-02", type: "total",
@@ -453,7 +468,7 @@ const SOLAR = [
     title: "Annular eclipse, Ecuador to Iberia",
     blurb: "Crosses Ecuador and the Amazon, out over the tropical Atlantic, then Spain and Portugal.",
     path: [ { lat: -2, lon: -80 }, { lat: -2, lon: -60 }, { lat: 3, lon: -51.5 }, { lat: 20, lon: -25 }, { lat: 36.5, lon: -7 } ],
-    widthKm: 323, falloffKm: 3200, duration: "10m27s",
+    widthKm: 323, magnitude: 0.921, falloffKm: 3200, duration: "10m27s",
   },
   {
     id: "s2028-07-22", date: "2028-07-22", type: "total",
@@ -491,7 +506,7 @@ const SOLAR = [
     title: "Annular eclipse, Sahara to Japan",
     blurb: "Algeria, Greece and Turkey, across Central Asia and Siberia, to Japan.",
     path: [ { lat: 32, lon: -2 }, { lat: 36, lon: 16 }, { lat: 40, lon: 34 }, { lat: 50, lon: 55 }, { lat: 56.5, lon: 80.1 }, { lat: 45, lon: 110 }, { lat: 35, lon: 135 } ],
-    widthKm: 250, falloffKm: 3200, duration: "5m21s",
+    widthKm: 250, magnitude: 0.944, falloffKm: 3200, duration: "5m21s",
   },
   {
     id: "s2030-11-25", date: "2030-11-25", type: "total",
@@ -609,11 +624,18 @@ const KNOWN_PLACES = [
   ["jerusalem", 31.7683, 35.2137], ["riyadh", 24.7136, 46.6753],
 ];
 
+// Offline matches must be the whole place name, so "Santiago de Compostela" or "Paris, Texas"
+// go to the live search instead of landing in Chile or France. "Paris, France" still matches
+// (the part before the comma is checked), and an unambiguous start like "manch" finds Manchester.
 function searchKnownPlaces(query) {
-  const q = query.trim().toLowerCase();
-  const exact = KNOWN_PLACES.find(([name]) => name === q);
+  const q = query.trim().toLowerCase().replace(/\s+/g, " ");
+  const head = q.split(",")[0].trim();
+  const exact = KNOWN_PLACES.find(([name]) => name === q || name === head);
   if (exact) return exact;
-  return KNOWN_PLACES.find(([name]) => name.includes(q) || q.includes(name));
+  if (head.length < 4 || head.includes(" ")) return null;
+  const starts = KNOWN_PLACES.filter(([name]) => name.startsWith(head));
+  const unique = new Set(starts.map(([, lat, lon]) => lat + "," + lon));
+  return unique.size === 1 ? starts[0] : null;
 }
 
 function escHtml(v) {
@@ -665,8 +687,16 @@ function locationLabel() {
 
 /* ---------- glyphs ---------- */
 
-function solarGlyphSVG(percent, size, central) {
+function solarGlyphSVG(percent, size, central, ring) {
   const r = size / 2 - 1;
+  if (ring) {   // annular: the Moon sits inside the Sun, leaving a bright ring
+    const c = size / 2;
+    return `
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+      <circle cx="${c}" cy="${c}" r="${r}" fill="var(--gold)" />
+      <circle cx="${c}" cy="${c}" r="${r * percent / 100}" fill="var(--bg)" />
+    </svg>`;
+  }
   const offset = (1 - percent / 100) * r * 1.9;
   const cx = size / 2, cy = size / 2;
   return `
@@ -940,8 +970,10 @@ function render() {
       let caption;
       if (next.vis.percent === 0) {
         caption = `Not visible from here — ${next.title.toLowerCase()}.`;
+      } else if (next.kind === "solar" && next.vis.central && next.type === "annular") {
+        caption = `You're within the path of annularity: the Moon covers about ${next.vis.percent}% of the Sun's width, leaving a bright ring.`;
       } else if (next.kind === "solar" && next.vis.central) {
-        caption = `You're within the path — this is a ${TYPE_LABEL[next.type].toLowerCase()} eclipse for you.`;
+        caption = `You're within the path — this is ${next.type === "hybrid" ? "a hybrid" : "a total"} eclipse for you.`;
       } else if (next.kind === "solar") {
         caption = `A partial eclipse — ${next.vis.percent}% of the sun's disc covered at maximum.`;
       } else if (next.vis.central) {
@@ -953,7 +985,7 @@ function render() {
         <div class="hero-eyebrow">Next ${kindWord} eclipse from ${escHtml(label)} · ${formatDate(next.date)}</div>
         <div class="hero-number-row">
           <span class="hero-number">${next.vis.percent}%</span>
-          <span class="hero-glyph">${next.kind === "solar" ? solarGlyphSVG(next.vis.percent, 44, next.vis.central) : lunarGlyphSVG(next.vis.percent, 44, next.vis.central)}</span>
+          <span class="hero-glyph">${next.kind === "solar" ? solarGlyphSVG(next.vis.percent, 44, next.vis.central, next.type === "annular" && next.vis.central) : lunarGlyphSVG(next.vis.percent, 44, next.vis.central)}</span>
         </div>
         <div class="hero-caption">${caption}</div>
       `;
@@ -989,7 +1021,7 @@ function render() {
     const glyph = ec.unmodeled
       ? `<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2,2"/></svg>`
       : ec.kind === "solar"
-      ? solarGlyphSVG(ec.vis.percent, 22, ec.vis.central)
+      ? solarGlyphSVG(ec.vis.percent, 22, ec.vis.central, ec.type === "annular" && ec.vis.central)
       : lunarGlyphSVG(ec.vis.percent, 22, ec.vis.central);
 
     const row = document.createElement("button");
@@ -1019,7 +1051,9 @@ function render() {
       } else if (ec.vis.percent === 0) {
         note = "Estimated to fall outside visibility range for this location.";
       } else if (ec.kind === "solar" && ec.vis.central) {
-        note = `Estimated to lie within the path of ${ec.type === "annular" ? "annularity" : ec.type === "hybrid" ? "totality or annularity" : "totality"} for this location.`;
+        note = ec.type === "annular"
+          ? `Estimated to lie within the path of annularity: the Moon covers about ${ec.vis.percent}% of the Sun's width, leaving a bright ring.`
+          : `Estimated to lie within the path of ${ec.type === "hybrid" ? "totality or annularity" : "totality"} for this location.`;
       } else if (ec.kind === "solar") {
         note = `Estimated obscuration at maximum: ${ec.vis.percent}% of the sun's diameter.`;
       } else if (ec.vis.central) {

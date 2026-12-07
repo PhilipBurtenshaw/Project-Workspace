@@ -4,6 +4,10 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = v => { try { const u = new URL(String(v)); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
+// "Find out more" links for a popup (opens in a new tab)
+const moreLinks = (wikiQuery, webQuery = wikiQuery) =>
+  `<div class="plinks"><a href="https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(wikiQuery)}" target="_blank" rel="noopener">Wikipedia ↗</a>` +
+  `<a href="https://duckduckgo.com/?q=${encodeURIComponent(webQuery)}" target="_blank" rel="noopener">Web search ↗</a></div>`;
 const validCoord = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat >= 48 && lat <= 57 && lng >= -15 && lng <= -4;
 
 const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([53.4, -8.0], 7);
@@ -35,7 +39,8 @@ addLayer({
       L.marker([h.lat, h.lng], { icon: pinIcon('#ffd166'), title: h.name }).addTo(this.group)
         .bindPopup(`<b>${esc(h.name)}</b><br>Light: ${h.flashes} flash${h.flashes > 1 ? 'es' : ''} every ${h.period}s` +
           `<br>${h.stay ? 'Overnight stays available' : 'No overnight stays'}` +
-          (h.verified ? '' : '<br><small>Characteristics not independently verified</small>'));
+          (h.verified ? '' : '<br><small>Characteristics not independently verified</small>') +
+          moreLinks(/lighthouse/i.test(h.name) ? h.name : h.name + ' Lighthouse', h.name + ' lighthouse Ireland'));
     }
     return LIGHTHOUSES.length;
   }
@@ -56,6 +61,17 @@ const yearOf = v => {
   const m = String(v).match(/(?:^|\D)(1[0-9]{3}|20[0-2][0-9])(?:\D|$)/);
   return m ? +m[1] : null;
 };
+// Every field the survey records for a wreck, tidied for reading
+const WRECK_SKIP = /^(objectid|fid|shape|globalid|x|y|lat|lon|latitude|longitude)$/i;
+function wreckDetails(a, lat, lng) {
+  const rows = Object.entries(a).filter(([k, v]) => !WRECK_SKIP.test(k) && v != null && String(v).trim() !== '').map(([k, v]) => {
+    if (typeof v === 'number' && Math.abs(v) > 1e10 && /date|time/i.test(k)) v = new Date(v).toISOString().slice(0, 10);
+    const label = k.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
+    return `<tr><th>${esc(label)}</th><td>${esc(v)}</td></tr>`;
+  });
+  rows.push(`<tr><th>Position</th><td>${lat.toFixed(4)}, ${lng.toFixed(4)}</td></tr>`);
+  return `<details class="pdetails"><summary>All survey details</summary><table>${rows.join('')}</table></details>`;
+}
 addLayer({
   id: 'wrecks', label: 'Shipwrecks', color: '#ffe4c5',
   // Clustered: thousands of wrecks stay fast on phones; clusters split from zoom 11
@@ -91,9 +107,11 @@ addLayer({
       const type = attr(a, 'VESSELTYPE', 'VESSEL_TYP', 'TYPE') || 'Unknown';
       const year = yearOf(attr(a, 'DATELOSS', 'DATE_LOSS', 'DATEOFLOSS', 'YEAR_LOSS', 'YEAR'));
       const depth = attr(a, 'WATERDEPTH', 'WATER_DEPT', 'DEPTH');
+      const named = !/unnamed|unidentified|unknown/i.test(name);
       markers.push(L.circleMarker([lat, lng], { radius: 3.5, color: '#fff6e6', weight: 1, fillColor: '#ffe4c5', fillOpacity: .9 })
         .bindPopup(() => `<b>${esc(name)}</b><br>${esc(type)}<br>Year lost: ${year ?? 'unknown'}` +
-          (depth ? `<br>Depth: ${esc(depth)}` : '')));
+          (depth ? `<br>Depth: ${esc(depth)}` : '') + wreckDetails(a, lat, lng) +
+          (named ? moreLinks(`${name} shipwreck`, `"${name}" shipwreck Ireland ${year ?? ''}`.trim()) : ''), { maxWidth: 300 }));
     }
     if (!markers.length) throw new Error('no valid coordinates');
     if (this.group.addLayers) this.group.addLayers(markers); else markers.forEach(m => this.group.addLayer(m));
@@ -135,9 +153,11 @@ for (const id of ['railOpen', 'railClosed']) $(id).addEventListener('change', dr
 rail.markers.forEach(({ s, m }) => m.bindPopup(() =>
   `<b>${esc(s.name)}</b><br>${esc([s.county, s.company].filter(Boolean).join(' · '))}` +
   `<br>Opened: ${s.opened ?? 'year not sourced'}<br>Closed: ${s.closed ?? (s.source === 'osm' ? 'open' : 'year not sourced')}` +
-  `<br><small>Source: ${s.source === 'osm' ? 'OpenStreetMap contributors' : s.source === 'sample' ? 'ILLUSTRATIVE SAMPLE, not verified (run build_railway_data.py)' : 'Wikipedia (CC BY-SA)'}</small>`));
+  `<br><small>Source: ${s.source === 'osm' ? 'OpenStreetMap contributors' : s.source === 'sample' ? 'ILLUSTRATIVE SAMPLE, not verified (run build_railway_data.py)' : 'Wikipedia (CC BY-SA)'}</small>` +
+  moreLinks(`${s.name} railway station`, `${s.name} railway station Ireland history`)));
 addLayer({
-  id: 'railway', label: 'Railway stations (current and closed)', color: '#57ffc2',
+  id: 'railway', label: 'Railway stations (open and closed)', color: '#57ffc2',
+  swatch: '<span class="swatches"><span class="sw sw-open"></span><span class="sw sw-closed"></span></span>',
   async load() { drawRail(); return RAILWAY.length; },
   onShow() { $('railControls').hidden = false; drawRail(); },
   onHide() { $('railControls').hidden = true; stopRail(); }
@@ -210,7 +230,8 @@ async function luasFromSDCC() {
   });
 }
 addLayer({
-  id: 'luas', label: 'Luas stops', color: '#2bd177',
+  id: 'luas', label: 'Luas stops (Red and Green lines)', color: '#2bd177',
+  swatch: '<span class="swatches"><span class="dot" style="background:#f15a50"></span><span class="dot" style="background:#2bd177"></span></span>',
   async load() {
     let stops, partial = false;
     if (Array.isArray(window.LUAS) && window.LUAS.length) stops = window.LUAS;      // data/luas.js (build_luas_data.py)
@@ -223,7 +244,8 @@ addLayer({
       if (!validCoord(s.lat, s.lng)) continue;
       const color = LUAS_COLOR[s.line];
       L.circleMarker([s.lat, s.lng], { radius: 5, color, fillColor: color, fillOpacity: .8, weight: 1 })
-        .bindPopup(`<b>${esc(s.name)}</b><br>${s.line === 'unknown' ? 'Luas' : (s.line === 'red' ? 'Red' : 'Green') + ' Line'} stop`).addTo(this.group);
+        .bindPopup(`<b>${esc(s.name)}</b><br>${s.line === 'unknown' ? 'Luas' : (s.line === 'red' ? 'Red' : 'Green') + ' Line'} stop` +
+          moreLinks(`${s.name} Luas stop`)).addTo(this.group);
       n++;
     }
     if (!n) throw new Error('no stop points');
@@ -269,7 +291,11 @@ addLayer({
     clearInterval(ships.timer);
     ships.timer = setInterval(() => refreshShips(), 10000);
   },
-  onHide() { $('shipControls').hidden = true; clearInterval(ships.timer); ships.timer = null; }
+  onHide() {
+    $('shipControls').hidden = true; clearInterval(ships.timer); ships.timer = null;
+    setState(layerById('ships'), '');           // clear the status line once the layer is off
+    layerById('ships').loaded = false;          // re-ticking checks the tracker again
+  }
 });
 const SHIPS_OFFLINE = HOSTED
   ? 'Needs the Irish Sea Tracker running on your own computer'
@@ -286,7 +312,7 @@ addLayer({
   async load() {
     for (const s of DARKSKY) {
       L.marker([s.lat, s.lng], { icon: pinIcon('#b48cff'), title: s.name }).addTo(this.group)
-        .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.note)}<br><small>Approximate pin. Check safe access before visiting.</small>`);
+        .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.note)}<br><small>Approximate pin. Check safe access before visiting.</small>` + moreLinks(s.name, `${s.name} stargazing dark sky`));
     }
     return DARKSKY.length;
   }
@@ -301,7 +327,8 @@ addLayer({
     for (const s of DC_SITES) {
       const color = DC_COLORS[s.status] || '#9aa3ad';
       L.marker([s.lat, s.lng], { icon: pinIcon(color), title: s.name }).addTo(this.group)
-        .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.county)} · ${esc(s.status)}<br>${esc(s.note)}`);
+        .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.county)} · ${esc(s.status)}<br>${esc(s.note)}` +
+          moreLinks(`${s.name} data centre`, `${s.name} data centre ${s.county} Ireland`));
     }
     return DC_SITES.length;
   }
@@ -319,7 +346,7 @@ function buildPanel() {
   for (const def of layers) {
     const label = document.createElement('label');
     label.className = 'layer';
-    label.innerHTML = `<input type="checkbox" aria-label="${esc(def.label)}"><span class="dot" style="background:${def.color}"></span>` +
+    label.innerHTML = `<input type="checkbox" aria-label="${esc(def.label)}">${def.swatch || `<span class="dot" style="background:${def.color}"></span>`}` +
       `<span class="name">${esc(def.label)}<span class="state"></span></span><span class="count"></span>`;
     host.append(label);
     def.box = label.querySelector('input');

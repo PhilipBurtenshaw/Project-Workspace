@@ -44,3 +44,15 @@ footer{margin-top:14px}
 @media (prefers-reduced-motion:reduce){#panel{transition:none}}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
+.back{display:inline-block;margin:0 0 10px;color:var(--accent);text-decoration:none;font-size:13px;font-weight:600}
+.back:hover{text-decoration:underline}
+.swatches{display:flex;align-items:center;gap:3px;flex-shrink:0;min-width:12px}
+.swatches .dot{width:9px;height:9px}
+.plinks{display:flex;gap:12px;margin-top:8px;padding-top:6px;border-top:1px solid #dde3ee}
+.plinks a{color:#1c5fb8;font-weight:600;text-decoration:none}
+.plinks a:hover{text-decoration:underline}
+.pdetails{margin-top:6px}
+.pdetails summary{cursor:pointer;color:#1c5fb8;font-weight:600}
+.pdetails table{border-collapse:collapse;margin-top:4px;font-size:12px}
+.pdetails th{text-align:left;font-weight:600;padding:2px 8px 2px 0;vertical-align:top;color:#4a556b;white-space:nowrap}
+.pdetails td{padding:2px 0;overflow-wrap:anywhere}
