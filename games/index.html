@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Games Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg:#07090f; --panel:#0e1320; --border:#1d2a45; --accent:#39ff14; --accent2:#00e5ff; --text:#dff6ff; --dim:#6f86a8; --gold:#ffd166; }
+  body { background: radial-gradient(ellipse at 50% 0%, #0f1a33 0%, var(--bg) 60%) fixed; color: var(--text);
+         font-family: 'Share Tech Mono', monospace; min-height: 100vh; padding: 28px 16px 56px; }
+  header { text-align: center; margin-bottom: 28px; }
+  h1 { font-family: 'Press Start 2P', monospace; font-size: clamp(22px, 5vw, 38px); color: var(--accent); text-shadow: 0 0 18px #39ff1488; }
+  header p { color: var(--dim); margin-top: 12px; }
+  main { max-width: 1040px; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .card { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--panel); border: 1px solid var(--border);
+          border-radius: 6px; text-decoration: none; color: inherit; transition: transform .15s, border-color .15s, box-shadow .15s; }
+  .card:hover, .card:focus-visible { transform: translateY(-3px); border-color: var(--accent2); box-shadow: 0 0 16px #00e5ff44; outline: none; }
+  .card h2 { font-family: 'Press Start 2P', monospace; font-size: 12px; line-height: 1.5; color: var(--accent2); }
+  .card p { color: var(--dim); font-size: 14px; flex: 1; }
+  .stat { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; border-top: 1px dashed var(--border); padding-top: 10px; color: var(--dim); }
+  .stat b { font-family: 'Press Start 2P', monospace; font-size: 12px; color: var(--gold); }
+  .stat.none b { color: var(--dim); }
+  .tools { display: flex; justify-content: center; gap: 12px; margin-top: 34px; flex-wrap: wrap; }
+  button { font-family: 'Press Start 2P', monospace; font-size: 9px; padding: 10px 16px; background: transparent; color: var(--dim);
+           border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
+  button:hover { color: #ff6b6b; border-color: #ff6b6b; }
+  .hint { text-align: center; color: var(--dim); font-size: 13px; margin-top: 22px; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>GAMES HUB</h1>
+  <p>Pick a game. Your best scores and wins are saved in this browser.</p>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="tools"><button id="reset" type="button">RESET ALL SCORES</button></div>
+  <p class="hint">In real-time games press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Play pauses automatically if you switch tabs.</p>
+</main>
+<script src="shared.js"></script>
+<script>
+function render() {
+  const grid = document.getElementById('grid');
+  grid.replaceChildren();
+  for (const g of GameHub.GAMES) {
+    const a = document.createElement('a');
+    a.className = 'card'; a.href = GameHub.href(g);
+    const h = document.createElement('h2'); h.textContent = g.title;
+    const p = document.createElement('p'); p.textContent = g.blurb;
+    const stat = document.createElement('div'); stat.className = 'stat' + (g.metric ? '' : ' none');
+    const label = document.createElement('span'), val = document.createElement('b');
+    if (g.metric === 'score') { label.textContent = 'High score'; val.textContent = GameHub.best(g.id).toLocaleString(); }
+    else if (g.metric === 'wins') { label.textContent = 'Wins'; val.textContent = GameHub.wins(g.id).toLocaleString(); }
+    else { label.textContent = 'Plays'; val.textContent = GameHub.plays(g.id) || '—'; }
+    stat.append(label, val);
+    a.append(h, p, stat);
+    grid.append(a);
+  }
+}
+document.getElementById('reset').addEventListener('click', () => {
+  if (confirm('Reset all saved scores and wins?')) { GameHub.reset(); render(); }
+});
+render();
+</script>
+</body>
+</html>

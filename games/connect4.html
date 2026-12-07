@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CONNECT 4</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #07050f;
+    --panel: #0d0a1a;
+    --border: #1e1a3a;
+    --p1: #ff6b35;
+    --p1-glow: #ff6b3580;
+    --p2: #00b4ff;
+    --p2-glow: #00b4ff80;
+    --text: #e8e0ff;
+    --dim: #4a3a7a;
+    --accent: #a855f7;
+    --win-flash: #ffee00;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    background-image: radial-gradient(ellipse at 50% 0%, #12082a 0%, #07050f 60%);
+  }
+
+  header { text-align: center; margin-bottom: 24px; }
+
+  h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(16px, 3.5vw, 28px);
+    color: var(--accent);
+    text-shadow: 0 0 20px var(--accent), 0 0 40px #7c3aed;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  .subtitle { color: var(--dim); font-size: 13px; letter-spacing: 0.2em; }
+
+  .game-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  /* Player cards */
+  .players-row {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .player-card {
+    flex: 1;
+    max-width: 200px;
+    padding: 14px 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .player-card.active-p1 {
+    border-color: var(--p1);
+    box-shadow: 0 0 16px var(--p1-glow);
+  }
+
+  .player-card.active-p2 {
+    border-color: var(--p2);
+    box-shadow: 0 0 16px var(--p2-glow);
+  }
+
+  .player-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  .p1-dot { background: var(--p1); box-shadow: 0 0 8px var(--p1); }
+  .p2-dot { background: var(--p2); box-shadow: 0 0 8px var(--p2); }
+
+  .player-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    vertical-align: middle;
+  }
+
+  .player-score {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 22px;
+    margin-top: 8px;
+    color: var(--text);
+  }
+
+  .player-label {
+    font-size: 10px;
+    color: var(--dim);
+    margin-top: 4px;
+    letter-spacing: 0.15em;
+  }
+
+  /* Status */
+  #status-bar {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(9px, 2vw, 12px);
+    text-align: center;
+    padding: 10px 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.05em;
+    transition: all 0.3s;
+  }
+
+  /* Board */
+  .board-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 490px;
+  }
+
+  /* Drop indicator row */
+  .drop-row {
+    display: flex;
+    margin-bottom: 8px;
+  }
+
+  .drop-arrow {
+    flex: 1;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    color: var(--p1);
+  }
+
+  .drop-arrow.show { opacity: 1; }
+  .drop-arrow.p2   { color: var(--p2); }
+
+  .board-grid {
+    background: #0a0817;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    position: relative;
+    box-shadow: 0 0 32px #a855f720, inset 0 2px 20px #00000080;
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #07050f;
+    border: 1px solid #1a1530;
+    cursor: pointer;
+    transition: all 0.12s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cell::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .cell.p1 { background: var(--p1); box-shadow: 0 0 12px var(--p1-glow), inset 0 2px 6px rgba(255,255,255,0.3); }
+  .cell.p2 { background: var(--p2); box-shadow: 0 0 12px var(--p2-glow), inset 0 2px 6px rgba(255,255,255,0.3); }
+
+  .cell.win-flash {
+    animation: winPulse 0.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes winPulse {
+    from { box-shadow: 0 0 12px var(--p1-glow); }
+    to   { box-shadow: 0 0 32px #ffee00, 0 0 60px #ffee0060; background-color: #ffee00; }
+  }
+
+  .cell.drop-anim {
+    animation: dropIn 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  @keyframes dropIn {
+    from { transform: scaleY(0) scaleX(0.8); opacity: 0.3; }
+    to   { transform: scaleY(1) scaleX(1); opacity: 1; }
+  }
+
+  /* AI toggle */
+  .ai-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  .toggle-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 8px 14px;
+    background: transparent;
+    border: 1px solid var(--dim);
+    color: var(--dim);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .toggle-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 8px #a855f750;
+  }
+
+  /* Controls */
+  .controls-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn-action {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    padding: 12px 20px;
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: all 0.2s;
+  }
+
+  .btn-action:hover {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 16px #a855f750;
+  }
+
+  .game-nav {
+    margin-top: 36px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .nav-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 10px 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    border-radius: 3px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CONNECT 4</h1>
+  <p class="subtitle">drop · connect · dominate</p>
+</header>
+
+<div class="game-area">
+  <div class="players-row">
+    <div class="player-card active-p1" id="card1">
+      <div><span class="player-dot p1-dot"></span><span class="player-name">PLAYER 1</span></div>
+      <div class="player-score" id="score1">0</div>
+      <div class="player-label">WINS</div>
+    </div>
+    <div class="player-card" id="card2">
+      <div><span class="player-dot p2-dot"></span><span class="player-name" id="p2-name">PLAYER 2</span></div>
+      <div class="player-score" id="score2">0</div>
+      <div class="player-label">WINS</div>
+    </div>
+  </div>
+
+  <div id="status-bar" aria-live="polite" style="color: var(--p1);">🔴 PLAYER 1's TURN — DROP A PIECE</div>
+
+  <div class="board-wrap">
+    <div class="drop-row" id="drop-row"></div>
+    <div class="board-grid" id="board"></div>
+  </div>
+
+  <div class="ai-row">
+    VS AI:
+    <button class="toggle-btn" id="ai-off" onclick="setAI(false)">OFF</button>
+    <button class="toggle-btn active" id="ai-on" onclick="setAI(true)">ON</button>
+    &nbsp; LEVEL:
+    <button class="toggle-btn" data-level="easy" onclick="setLevel('easy')">EASY</button>
+    <button class="toggle-btn" data-level="medium" onclick="setLevel('medium')">MEDIUM</button>
+    <button class="toggle-btn active" data-level="hard" onclick="setLevel('hard')">HARD</button>
+  </div>
+
+  <div class="controls-row">
+    <button class="btn-action" onclick="resetGame()">NEW GAME</button>
+    <button class="btn-action" onclick="resetScores()">RESET SCORES</button>
+  </div>
+</div>
+
+<nav class="game-nav">
+  <a class="nav-btn" href="hangman-standalone.html">◀ HANGMAN</a>
+  <a class="nav-btn" href="snake.html">◀ SNAKE</a>
+</nav>
+
+<script src="shared.js"></script>
+<script>
+const ROWS = 6, COLS = 7;
+let board, currentPlayer, gameOver, score1, score2, aiEnabled;
+score1 = 0; score2 = 0; aiEnabled = true;
+let aiTimer = null;
+
+function initBoard() { board = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); }
+
+function renderBoard() {
+  const grid = document.getElementById('board');
+  grid.innerHTML = '';
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (board[r][c] === 1 ? ' p1' : board[r][c] === 2 ? ' p2' : '');
+      cell.dataset.col = c;
+      cell.onclick = () => handleClick(c);
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function renderDropRow() {
+  const row = document.getElementById('drop-row');
+  row.innerHTML = '';
+  for (let c = 0; c < COLS; c++) {
+    const arrow = document.createElement('div');
+    arrow.className = 'drop-arrow' + (currentPlayer === 2 ? ' p2' : '');
+    arrow.textContent = '▼';
+    arrow.dataset.col = c;
+    arrow.onclick = () => handleClick(c);
+    arrow.onmouseenter = () => arrow.classList.add('show');
+    arrow.onmouseleave = () => arrow.classList.remove('show');
+    row.appendChild(arrow);
+  }
+}
+
+function updateStatus() {
+  const bar = document.getElementById('status-bar');
+  if (gameOver) return;
+  const isAiTurn = aiEnabled && currentPlayer === 2;
+  const emoji = currentPlayer === 1 ? '🔴' : '🔵';
+  const name = currentPlayer === 1 ? 'PLAYER 1' : (aiEnabled ? 'AI' : 'PLAYER 2');
+  const color = currentPlayer === 1 ? 'var(--p1)' : 'var(--p2)';
+  bar.style.color = color;
+  bar.textContent = isAiTurn ? `${emoji} AI IS THINKING...` : `${emoji} ${name}'s TURN — DROP A PIECE`;
+}
+
+function updateCards() {
+  document.getElementById('card1').className = 'player-card' + (currentPlayer === 1 ? ' active-p1' : '');
+  document.getElementById('card2').className = 'player-card' + (currentPlayer === 2 ? ' active-p2' : '');
+}
+
+function dropPiece(col, player) {
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r][col] === 0) { board[r][col] = player; return r; }
+  }
+  return -1;
+}
+
+function handleClick(col) {
+  if (gameOver || (aiEnabled && currentPlayer === 2)) return;
+  const row = dropPiece(col, currentPlayer);
+  if (row === -1) return;
+  renderBoard();
+  animateDrop(row, col);
+  checkWin(row, col);
+}
+
+function animateDrop(r, c) {
+  const cells = document.querySelectorAll('.cell');
+  const cell = cells[r * COLS + c];
+  cell.classList.add('drop-anim');
+  cell.addEventListener('animationend', () => cell.classList.remove('drop-anim'), { once: true });
+}
+
+function checkWin(r, c) {
+  const winner = findWinner(r, c);
+  if (winner) {
+    highlightWin(winner.cells);
+    const name = currentPlayer === 1 ? 'PLAYER 1' : (aiEnabled ? 'AI' : 'PLAYER 2');
+    const color = currentPlayer === 1 ? 'var(--p1)' : 'var(--p2)';
+    document.getElementById('status-bar').style.color = color;
+    document.getElementById('status-bar').textContent = `🏆 ${name} WINS!`;
+    gameOver = true;
+    if (currentPlayer === 1) { score1++; document.getElementById('score1').textContent = score1; }
+    if (currentPlayer === 1 || !aiEnabled) GameHub.recordWin('connect4');
+    else { score2++; document.getElementById('score2').textContent = score2; }
+    return;
+  }
+  if (board[0].every(c => c !== 0)) {
+    document.getElementById('status-bar').style.color = 'var(--dim)';
+    document.getElementById('status-bar').textContent = 'DRAW — THE GRID IS FULL';
+    gameOver = true;
+    return;
+  }
+  currentPlayer = currentPlayer === 1 ? 2 : 1;
+  updateStatus();
+  updateCards();
+  renderDropRow();
+  if (aiEnabled && currentPlayer === 2 && !gameOver) {
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      if (gameOver || !aiEnabled || currentPlayer !== 2) return;
+      const col = aiMove();
+      const row = dropPiece(col, 2);
+      renderBoard();
+      animateDrop(row, col);
+      checkWin(row, col);
+    }, 400);
+  }
+}
+
+function findWinner(r, c) {
+  const p = board[r][c];
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr, dc] of dirs) {
+    const cells = [[r, c]];
+    for (let d = 1; d < 4; d++) {
+      const nr = r + dr * d, nc = c + dc * d;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || board[nr][nc] !== p) break;
+      cells.push([nr, nc]);
+    }
+    for (let d = 1; d < 4; d++) {
+      const nr = r - dr * d, nc = c - dc * d;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || board[nr][nc] !== p) break;
+      cells.push([nr, nc]);
+    }
+    if (cells.length >= 4) return { cells };
+  }
+  return null;
+}
+
+function highlightWin(cells) {
+  const gridCells = document.querySelectorAll('.cell');
+  cells.forEach(([r, c]) => {
+    gridCells[r * COLS + c].classList.add('win-flash');
+  });
+}
+
+/* ── AI: negamax with alpha-beta pruning, iterative deepening and a time limit ───────── */
+const AI_LEVELS = { easy: 2, medium: 4, hard: 8 };        // maximum search depth (plies)
+const AI_BLUNDER = { easy: 0.2, medium: 0.03, hard: 0 };  // chance of a random move
+const AI_TIME_MS = 900;                                   // hard limit per move
+const COL_ORDER = [3, 2, 4, 1, 5, 0, 6];                  // centre-first ordering prunes far more
+const WIN_SCORE = 100000;
+let aiLevel = 'hard';
+
+function dropRow(b, c) { for (let r = ROWS - 1; r >= 0; r--) if (b[r][c] === 0) return r; return -1; }
+
+function makesFour(b, r, c, p) {
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    let n = 1;
+    for (const s of [1, -1]) {
+      let rr = r + dr * s, cc = c + dc * s;
+      while (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && b[rr][cc] === p) { n++; rr += dr * s; cc += dc * s; }
+    }
+    if (n >= 4) return true;
+  }
+  return false;
+}
+
+/* Static evaluation from player p's point of view: scores every 4-cell window. */
+function evaluate(b, p) {
+  const o = 3 - p;
+  let score = 0;
+  for (let r = 0; r < ROWS; r++) { if (b[r][3] === p) score += 3; else if (b[r][3] === o) score -= 3; }
+  const windowScore = (r, c, dr, dc) => {
+    let mine = 0, theirs = 0;
+    for (let i = 0; i < 4; i++) { const v = b[r + dr * i][c + dc * i]; if (v === p) mine++; else if (v === o) theirs++; }
+    if (mine && theirs) return 0;
+    if (mine === 3) return 5;
+    if (mine === 2) return 2;
+    if (theirs === 3) return -6;     // opponent threats weigh slightly more
+    if (theirs === 2) return -2;
+    return 0;
+  };
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c <= COLS - 4; c++) score += windowScore(r, c, 0, 1);
+  for (let r = 0; r <= ROWS - 4; r++) for (let c = 0; c < COLS; c++) score += windowScore(r, c, 1, 0);
+  for (let r = 0; r <= ROWS - 4; r++) for (let c = 0; c <= COLS - 4; c++) score += windowScore(r, c, 1, 1);
+  for (let r = 0; r <= ROWS - 4; r++) for (let c = 3; c < COLS; c++) score += windowScore(r, c, 1, -1);
+  return score;
+}
+
+class SearchTimeout extends Error {}
+
+function negamax(b, depth, alpha, beta, p, ply, search) {
+  if ((++search.nodes & 255) === 0 && performance.now() > search.deadline) throw new SearchTimeout();
+  if (depth === 0) return evaluate(b, p);
+  let moved = false, best = -Infinity;
+  for (const c of COL_ORDER) {
+    const r = dropRow(b, c);
+    if (r < 0) continue;
+    moved = true;
+    b[r][c] = p;
+    let val;
+    if (makesFour(b, r, c, p)) val = WIN_SCORE - ply;           // faster wins score higher
+    else val = -negamax(b, depth - 1, -beta, -alpha, 3 - p, ply + 1, search);
+    b[r][c] = 0;
+    if (val > best) best = val;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return moved ? best : 0;                                      // no moves left = draw
+}
+
+function aiMove() {
+  const b = board.map(row => row.slice());
+  const legal = COL_ORDER.filter(c => b[0][c] === 0);
+  if (Math.random() < AI_BLUNDER[aiLevel]) return legal[Math.floor(Math.random() * legal.length)];
+
+  const search = { nodes: 0, deadline: performance.now() + AI_TIME_MS };
+  let bestCol = legal[0];
+  try {
+    for (let depth = 1; depth <= AI_LEVELS[aiLevel]; depth++) {
+      let bestScore = -Infinity, depthBest = bestCol;
+      for (const c of legal) {
+        const r = dropRow(b, c);
+        b[r][c] = 2;
+        const val = makesFour(b, r, c, 2) ? WIN_SCORE : -negamax(b, depth - 1, -Infinity, Infinity, 1, 1, search);
+        b[r][c] = 0;
+        if (val > bestScore) { bestScore = val; depthBest = c; }
+      }
+      bestCol = depthBest;                                      // only keep fully searched depths
+      if (Math.abs(bestScore) >= WIN_SCORE - 100) break;        // forced win or loss found
+    }
+  } catch (e) { if (!(e instanceof SearchTimeout)) throw e; }
+  return bestCol;
+}
+
+function setLevel(level) {
+  aiLevel = level;
+  document.querySelectorAll('[data-level]').forEach(btn => btn.classList.toggle('active', btn.dataset.level === level));
+}
+
+function canDrop(c) { return board[0][c] === 0; }
+
+function setAI(on) {
+  aiEnabled = on;
+  document.getElementById('ai-on').classList.toggle('active', on);
+  document.getElementById('ai-off').classList.toggle('active', !on);
+  document.getElementById('p2-name').textContent = on ? 'AI' : 'PLAYER 2';
+  resetGame();
+}
+
+function resetGame() {
+  clearTimeout(aiTimer); aiTimer = null; // cancel pending AI move from the previous game
+  initBoard();
+  currentPlayer = 1;
+  gameOver = false;
+  renderBoard();
+  renderDropRow();
+  updateStatus();
+  updateCards();
+}
+
+function resetScores() {
+  score1 = 0; score2 = 0;
+  document.getElementById('score1').textContent = 0;
+  document.getElementById('score2').textContent = 0;
+  resetGame();
+}
+
+// Keyboard column selection (1-7)
+document.addEventListener('keydown', e => {
+  if (gameOver) return;
+  const c = parseInt(e.key) - 1;
+  if (c >= 0 && c < COLS) handleClick(c);
+});
+
+resetGame();
+</script>
+</body>
+</html>

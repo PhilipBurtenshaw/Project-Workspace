@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ireland Grid — Live Dashboard (EirGrid)</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #f7f6f3;
+  --surface:    #ffffff;
+  --surface-2:  #f0efec;
+  --text:       #0b0b0b;
+  --text-sec:   #52514e;
+  --text-muted: #898781;
+  --border:     rgba(11,11,11,0.10);
+  --radius:     8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:         #111110;
+    --surface:    #1a1a19;
+    --surface-2:  #222221;
+    --text:       #f0efec;
+    --text-sec:   #c3c2b7;
+    --text-muted: #898781;
+    --border:     rgba(255,255,255,0.10);
+  }
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+}
+
+.container { max-width: 680px; margin: 0 auto; }
+
+/* ── Header ── */
+header { margin-bottom: 28px; }
+header h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+header p  { font-size: 14px; color: var(--text-sec); }
+
+/* ── Hero metric cards ── */
+.hero {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+@media (max-width: 480px) {
+  .hero { grid-template-columns: 1fr 1fr; }
+  .hero .metric:first-child { grid-column: 1 / -1; }
+}
+
+.metric {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 1rem;
+  border: 0.5px solid var(--border);
+}
+.metric-label { font-size: 12px; color: var(--text-sec); margin-bottom: 6px; }
+.metric-value { font-size: 28px; font-weight: 500; line-height: 1; }
+.metric-unit  { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+.signal-bar  { height: 6px; background: var(--surface-2); border-radius: 3px; margin: 10px 0 5px; }
+.signal-fill { height: 6px; border-radius: 3px; transition: width .6s ease; }
+.signal-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+
+/* ── Section titles ── */
+.section-title {
+  font-size: 12px;
+  color: var(--text-sec);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 0.5px solid var(--border);
+  margin-top: 24px;
+}
+
+/* ── Generation mix ── */
+.mix-row   { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.mix-label { font-size: 13px; color: var(--text); width: 72px; flex-shrink: 0; text-transform: capitalize; }
+.mix-track { flex: 1; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.mix-fill  { height: 6px; border-radius: 3px; transition: width .5s ease; }
+.mix-pct   { font-size: 12px; color: var(--text-muted); width: 38px; text-align: right; flex-shrink: 0; }
+
+/* ── Forecast strip ── */
+.forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+@media (max-width: 480px) {
+  .forecast-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.fc-slot {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 4px 6px;
+  text-align: center;
+}
+.fc-slot.best { border-color: #1baf7a; }
+.fc-time { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; }
+.fc-val  { font-size: 14px; font-weight: 500; }
+.fc-bar  {
+  height: 4px;
+  border-radius: 2px;
+  margin: 5px auto 0;
+  min-width: 4px;
+  max-width: 80%;
+  transition: width .4s ease;
+}
+.best-badge {
+  font-size: 9px;
+  color: #085041;
+  background: #9FE1CB;
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin-top: 3px;
+  display: inline-block;
+}
+@media (prefers-color-scheme: dark) {
+  .best-badge { color: #9FE1CB; background: #085041; }
+}
+
+/* ── Advice box ── */
+.advice-box {
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-top: 24px;
+  border: 0.5px solid var(--border);
+  background: var(--surface);
+}
+.advice-head {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.advice-body { font-size: 13px; color: var(--text-sec); line-height: 1.65; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Footer row ── */
+.footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+}
+.last-updated { font-size: 12px; color: var(--text-muted); }
+.refresh-btn {
+  font-size: 13px;
+  color: #185FA5;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.refresh-btn:hover { opacity: .75; }
+
+/* ── Skeleton loading ── */
+.skeleton {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 0.5px solid var(--border);
+  animation: pulse 1.4s ease infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+
+/* ── Source note ── */
+.source-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 24px;
+  line-height: 1.6;
+}
+.source-note a { color: #185FA5; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Ireland grid</h1>
+    <p>Live carbon intensity, wind and demand from EirGrid — updated every 15 minutes</p>
+  </header>
+
+  <!-- Hero cards -->
+  <div class="hero" id="heroCards">
+    <div class="metric skeleton" style="height:100px"></div>
+    <div class="metric skeleton" style="height:100px"></div>
+    <div class="metric skeleton" style="height:100px"></div>
+  </div>
+
+  <!-- Generation mix -->
+  <div class="section-title">Wind vs demand today</div>
+  <div id="mixPanel">
+    <div class="skeleton" style="height:130px"></div>
+  </div>
+
+  <!-- Forecast -->
+  <div class="section-title">Best charging windows — next 8 hours (by wind share)</div>
+  <div class="forecast-grid" id="forecastRow">
+    <div class="fc-slot skeleton" style="height:72px"></div>
+    <div class="fc-slot skeleton" style="height:72px"></div>
+    <div class="fc-slot skeleton" style="height:72px"></div>
+    <div class="fc-slot skeleton" style="height:72px"></div>
+    <div class="fc-slot skeleton" style="height:72px"></div>
+    <div class="fc-slot skeleton" style="height:72px"></div>
+    <div class="fc-slot skeleton" style="height:72px"></div>
+    <div class="fc-slot skeleton" style="height:72px"></div>
+  </div>
+
+  <!-- Advice -->
+  <div class="advice-box" id="adviceBox" style="display:none"></div>
+
+  <!-- Footer -->
+  <div class="footer-row">
+    <span class="last-updated" id="lastUpdated">Loading…</span>
+    <button class="refresh-btn" onclick="loadAll()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+      </svg>
+      Refresh
+    </button>
+  </div>
+
+  <p class="source-note">
+    Data from the <a href="https://www.smartgriddashboard.com" target="_blank" rel="noopener noreferrer">EirGrid Smart Grid Dashboard</a>
+    (all-island, 15-minute resolution). Intensity in gCO₂/kWh; wind and demand in MW.
+    Charging windows are ranked by forecast wind as a share of forecast demand, because EirGrid publishes no forward carbon forecast.
+  </p>
+
+</div>
+
+<script>
+const API = 'https://www.smartgriddashboard.com/api/chart/';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Colour scale tuned for the all-island grid (typically ~100-450 gCO2/kWh)
+function intensityColor(v) { return v < 150 ? '#1baf7a' : v < 250 ? '#eda100' : v < 350 ? '#eb6834' : '#d03b3b'; }
+function intensityLabel(v) { return v < 150 ? 'Very low' : v < 250 ? 'Low' : v < 350 ? 'Moderate' : 'High'; }
+function shareColor(p)     { return p >= 50 ? '#1baf7a' : p >= 30 ? '#eda100' : p >= 15 ? '#eb6834' : '#d03b3b'; }
+
+const fmtDate = d => `${String(d.getDate()).padStart(2,'0')}-${MONTHS[d.getMonth()]}-${d.getFullYear()}`;
+const fmtTime = d => d.toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' });
+// "25-Nov-2026 15:30:00" -> Date (EirGrid times are Irish local time)
+function parseET(t) {
+  const m = /^(\d{2})-(\w{3})-(\d{4}) (\d{2}):(\d{2})/.exec(t);
+  return m ? new Date(+m[3], MONTHS.indexOf(m[2]), +m[1], +m[4], +m[5]) : null;
+}
+
+async function series(area, from, to) {
+  const url = `${API}?region=ALL&chartType=default&dateRange=day&dateFrom=${fmtDate(from)}&dateTo=${fmtDate(to)}&areas=${area}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${area}: HTTP ${res.status}`);
+  const json = await res.json();
+  return (json.Rows || []).map(r => ({ t: parseET(r.EffectiveTime), v: r.Value }))
+                          .filter(r => r.t);
+}
+// Settled promise helper: null on failure so one missing series doesn't break the page
+const safe = p => p.then(v => v, e => { console.warn(e); return null; });
+
+const lastValid = rows => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i].v != null) return rows[i]; return null; };
+const valueAt   = (rows, t) => { const r = rows.find(x => x.t.getTime() === t.getTime()); return r ? r.v : null; };
+
+function adviceText(co2, share, bestSlot) {
+  const bestTime = bestSlot ? fmtTime(bestSlot.t) : null;
+  const clean = co2 != null ? co2 < 150 : share >= 50;
+  const mid   = co2 != null ? co2 < 250 : share >= 30;
+  if (clean) return { color: '#1baf7a', head: 'Great time to charge',
+    body: 'The grid is running cleanly right now — wind is doing the heavy lifting. A good window to charge if you can.' };
+  if (mid) return { color: '#eda100', head: 'Reasonable time to charge',
+    body: 'Conditions are moderate.' + (bestTime ? ` Wind is forecast to peak around ${bestTime} (${Math.round(bestSlot.share)}% of demand) — worth timing a charge then if convenient.` : '') };
+  return { color: '#d03b3b', head: 'Worth waiting if you can',
+    body: 'Fossil generation is carrying more of the load than usual.' + (bestTime ? ` Wind looks strongest around ${bestTime} (${Math.round(bestSlot.share)}% of demand) in the next 8 hours.` : ' Check back in a few hours.') };
+}
+
+function renderHero(co2, windMW, demandMW, share) {
+  const cards = [];
+  if (co2 != null) {
+    const col = intensityColor(co2), barW = Math.min(Math.round(co2 / 450 * 100), 100);
+    cards.push(`<div class="metric">
+      <div class="metric-label">Carbon intensity</div>
+      <div class="metric-value" style="color:${col}">${Math.round(co2)}</div>
+      <div class="metric-unit">gCO₂/kWh · ${intensityLabel(co2)}</div>
+      <div class="signal-bar"><div class="signal-fill" style="width:${barW}%;background:${col}"></div></div>
+      <div class="signal-ends"><span>Clean</span><span>Dirty</span></div></div>`);
+  } else {
+    cards.push(`<div class="metric"><div class="metric-label">Carbon intensity</div>
+      <div class="metric-value">—</div><div class="metric-unit">unavailable right now</div></div>`);
+  }
+  cards.push(`<div class="metric"><div class="metric-label">Wind generation</div>
+    <div class="metric-value" style="color:#2a78d6">${windMW != null ? Math.round(windMW).toLocaleString('en-IE') : '—'}</div>
+    <div class="metric-unit">MW${share != null ? ` · ${Math.round(share)}% of demand` : ''}</div></div>`);
+  cards.push(`<div class="metric"><div class="metric-label">System demand</div>
+    <div class="metric-value">${demandMW != null ? Math.round(demandMW).toLocaleString('en-IE') : '—'}</div>
+    <div class="metric-unit">MW all-island</div></div>`);
+  document.getElementById('heroCards').innerHTML = cards.join('');
+}
+
+function renderMix(wind, demand) {
+  const el = document.getElementById('mixPanel');
+  if (!wind || !demand) { el.innerHTML = '<p style="font-size:13px;color:var(--text-muted);padding:8px 0">Wind/demand data unavailable.</p>'; return; }
+  const peakD = Math.max(...demand.filter(r => r.v != null).map(r => r.v), 1);
+  const rows = [];
+  for (let h = 0; h < 24; h += 2) {            // every 2 hours, today
+    const w = wind.find(r => r.t.getHours() === h && r.t.getMinutes() === 0 && r.v != null);
+    const d = demand.find(r => r.t.getHours() === h && r.t.getMinutes() === 0 && r.v != null);
+    if (!w || !d) continue;
+    const pct = Math.min(w.v / d.v * 100, 100);
+    rows.push(`<div class="mix-row">
+      <div class="mix-label" style="width:48px">${String(h).padStart(2,'0')}:00</div>
+      <div class="mix-track"><div class="mix-fill" style="width:${pct}%;background:${shareColor(pct)}"></div></div>
+      <div class="mix-pct" style="width:92px">${pct.toFixed(0)}% · ${Math.round(w.v)} MW</div></div>`);
+  }
+  el.innerHTML = rows.length ? rows.join('') : '<p style="font-size:13px;color:var(--text-muted)">No data yet today.</p>';
+}
+
+function renderForecast(slots) {
+  const el = document.getElementById('forecastRow');
+  if (!slots.length) { el.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">Forecast unavailable.</p>'; return; }
+  const shares = slots.map(s => s.share), maxS = Math.max(...shares), minS = Math.min(...shares);
+  const bestIdx = shares.indexOf(maxS);
+  el.innerHTML = slots.map((s, i) => {
+    const col = shareColor(s.share);
+    const barW = maxS > minS ? Math.round((s.share - minS) / (maxS - minS) * 80) + 10 : 50;
+    return `<div class="fc-slot${i === bestIdx ? ' best' : ''}">
+      <div class="fc-time">${fmtTime(s.t)}</div>
+      <div class="fc-val" style="color:${col}">${Math.round(s.share)}%</div>
+      <div style="display:flex;justify-content:center"><div class="fc-bar" style="width:${barW}%;background:${col}"></div></div>
+      ${i === bestIdx ? '<div class="best-badge">windiest</div>' : ''}</div>`;
+  }).join('');
+}
+
+function renderAdvice(co2, share, bestSlot) {
+  const box = document.getElementById('adviceBox'), a = adviceText(co2, share, bestSlot);
+  box.style.display = 'block';
+  box.style.borderColor = a.color + '55';
+  box.innerHTML = `<div class="advice-head"><div class="dot" style="background:${a.color}"></div>${a.head}</div>
+    <div class="advice-body">${a.body}</div>`;
+}
+
+async function loadAll() {
+  const status = document.getElementById('lastUpdated');
+  status.textContent = 'Updating…';
+  try {
+    const today = new Date(), tomorrow = new Date(today.getTime() + 864e5);
+    const [co2, wind, dem, wf, df] = await Promise.all([
+      safe(series('co2intensity',   today, today)),
+      series('windactual',          today, today),
+      series('demandactual',        today, today),
+      safe(series('windforecast',   today, tomorrow)),
+      safe(series('demandforecast', today, tomorrow))
+    ]);
+
+    const co2Now = co2 ? lastValid(co2)?.v ?? null : null;
+    const w = lastValid(wind), d = lastValid(dem);
+    const share = (w && d && d.v) ? w.v / d.v * 100 : null;
+
+    // Next-8-hour hourly slots: wind forecast / demand forecast (fall back to latest demand)
+    const now = new Date(), slots = [];
+    if (wf) {
+      for (let k = 1; k <= 8; k++) {
+        const t = new Date(now); t.setMinutes(0, 0, 0); t.setHours(t.getHours() + k);
+        const wv = valueAt(wf, t);
+        const dv = (df && valueAt(df, t)) || (d && d.v);
+        if (wv != null && dv) slots.push({ t, share: Math.min(wv / dv * 100, 100) });
+      }
+    }
+    const best = slots.length ? slots.reduce((a, b) => b.share > a.share ? b : a) : null;
+
+    renderHero(co2Now, w?.v ?? null, d?.v ?? null, share);
+    renderMix(wind, dem);
+    renderForecast(slots);
+    if (share != null || co2Now != null) renderAdvice(co2Now, share ?? 0, best);
+
+    status.textContent = `Updated ${fmtTime(new Date())} · data to ${w ? fmtTime(w.t) : '—'}`;
+  } catch (e) {
+    status.textContent = 'Could not load EirGrid data — check your connection (the API may block this page’s origin)';
+    console.error(e);
+  }
+}
+
+loadAll();
+setInterval(loadAll, 15 * 60 * 1000);   // EirGrid publishes every 15 minutes
+</script>
+</body>
+</html>

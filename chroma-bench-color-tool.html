@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chroma Bench — Color Tool for Designers &amp; Developers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0f1115;
+  --panel:#161923;
+  --panel-2:#1c202c;
+  --border:#2a2f3d;
+  --text:#e9eaf0;
+  --muted:#8d92a6;
+  --muted-2:#5f6478;
+  --good:#5fd390;
+  --bad:#f0708a;
+  --warn:#f0c05a;
+  /* accent tracks the currently selected color */
+  --ah:210; --as:80%; --al:60%;
+  --accent: hsl(var(--ah) var(--as) var(--al));
+  --accent-soft: hsl(var(--ah) var(--as) var(--al) / 0.16);
+  --radius:10px;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+  --sans:'Space Grotesk', system-ui, sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(1200px 600px at 85% -10%, var(--accent-soft), transparent 60%),
+    var(--ink);
+  color:var(--text);
+  font-family:var(--sans);
+  min-height:100vh;
+}
+::selection{background:var(--accent-soft);}
+button{font-family:inherit;}
+input{font-family:inherit;}
+
+/* ---------- layout shell ---------- */
+.app{
+  max-width:1320px;
+  margin:0 auto;
+  padding:22px 22px 60px;
+}
+.topbar{
+  display:flex;
+  align-items:center;
+  gap:18px;
+  padding:14px 18px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  margin-bottom:18px;
+}
+.brand{
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+  margin-right:auto;
+}
+.brand .mark{
+  width:26px;height:26px;border-radius:7px;
+  background: conic-gradient(from 180deg, #f0708a, #f0c05a, #5fd390, #5fb3f0, #b285f0, #f0708a);
+  flex-shrink:0;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.15);
+}
+.brand h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.2px;}
+.brand span{color:var(--muted);font-size:12px;}
+
+.current-chip{
+  display:flex;align-items:center;gap:10px;
+  background:var(--panel-2);
+  border:1px solid var(--border);
+  border-radius:999px;
+  padding:6px 14px 6px 6px;
+}
+.current-chip .sw{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.15);flex-shrink:0;}
+.current-chip input{
+  background:transparent;border:none;color:var(--text);
+  font-family:var(--mono);font-size:13px;width:92px;outline:none;
+}
+.btn{
+  border:1px solid var(--border);
+  background:var(--panel-2);
+  color:var(--text);
+  border-radius:8px;
+  padding:8px 13px;
+  font-size:13px;
+  cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;
+  transition:border-color .15s, transform .05s;
+}
+.btn:hover{border-color:var(--accent);}
+.btn:active{transform:translateY(1px);}
+.btn.primary{background:var(--accent);color:#0c0d10;border-color:transparent;font-weight:600;}
+.btn.small{padding:5px 10px;font-size:12px;}
+.btn.ghost{background:transparent;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+
+/* ---------- tabs ---------- */
+.shell{display:grid;grid-template-columns:168px 1fr;gap:18px;align-items:start;}
+.tabs{
+  display:flex;flex-direction:column;gap:4px;
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:8px;position:sticky;top:18px;
+}
+.tabs button{
+  text-align:left;
+  background:transparent;border:none;color:var(--muted);
+  padding:10px 12px;border-radius:8px;font-size:13.5px;cursor:pointer;
+  display:flex;align-items:center;gap:9px;
+}
+.tabs button svg{width:16px;height:16px;flex-shrink:0;}
+.tabs button:hover{color:var(--text);background:var(--panel-2);}
+.tabs button.active{color:#0c0d10;background:var(--accent);font-weight:600;}
+
+.panel{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px;min-height:560px;
+}
+.view{display:none;}
+.view.active{display:block;}
+h2.section-title{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 14px;font-weight:600;}
+h3.sub-title{font-size:13px;color:var(--muted);margin:22px 0 10px;font-weight:600;}
+
+/* ---------- PICK view ---------- */
+.pick-grid{display:grid;grid-template-columns:280px 1fr 300px;gap:26px;}
+@media (max-width:980px){.pick-grid{grid-template-columns:1fr;} .shell{grid-template-columns:1fr;} .tabs{flex-direction:row;overflow-x:auto;position:static;}}
+
+.wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;}
+#wheelCanvas{border-radius:50%;cursor:crosshair;box-shadow:0 0 0 1px var(--border), 0 10px 30px rgba(0,0,0,.35);}
+.slider-row{display:flex;flex-direction:column;gap:4px;margin-bottom:2px;}
+.slider-row .lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-family:var(--mono);}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:5px;
+  background:var(--panel-2);outline:none;border:1px solid var(--border);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:#fff;border:2px solid var(--accent);cursor:pointer;margin-top:-1px;
+}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer;}
+.alpha-slider{background-image:
+  linear-gradient(45deg, #444 25%, transparent 25%), linear-gradient(-45deg, #444 25%, transparent 25%),
+  linear-gradient(45deg, transparent 75%, #444 75%), linear-gradient(-45deg, transparent 75%, #444 75%);
+  background-size:8px 8px;background-position:0 0,0 4px,4px -4px,-4px 0px;}
+
+.field-row{display:flex;gap:8px;margin-bottom:9px;}
+.field{flex:1;display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:11px;color:var(--muted-2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;}
+.field input{
+  background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+  border-radius:7px;padding:8px 10px;font-family:var(--mono);font-size:13px;width:100%;outline:none;
+}
+.field input:focus{border-color:var(--accent);}
+
+.name-card{
+  background:var(--panel-2);border:1px solid var(--border);border-radius:9px;
+  padding:14px;display:flex;align-items:center;gap:12px;margin-bottom:16px;
+}
+.name-card .sw{width:40px;height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.12);flex-shrink:0;}
+.name-card .txt strong{display:block;font-size:15px;}
+.name-card .txt span{font-size:11.5px;color:var(--muted);font-family:var(--mono);}
+
+.fmt-list{display:flex;flex-direction:column;gap:8px;}
+.fmt-row{
+  display:flex;align-items:center;gap:8px;background:var(--panel-2);
+  border:1px solid var(--border);border-radius:8px;padding:8px 10px;
+}
+.fmt-row .k{font-size:10.5px;color:var(--muted-2);width:44px;flex-shrink:0;font-family:var(--mono);text-transform:uppercase;}
+.fmt-row .v{flex:1;font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.copy-btn{
+  background:transparent;border:1px solid var(--border);color:var(--muted);
+  border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;flex-shrink:0;
+}
+.copy-btn:hover{color:var(--text);border-color:var(--accent);}
+.copy-btn.copied{color:var(--good);border-color:var(--good);}
+
+.snippet-block{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;position:relative;}
+.snippet-block pre{margin:0;font-family:var(--mono);font-size:12px;color:var(--text);white-space:pre-wrap;word-break:break-all;padding-right:60px;}
+.snippet-block .copy-btn{position:absolute;top:9px;right:9px;}
+
+/* ---------- PALETTE view ---------- */
+.scheme-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+.scheme-bar button{
+  background:var(--panel-2);border:1px solid var(--border);color:var(--muted);
+  padding:8px 14px;border-radius:999px;font-size:12.5px;cursor:pointer;
+}
+.scheme-bar button.active{background:var(--accent);color:#0c0d10;border-color:transparent;font-weight:600;}
+
+.harmony-row{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center;margin-bottom:8px;}
+#harmonySvg{width:200px;height:200px;}
+.harmony-hint{font-size:12px;color:var(--muted);}
+
+.swatch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:12px;}
+.swatch-card{
+  border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--panel-2);
+}
+.swatch-card .block{height:78px;cursor:pointer;position:relative;}
+.swatch-card .block .base-tag{
+  position:absolute;top:6px;left:6px;font-size:9px;background:rgba(0,0,0,.45);color:#fff;
+  padding:2px 6px;border-radius:999px;font-family:var(--mono);
+}
+.swatch-card .meta{padding:8px 9px;display:flex;justify-content:space-between;align-items:center;}
+.swatch-card .meta span{font-family:var(--mono);font-size:11px;color:var(--muted);}
+.swatch-card .meta button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px;}
+.swatch-card .meta button:hover{color:var(--accent);}
+
+.export-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;}
+
+/* ---------- GRADIENT view ---------- */
+.gradient-preview{
+  height:220px;border-radius:12px;border:1px solid var(--border);margin-bottom:18px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.04);
+}
+.stops-bar{
+  position:relative;height:34px;border-radius:8px;margin-bottom:10px;cursor:copy;
+  border:1px solid var(--border);
+  background-image:
+  linear-gradient(45deg, #333 25%, transparent 25%), linear-gradient(-45deg, #333 25%, transparent 25%),
+  linear-gradient(45deg, transparent 75%, #333 75%), linear-gradient(-45deg, transparent 75%, #333 75%);
+  background-size:10px 10px;background-position:0 0,0 5px,5px -5px,-5px 0px;
+}
+.stops-bar .track{position:absolute;inset:0;border-radius:8px;}
+.stop-handle{
+  position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;
+  border:2px solid #fff;transform:translateX(-50%);cursor:grab;
+  box-shadow:0 2px 6px rgba(0,0,0,.5);
+}
+.stop-handle.active{outline:2px solid var(--accent);outline-offset:2px;}
+.controls-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px;}
+.seg{display:flex;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.seg button{background:transparent;border:none;color:var(--muted);padding:8px 14px;font-size:12.5px;cursor:pointer;}
+.seg button.active{background:var(--accent);color:#0c0d10;font-weight:600;}
+.stop-editor{display:flex;gap:10px;align-items:center;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:16px;}
+.stop-editor input[type=color]{width:36px;height:36px;border:none;border-radius:6px;background:none;padding:0;cursor:pointer;}
+
+/* ---------- CONTRAST view ---------- */
+.contrast-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.contrast-pair{border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.contrast-preview{padding:34px 18px;text-align:center;}
+.contrast-preview .big{font-size:22px;font-weight:700;margin-bottom:6px;}
+.contrast-preview .small{font-size:13px;}
+.contrast-meta{background:var(--panel-2);padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+.ratio-num{font-size:30px;font-weight:700;font-family:var(--mono);}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.check{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px;}
+.check .pill{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;}
+.pill.pass{background:rgba(95,211,144,.15);color:var(--good);}
+.pill.fail{background:rgba(240,112,138,.15);color:var(--bad);}
+.picker-inline{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.picker-inline input[type=color]{width:34px;height:34px;border:none;background:none;padding:0;border-radius:6px;cursor:pointer;}
+.picker-inline input[type=text]{width:100px;}
+
+.cb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px;}
+.cb-card{border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--panel-2);}
+.cb-card .strip{display:flex;height:56px;}
+.cb-card .strip div{flex:1;}
+.cb-card .lbl{padding:8px 10px;font-size:11.5px;color:var(--muted);}
+
+/* ---------- FAVORITES view ---------- */
+.fav-create{display:flex;gap:8px;margin-bottom:18px;}
+.fav-create input{
+  background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:9px 12px;font-size:13px;flex:1;outline:none;
+}
+.collection{border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:14px;background:var(--panel-2);}
+.collection-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.collection-head h4{margin:0;font-size:14px;}
+.collection-head .actions{display:flex;gap:6px;}
+.fav-swatches{display:flex;gap:8px;flex-wrap:wrap;}
+.fav-swatch{width:52px;height:52px;border-radius:8px;position:relative;border:1px solid rgba(255,255,255,.1);cursor:pointer;}
+.fav-swatch button{
+  position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;
+  background:var(--panel);border:1px solid var(--border);color:var(--muted);font-size:10px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;line-height:1;
+}
+.empty-hint{color:var(--muted);font-size:13px;padding:30px 0;text-align:center;}
+
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--panel-2);border:1px solid var(--accent);color:var(--text);
+  padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;
+  transition:opacity .2s, transform .2s;z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark"></div>
+      <h1>Chroma Bench</h1>
+      <span>color tooling for design &amp; dev</span>
+    </div>
+    <button class="btn" id="eyedropBtn" title="Pick a color from your screen">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13.5 3.5l7 7L14 17H7v-7l6.5-6.5z"/><path d="M2 22l6-6"/></svg>
+      Eyedropper
+    </button>
+    <div class="current-chip">
+      <div class="sw" id="chipSwatch"></div>
+      <input id="chipHex" spellcheck="false" value="#3E8EF7">
+    </div>
+  </div>
+
+  <div class="shell">
+    <div class="tabs">
+      <button class="tab-btn active" data-view="pick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        Pick
+      </button>
+      <button class="tab-btn" data-view="palette">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Palette
+      </button>
+      <button class="tab-btn" data-view="gradient">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="10" rx="2"/></svg>
+        Gradient
+      </button>
+      <button class="tab-btn" data-view="contrast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 000 20V2z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="10"/></svg>
+        Contrast
+      </button>
+      <button class="tab-btn" data-view="favorites">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.4-9.5-8.6C.7 8.8 2.4 5 6 5c2 0 3.4 1 4 2 .6-1 2-2 4-2 3.6 0 5.3 3.8 3.5 7.4C19 16.6 12 21 12 21z"/></svg>
+        Favorites
+      </button>
+    </div>
+
+    <!-- ===================== PICK ===================== -->
+    <div class="panel">
+      <div class="view active" id="view-pick">
+        <div class="pick-grid">
+          <div>
+            <h2 class="section-title">Wheel</h2>
+            <div class="wheel-wrap">
+              <canvas id="wheelCanvas" width="220" height="220"></canvas>
+              <div style="width:100%;">
+                <div class="slider-row">
+                  <div class="lbl"><span>Lightness</span><span id="lLabel">50%</span></div>
+                  <input type="range" id="lightRange" min="0" max="100" value="50">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="section-title">Sliders</h2>
+            <div class="slider-row"><div class="lbl"><span>R</span><span id="rVal">62</span></div><input type="range" id="rRange" min="0" max="255"></div>
+            <div class="slider-row"><div class="lbl"><span>G</span><span id="gVal">142</span></div><input type="range" id="gRange" min="0" max="255"></div>
+            <div class="slider-row"><div class="lbl"><span>B</span><span id="bVal">247</span></div><input type="range" id="bRange" min="0" max="255"></div>
+            <div class="slider-row"><div class="lbl"><span>H</span><span id="hVal">213°</span></div><input type="range" id="hRange" min="0" max="360"></div>
+            <div class="slider-row"><div class="lbl"><span>S</span><span id="sVal">90%</span></div><input type="range" id="sRange" min="0" max="100"></div>
+            <div class="slider-row"><div class="lbl"><span>A</span><span id="aVal">100%</span></div><input type="range" class="alpha-slider" id="aRange" min="0" max="100" value="100"></div>
+
+            <h3 class="sub-title">Direct input</h3>
+            <div class="field-row">
+              <div class="field"><label>Hex</label><input id="hexField" spellcheck="false"></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label>RGBA</label><input id="rgbField" spellcheck="false"></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label>HSLA</label><input id="hslField" spellcheck="false"></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label>CMYK</label><input id="cmykField" spellcheck="false"></div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="section-title">Identity &amp; formats</h2>
+            <div class="name-card">
+              <div class="sw" id="nameSwatch"></div>
+              <div class="txt">
+                <strong id="colorName">Azure Drift</strong>
+                <span id="colorNameHex">#3E8EF7</span>
+              </div>
+            </div>
+            <div class="fmt-list" id="fmtList"></div>
+
+            <h3 class="sub-title">Snippets</h3>
+            <div id="snippetList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== PALETTE ===================== -->
+      <div class="view" id="view-palette">
+        <h2 class="section-title">Color scheme</h2>
+        <div class="scheme-bar" id="schemeBar">
+          <button data-scheme="complementary" class="active">Complementary</button>
+          <button data-scheme="analogous">Analogous</button>
+          <button data-scheme="triadic">Triadic</button>
+          <button data-scheme="tetradic">Tetradic</button>
+          <button data-scheme="monochromatic">Monochromatic</button>
+        </div>
+
+        <div class="harmony-row">
+          <svg id="harmonySvg" viewBox="0 0 200 200"></svg>
+          <div>
+            <p class="harmony-hint">Drag the base marker around the ring to rotate the whole harmony. Click any swatch below to make it the new base color.</p>
+            <div id="paletteBaseLabel" class="fmt-row" style="max-width:260px;"><span class="k">base</span><span class="v" id="paletteBaseHex">#3E8EF7</span></div>
+          </div>
+        </div>
+
+        <div class="swatch-grid" id="paletteSwatches"></div>
+
+        <h3 class="sub-title">Export palette</h3>
+        <div class="export-row">
+          <button class="btn" data-export="css">.css variables</button>
+          <button class="btn" data-export="scss">.scss variables</button>
+          <button class="btn" data-export="json">.json</button>
+          <button class="btn" data-export="ase">Adobe .ase</button>
+        </div>
+      </div>
+
+      <!-- ===================== GRADIENT ===================== -->
+      <div class="view" id="view-gradient">
+        <h2 class="section-title">Gradient builder</h2>
+        <div class="gradient-preview" id="gradPreview"></div>
+
+        <div class="controls-row">
+          <div class="seg" id="gradTypeSeg">
+            <button data-type="linear" class="active">Linear</button>
+            <button data-type="radial">Radial</button>
+            <button data-type="conic">Conic</button>
+          </div>
+          <div class="field" style="max-width:160px;" id="angleField">
+            <label>Angle</label>
+            <input type="range" id="gradAngle" min="0" max="360" value="90">
+          </div>
+          <button class="btn small" id="addStopBtn">+ Add stop</button>
+        </div>
+
+        <h3 class="sub-title">Stops (click bar to add, drag handles to move)</h3>
+        <div class="stops-bar" id="stopsBar"><div class="track" id="stopsTrack"></div></div>
+
+        <div class="stop-editor" id="stopEditor" style="display:none;">
+          <input type="color" id="stopColorInput">
+          <div class="field" style="max-width:90px;"><label>Position %</label><input type="text" id="stopPosInput"></div>
+          <div class="field" style="max-width:90px;"><label>Alpha %</label><input type="text" id="stopAlphaInput"></div>
+          <button class="btn small ghost" id="removeStopBtn">Remove stop</button>
+        </div>
+
+        <h3 class="sub-title">CSS output</h3>
+        <div class="snippet-block"><pre id="gradCss"></pre><button class="copy-btn" data-copy-target="gradCss">Copy</button></div>
+      </div>
+
+      <!-- ===================== CONTRAST ===================== -->
+      <div class="view" id="view-contrast">
+        <h2 class="section-title">WCAG contrast checker</h2>
+        <div class="contrast-grid">
+          <div class="contrast-pair">
+            <div class="contrast-preview" id="cPreview">
+              <div class="big">Aa Large sample text</div>
+              <div class="small">The quick brown fox jumps over the lazy dog.</div>
+            </div>
+            <div class="contrast-meta">
+              <div style="display:flex;gap:18px;">
+                <div class="picker-inline"><span style="font-size:11px;color:var(--muted);">Text</span><input type="color" id="cFg"><input type="text" id="cFgHex"></div>
+                <div class="picker-inline"><span style="font-size:11px;color:var(--muted);">Background</span><input type="color" id="cBg"><input type="text" id="cBgHex"></div>
+              </div>
+            </div>
+          </div>
+          <div class="contrast-pair">
+            <div class="contrast-meta" style="height:100%;">
+              <span style="font-size:12px;color:var(--muted);">Contrast ratio</span>
+              <div class="ratio-num" id="ratioNum">4.5:1</div>
+              <div class="checks">
+                <div class="check"><span>AA normal</span><span class="pill" id="chk-aa-normal">—</span></div>
+                <div class="check"><span>AA large</span><span class="pill" id="chk-aa-large">—</span></div>
+                <div class="check"><span>AAA normal</span><span class="pill" id="chk-aaa-normal">—</span></div>
+                <div class="check"><span>AAA large</span><span class="pill" id="chk-aaa-large">—</span></div>
+                <div class="check"><span>UI components</span><span class="pill" id="chk-ui">—</span></div>
+                <div class="check"><span>Use current color</span><button class="btn small ghost" id="useCurrentAsFg">as text →</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sub-title">Colorblindness simulation</h3>
+        <div class="cb-grid" id="cbGrid"></div>
+      </div>
+
+      <!-- ===================== FAVORITES ===================== -->
+      <div class="view" id="view-favorites">
+        <h2 class="section-title">Favorites</h2>
+        <div class="fav-create">
+          <input id="newCollectionName" placeholder="New collection name, e.g. 'Brand v2'">
+          <button class="btn primary" id="createCollectionBtn">Create collection</button>
+          <button class="btn" id="addCurrentBtn">+ Add current color</button>
+        </div>
+        <div id="collectionsWrap"></div>
+        <h3 class="sub-title">Export all favorites</h3>
+        <div class="export-row">
+          <button class="btn" data-fav-export="css">.css variables</button>
+          <button class="btn" data-fav-export="scss">.scss variables</button>
+          <button class="btn" data-fav-export="json">.json</button>
+          <button class="btn" data-fav-export="ase">Adobe .ase</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= Color conversion utilities ================= */
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function round(v,d=0){const m=Math.pow(10,d);return Math.round(v*m)/m;}
+
+function hexToRgb(hex){
+  hex = String(hex).trim().replace(/^#/,'');
+  if(!/^([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) return null; // reject partial/garbage input
+  if(hex.length<=4) hex = hex.split('').map(c=>c+c).join('');
+  const bigint = parseInt(hex.substring(0,6),16);
+  const r=(bigint>>16)&255, g=(bigint>>8)&255, b=bigint&255;
+  let a; // undefined when no alpha given, so callers keep the current alpha
+  if(hex.length>=8){ a = parseInt(hex.substring(6,8),16)/255; }
+  return {r,g,b,a};
+}
+function rgbToHex(r,g,b){
+  return '#'+[r,g,b].map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
+}
+function rgbToHsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  const max=Math.max(r,g,b), min=Math.min(r,g,b);
+  let h,s,l=(max+min)/2;
+  if(max===min){h=s=0;}
+  else{
+    const d=max-min;
+    s = l>0.5 ? d/(2-max-min) : d/(max+min);
+    switch(max){
+      case r: h=(g-b)/d+(g<b?6:0); break;
+      case g: h=(b-r)/d+2; break;
+      case b: h=(r-g)/d+4; break;
+    }
+    h*=60;
+  }
+  return {h, s:s*100, l:l*100};
+}
+function hslToRgb(h,s,l){
+  h = ((h%360)+360)%360; s/=100; l/=100;
+  const c=(1-Math.abs(2*l-1))*s;
+  const x=c*(1-Math.abs((h/60)%2-1));
+  const m=l-c/2;
+  let r,g,b;
+  if(h<60){r=c;g=x;b=0;} else if(h<120){r=x;g=c;b=0;} else if(h<180){r=0;g=c;b=x;}
+  else if(h<240){r=0;g=x;b=c;} else if(h<300){r=x;g=0;b=c;} else {r=c;g=0;b=x;}
+  return {r:(r+m)*255, g:(g+m)*255, b:(b+m)*255};
+}
+function rgbToCmyk(r,g,b){
+  r/=255; g/=255; b/=255;
+  const k = 1-Math.max(r,g,b);
+  if(k>=1) return {c:0,m:0,y:0,k:100};
+  const c=(1-r-k)/(1-k), m=(1-g-k)/(1-k), y=(1-b-k)/(1-k);
+  return {c:c*100, m:m*100, y:y*100, k:k*100};
+}
+function cmykToRgb(c,m,y,k){
+  c/=100;m/=100;y/=100;k/=100;
+  const r=255*(1-c)*(1-k), g=255*(1-m)*(1-k), b=255*(1-y)*(1-k);
+  return {r,g,b};
+}
+
+/* ================= App state ================= */
+const state = {
+  r: 62, g: 142, b: 247, a: 1,
+  activeView: 'pick',
+  paletteScheme: 'complementary',
+  paletteBaseHue: null, // if null, derives from current color
+  gradient: {
+    type: 'linear',
+    angle: 90,
+    stops: [
+      {pos:0, hex:'#3E8EF7', a:100},
+      {pos:100, hex:'#B285F0', a:100}
+    ],
+    activeStop: 0
+  },
+  favorites: {} // { collectionName: [ {hex, name} ] }
+};
+
+function currentHsl(){ return rgbToHsl(state.r,state.g,state.b); }
+
+/* ================= Rendering hub ================= */
+function setColorFromRgb(r,g,b,a, skip){
+  state.r = clamp(Math.round(r),0,255);
+  state.g = clamp(Math.round(g),0,255);
+  state.b = clamp(Math.round(b),0,255);
+  if(a!==undefined) state.a = clamp(a,0,1);
+  renderAll(skip);
+}
+function setColorFromHsl(h,s,l,a,skip){
+  const rgb = hslToRgb(h,s,l);
+  setColorFromRgb(rgb.r,rgb.g,rgb.b,a,skip);
+}
+
+function renderAll(skip){
+  const hsl = currentHsl();
+  const hex = rgbToHex(state.r,state.g,state.b);
+  const cmyk = rgbToCmyk(state.r,state.g,state.b);
+
+  document.documentElement.style.setProperty('--ah', hsl.h.toFixed(0));
+  document.documentElement.style.setProperty('--as', clamp(hsl.s,15,90).toFixed(0)+'%');
+  document.documentElement.style.setProperty('--al', clamp(hsl.l,35,65).toFixed(0)+'%');
+
+  document.getElementById('chipSwatch').style.background = rgbaStr();
+  if(skip!=='chip') document.getElementById('chipHex').value = hex;
+
+  // sliders
+  if(skip!=='rgbSlider'){
+    document.getElementById('rRange').value = state.r;
+    document.getElementById('gRange').value = state.g;
+    document.getElementById('bRange').value = state.b;
+  }
+  document.getElementById('rVal').textContent = state.r;
+  document.getElementById('gVal').textContent = state.g;
+  document.getElementById('bVal').textContent = state.b;
+
+  if(skip!=='hslSlider'){
+    document.getElementById('hRange').value = round(hsl.h);
+    document.getElementById('sRange').value = round(hsl.s);
+  }
+  document.getElementById('hVal').textContent = round(hsl.h)+'°';
+  document.getElementById('sVal').textContent = round(hsl.s)+'%';
+
+  if(skip!=='aSlider') document.getElementById('aRange').value = round(state.a*100);
+  document.getElementById('aVal').textContent = round(state.a*100)+'%';
+
+  if(skip!=='lightRange') document.getElementById('lightRange').value = round(hsl.l);
+  document.getElementById('lLabel').textContent = round(hsl.l)+'%';
+
+  if(skip!=='hexField') document.getElementById('hexField').value = hex;
+  if(skip!=='rgbField') document.getElementById('rgbField').value = `rgba(${state.r}, ${state.g}, ${state.b}, ${round(state.a,2)})`;
+  if(skip!=='hslField') document.getElementById('hslField').value = `hsla(${round(hsl.h)}, ${round(hsl.s)}%, ${round(hsl.l)}%, ${round(state.a,2)})`;
+  if(skip!=='cmykField') document.getElementById('cmykField').value = `cmyk(${round(cmyk.c)}%, ${round(cmyk.m)}%, ${round(cmyk.y)}%, ${round(cmyk.k)}%)`;
+
+  drawWheelCursor();
+  renderFormatsAndName();
+  renderSnippets();
+  if(state.activeView==='palette') renderPalette();
+  if(state.activeView==='contrast') syncContrastFromCurrent();
+}
+
+function rgbaStr(){ return `rgba(${state.r}, ${state.g}, ${state.b}, ${state.a})`; }
+
+/* ================= Color naming algorithm ================= */
+const HUE_FAMILIES = [
+  [15,'Red'],[35,'Vermilion'],[45,'Orange'],[60,'Amber'],[75,'Gold'],
+  [95,'Chartreuse'],[140,'Green'],[170,'Jade'],[195,'Teal'],[215,'Cyan'],
+  [235,'Azure'],[255,'Blue'],[275,'Indigo'],[295,'Violet'],[315,'Magenta'],
+  [335,'Fuchsia'],[350,'Rose'],[361,'Red']
+];
+const HUE_NOUNS = ['Drift','Glow','Bloom','Dust','Wave','Haze','Spark','Tide','Ember','Mist','Pulse','Bay','Field','Signal','Echo'];
+function nameForColor(r,g,b){
+  const {h,s,l} = rgbToHsl(r,g,b);
+  if(s<8){
+    if(l>92) return 'Paper White';
+    if(l>78) return 'Cloud Grey';
+    if(l>55) return 'Stone Grey';
+    if(l>30) return 'Slate Grey';
+    if(l>12) return 'Charcoal';
+    return 'Ink Black';
+  }
+  let family='Red';
+  for(const [max,name] of HUE_FAMILIES){ if(h<max){ family=name; break; } }
+  let tone='';
+  if(l<20) tone='Deep ';
+  else if(l<35) tone='Dark ';
+  else if(l>85) tone='Pale ';
+  else if(l>70) tone='Light ';
+  else if(s>80) tone='Vivid ';
+  else if(s<30) tone='Muted ';
+  // deterministic "noun" pick from hue+lightness so the same color always gets the same name
+  const nounIdx = Math.floor((h*3+l)/10) % HUE_NOUNS.length;
+  return `${tone}${family} ${HUE_NOUNS[nounIdx]}`;
+}
+
+function renderFormatsAndName(){
+  const hex = rgbToHex(state.r,state.g,state.b);
+  const hsl = currentHsl();
+  const cmyk = rgbToCmyk(state.r,state.g,state.b);
+  const name = nameForColor(state.r,state.g,state.b);
+  document.getElementById('nameSwatch').style.background = hex;
+  document.getElementById('colorName').textContent = name;
+  document.getElementById('colorNameHex').textContent = hex.toUpperCase();
+
+  const rows = [
+    ['hex', hex.toUpperCase()],
+    ['rgb', `rgb(${state.r}, ${state.g}, ${state.b})`],
+    ['rgba', `rgba(${state.r}, ${state.g}, ${state.b}, ${round(state.a,2)})`],
+    ['hsl', `hsl(${round(hsl.h)}, ${round(hsl.s)}%, ${round(hsl.l)}%)`],
+    ['hsla', `hsla(${round(hsl.h)}, ${round(hsl.s)}%, ${round(hsl.l)}%, ${round(state.a,2)})`],
+    ['cmyk', `cmyk(${round(cmyk.c)}%, ${round(cmyk.m)}%, ${round(cmyk.y)}%, ${round(cmyk.k)}%)`],
+  ];
+  const list = document.getElementById('fmtList');
+  list.innerHTML = rows.map(([k,v],i)=>`
+    <div class="fmt-row">
+      <span class="k">${k}</span>
+      <span class="v">${v}</span>
+      <button class="copy-btn" data-copy-text="${esc(v)}">Copy</button>
+    </div>`).join('');
+}
+
+function renderSnippets(){
+  const hex = rgbToHex(state.r,state.g,state.b);
+  const varName = nameForColor(state.r,state.g,state.b).toLowerCase().replace(/\s+/g,'-');
+  const snippets = [
+    [`css`, `.element {\n  color: ${hex};\n}`],
+    [`scss`, `$${varName}: ${hex};`],
+    [`svg`, `<rect width="64" height="64" fill="${hex}" />`],
+  ];
+  document.getElementById('snippetList').innerHTML = snippets.map(([label,code])=>`
+    <div class="snippet-block">
+      <pre>${esc(code)}</pre>
+      <button class="copy-btn" data-copy-text="${esc(code)}">${label}</button>
+    </div>`).join('');
+}
+
+/* ================= Wheel ================= */
+const wheelCanvas = document.getElementById('wheelCanvas');
+const wctx = wheelCanvas.getContext('2d');
+let wheelImage = null;
+function buildWheel(){
+  const size = wheelCanvas.width;
+  const cx=size/2, cy=size/2, radius=size/2-4;
+  const img = wctx.createImageData(size,size);
+  const L = 50; // wheel fixed at 50% lightness ring; overall lightness handled by separate slider
+  for(let y=0;y<size;y++){
+    for(let x=0;x<size;x++){
+      const dx=x-cx, dy=y-cy;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      const idx=(y*size+x)*4;
+      if(dist<=radius){
+        let angle=Math.atan2(dy,dx)*180/Math.PI; if(angle<0) angle+=360;
+        const s = clamp(dist/radius*100,0,100);
+        const rgb = hslToRgb(angle, s, L);
+        img.data[idx]=rgb.r; img.data[idx+1]=rgb.g; img.data[idx+2]=rgb.b; img.data[idx+3]=255;
+      } else {
+        img.data[idx+3]=0;
+      }
+    }
+  }
+  wheelImage = img;
+  wctx.putImageData(img,0,0);
+}
+function drawWheelCursor(){
+  if(!wheelImage) return;
+  wctx.putImageData(wheelImage,0,0);
+  const hsl = currentHsl();
+  const size = wheelCanvas.width, cx=size/2, cy=size/2, radius=size/2-4;
+  const angleRad = hsl.h*Math.PI/180;
+  const dist = (hsl.s/100)*radius;
+  const px = cx+Math.cos(angleRad)*dist;
+  const py = cy+Math.sin(angleRad)*dist;
+  wctx.beginPath();
+  wctx.arc(px,py,7,0,Math.PI*2);
+  wctx.strokeStyle='#fff'; wctx.lineWidth=2.5; wctx.stroke();
+  wctx.beginPath();
+  wctx.arc(px,py,7,0,Math.PI*2);
+  wctx.strokeStyle='rgba(0,0,0,.4)'; wctx.lineWidth=1; wctx.stroke();
+}
+function wheelPointToHs(clientX, clientY){
+  const rect = wheelCanvas.getBoundingClientRect();
+  const scaleX = wheelCanvas.width/rect.width;
+  const scaleY = wheelCanvas.height/rect.height;
+  const x = (clientX-rect.left)*scaleX;
+  const y = (clientY-rect.top)*scaleY;
+  const size = wheelCanvas.width, cx=size/2, cy=size/2, radius=size/2-4;
+  const dx=x-cx, dy=y-cy;
+  let angle=Math.atan2(dy,dx)*180/Math.PI; if(angle<0) angle+=360;
+  const dist=Math.min(Math.sqrt(dx*dx+dy*dy),radius);
+  const s=(dist/radius)*100;
+  return {h:angle, s};
+}
+let wheelDragging=false;
+wheelCanvas.addEventListener('pointerdown', e=>{
+  wheelDragging=true; wheelCanvas.setPointerCapture(e.pointerId);
+  const {h,s}=wheelPointToHs(e.clientX,e.clientY);
+  const hsl=currentHsl();
+  setColorFromHsl(h,s,hsl.l,state.a,null);
+});
+wheelCanvas.addEventListener('pointermove', e=>{
+  if(!wheelDragging) return;
+  const {h,s}=wheelPointToHs(e.clientX,e.clientY);
+  const hsl=currentHsl();
+  setColorFromHsl(h,s,hsl.l,state.a,null);
+});
+wheelCanvas.addEventListener('pointerup', e=>{ wheelDragging=false; });
+
+/* ================= Eyedropper ================= */
+document.getElementById('eyedropBtn').addEventListener('click', async ()=>{
+  if(!('EyeDropper' in window)){
+    showToast('EyeDropper API not supported in this browser (try Chrome/Edge).');
+    return;
+  }
+  try{
+    const ed = new EyeDropper();
+    const result = await ed.open();
+    const rgb = hexToRgb(result.sRGBHex);
+    setColorFromRgb(rgb.r, rgb.g, rgb.b, state.a);
+    showToast('Color picked from screen');
+  }catch(err){ /* user cancelled */ }
+});
+
+/* ================= Slider / field wiring ================= */
+document.getElementById('rRange').addEventListener('input', e=> setColorFromRgb(+e.target.value, state.g, state.b, state.a, 'rgbSlider'));
+document.getElementById('gRange').addEventListener('input', e=> setColorFromRgb(state.r, +e.target.value, state.b, state.a, 'rgbSlider'));
+document.getElementById('bRange').addEventListener('input', e=> setColorFromRgb(state.r, state.g, +e.target.value, state.a, 'rgbSlider'));
+
+document.getElementById('hRange').addEventListener('input', e=>{
+  const hsl = currentHsl();
+  setColorFromHsl(+e.target.value, hsl.s, hsl.l, state.a, 'hslSlider');
+});
+document.getElementById('sRange').addEventListener('input', e=>{
+  const hsl = currentHsl();
+  setColorFromHsl(hsl.h, +e.target.value, hsl.l, state.a, 'hslSlider');
+});
+document.getElementById('lightRange').addEventListener('input', e=>{
+  const hsl = currentHsl();
+  setColorFromHsl(hsl.h, hsl.s, +e.target.value, state.a, 'lightRange');
+});
+document.getElementById('aRange').addEventListener('input', e=>{
+  setColorFromRgb(state.r, state.g, state.b, +e.target.value/100, 'aSlider');
+});
+
+function commitHex(val, skipKey){
+  const rgb = hexToRgb(val);
+  if(rgb) setColorFromRgb(rgb.r, rgb.g, rgb.b, rgb.a!==undefined?rgb.a:state.a, skipKey);
+}
+document.getElementById('hexField').addEventListener('change', e=> commitHex(e.target.value,'hexField'));
+document.getElementById('chipHex').addEventListener('change', e=> commitHex(e.target.value,'chip'));
+
+document.getElementById('rgbField').addEventListener('change', e=>{
+  const m = e.target.value.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+))?\)/i);
+  if(m) setColorFromRgb(+m[1], +m[2], +m[3], m[4]!==undefined?+m[4]:1, 'rgbField');
+});
+document.getElementById('hslField').addEventListener('change', e=>{
+  const m = e.target.value.match(/hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*(?:,\s*([\d.]+))?\)/i);
+  if(m) setColorFromHsl(+m[1], +m[2], +m[3], m[4]!==undefined?+m[4]:1, 'hslField');
+});
+document.getElementById('cmykField').addEventListener('change', e=>{
+  const m = e.target.value.match(/cmyk\(\s*([\d.]+)%?\s*,\s*([\d.]+)%?\s*,\s*([\d.]+)%?\s*,\s*([\d.]+)%?\)/i);
+  if(m){ const rgb = cmykToRgb(+m[1],+m[2],+m[3],+m[4]); setColorFromRgb(rgb.r,rgb.g,rgb.b,state.a,'cmykField'); }
+});
+
+/* ================= Copy handling (delegated) ================= */
+document.addEventListener('click', async (e)=>{
+  const btn = e.target.closest('[data-copy-text], [data-copy-target]');
+  if(!btn) return;
+  let text = btn.getAttribute('data-copy-text');
+  if(!text){
+    const targetId = btn.getAttribute('data-copy-target');
+    text = document.getElementById(targetId).textContent;
+  }
+  try{
+    await navigator.clipboard.writeText(text);
+  }catch(err){
+    const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+  }
+  btn.classList.add('copied');
+  const original = btn.textContent;
+  showToast('Copied to clipboard');
+  setTimeout(()=>btn.classList.remove('copied'),900);
+});
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+/* ================= Tabs ================= */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const view = btn.dataset.view;
+    state.activeView = view;
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+view).classList.add('active');
+    if(view==='palette') renderPalette();
+    if(view==='gradient') renderGradient();
+    if(view==='contrast') { syncContrastFromCurrent(); renderContrast(); }
+    if(view==='favorites') renderFavorites();
+  });
+});
+
+/* ================= PALETTE ================= */
+function schemeHues(baseH, scheme){
+  switch(scheme){
+    case 'complementary': return [baseH, baseH+180];
+    case 'analogous': return [baseH-30, baseH, baseH+30];
+    case 'triadic': return [baseH, baseH+120, baseH+240];
+    case 'tetradic': return [baseH, baseH+90, baseH+180, baseH+270];
+    case 'monochromatic': return [baseH];
+    default: return [baseH];
+  }
+}
+document.querySelectorAll('#schemeBar button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#schemeBar button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.paletteScheme = btn.dataset.scheme;
+    renderPalette();
+  });
+});
+
+function paletteBaseHsl(){
+  const hsl = currentHsl();
+  return { h: state.paletteBaseHue!==null? state.paletteBaseHue : hsl.h, s: hsl.s, l: hsl.l };
+}
+
+function renderPalette(){
+  const base = paletteBaseHsl();
+  document.getElementById('paletteBaseHex').textContent = rgbToHex(state.r,state.g,state.b).toUpperCase();
+  drawHarmonySvg(base);
+
+  let swatches = [];
+  if(state.paletteScheme==='monochromatic'){
+    const levels = [85,70,55,40,25];
+    swatches = levels.map((l,i)=>({h:base.h, s:Math.max(base.s,35), l, isBase: Math.abs(l-base.l)<6}));
+  } else {
+    const hues = schemeHues(base.h, state.paletteScheme);
+    swatches = hues.map((h,i)=>({h, s:base.s, l:base.l, isBase:i===0}));
+  }
+
+  const grid = document.getElementById('paletteSwatches');
+  grid.innerHTML = swatches.map((sw,i)=>{
+    const rgb = hslToRgb(sw.h, sw.s, sw.l);
+    const hex = rgbToHex(rgb.r,rgb.g,rgb.b);
+    const name = nameForColor(rgb.r,rgb.g,rgb.b);
+    return `
+    <div class="swatch-card">
+      <div class="block" style="background:${hex};" data-swatch-hex="${hex}" data-swatch-h="${sw.h}">
+        ${sw.isBase?'<span class="base-tag">base</span>':''}
+      </div>
+      <div class="meta">
+        <span>${hex.toUpperCase()}</span>
+        <button data-fav-add="${hex}" title="Add to favorites">♡</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-swatch-hex]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      state.paletteBaseHue = null;
+      commitHex(el.dataset.swatchHex, null);
+    });
+  });
+  grid.querySelectorAll('[data-fav-add]').forEach(el=>{
+    el.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      quickAddFavorite(el.dataset.favAdd);
+    });
+  });
+}
+
+function drawHarmonySvg(base){
+  const svg = document.getElementById('harmonySvg');
+  const size=200, cx=100, cy=100, r=78;
+  let hues = state.paletteScheme==='monochromatic' ? [base.h] : schemeHues(base.h, state.paletteScheme);
+  let markers = hues.map((h,i)=>{
+    const rad = h*Math.PI/180;
+    const x = cx+Math.cos(rad)*r, y=cy+Math.sin(rad)*r;
+    const rgb = hslToRgb(((h%360)+360)%360, 80, 55);
+    return `<circle cx="${x}" cy="${y}" r="${i===0?11:8}" fill="${rgbToHex(rgb.r,rgb.g,rgb.b)}" stroke="#fff" stroke-width="2" class="${i===0?'base-marker':''}" data-idx="${i}" style="cursor:${i===0?'grab':'default'}"/>`;
+  }).join('');
+  // background ring gradient
+  let stops='';
+  for(let a=0;a<=360;a+=30){ const rgb=hslToRgb(a,80,55); stops+=`<stop offset="${a/360*100}%" stop-color="${rgbToHex(rgb.r,rgb.g,rgb.b)}"/>`; }
+  svg.innerHTML = `
+    <defs><linearGradient id="ringGrad">${stops}</linearGradient></defs>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#ringGrad)" stroke-width="10" opacity="0.85"/>
+    ${markers}
+  `;
+  const baseMarker = svg.querySelector('.base-marker');
+  if(baseMarker){
+    baseMarker.addEventListener('pointerdown', e=>{ harmonyDragging=true; e.stopPropagation(); });
+  }
+}
+// Registered once (previously re-added on every palette render, leaking listeners)
+let harmonyDragging=false;
+window.addEventListener('pointermove', e=>{
+  if(!harmonyDragging) return;
+  const svg = document.getElementById('harmonySvg');
+  const rect = svg.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*(200/rect.width), y=(e.clientY-rect.top)*(200/rect.height);
+  let angle=Math.atan2(y-100,x-100)*180/Math.PI; if(angle<0) angle+=360;
+  state.paletteBaseHue = angle;
+  renderPalette();
+});
+window.addEventListener('pointerup', ()=>{ harmonyDragging=false; });
+
+/* ---- palette export ---- */
+function paletteCurrentList(){
+  const base = paletteBaseHsl();
+  let entries;
+  if(state.paletteScheme==='monochromatic'){
+    entries = [85,70,55,40,25].map(l=>({h:base.h,s:Math.max(base.s,35),l}));
+  } else {
+    entries = schemeHues(base.h, state.paletteScheme).map(h=>({h,s:base.s,l:base.l}));
+  }
+  return entries.map(e=>{
+    const rgb = hslToRgb(e.h,e.s,e.l);
+    const hex = rgbToHex(rgb.r,rgb.g,rgb.b);
+    return {hex, name: nameForColor(rgb.r,rgb.g,rgb.b)};
+  });
+}
+document.querySelectorAll('[data-export]').forEach(btn=>{
+  btn.addEventListener('click', ()=> exportColorList(paletteCurrentList(), btn.dataset.export, 'palette'));
+});
+document.querySelectorAll('[data-fav-export]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const all = Object.values(state.favorites).flat();
+    exportColorList(all, btn.dataset.favExport, 'favorites');
+  });
+});
+
+function slug(name){ return name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+
+function exportColorList(list, format, filenameBase){
+  if(list.length===0){ showToast('Nothing to export yet'); return; }
+  if(format==='json'){
+    downloadBlob(JSON.stringify(list,null,2), `${filenameBase}.json`, 'application/json');
+  } else if(format==='css'){
+    const body = ':root {\n' + list.map(c=>`  --${slug(c.name)}: ${c.hex};`).join('\n') + '\n}\n';
+    downloadBlob(body, `${filenameBase}.css`, 'text/css');
+  } else if(format==='scss'){
+    const body = list.map(c=>`$${slug(c.name)}: ${c.hex};`).join('\n') + '\n';
+    downloadBlob(body, `${filenameBase}.scss`, 'text/x-scss');
+  } else if(format==='ase'){
+    const buf = buildAseFile(list);
+    downloadBlob(buf, `${filenameBase}.ase`, 'application/octet-stream');
+  }
+  showToast(`Exported ${filenameBase}.${format}`);
+}
+function downloadBlob(content, filename, mime){
+  const blob = content instanceof Uint8Array ? new Blob([content],{type:mime}) : new Blob([content],{type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=filename; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* ---- Adobe ASE binary writer ---- */
+function buildAseFile(colors){
+  const chunks = [];
+  const textEncoder = (str)=>{
+    // UTF-16BE, null terminated
+    const arr = [];
+    for(const ch of str) { const code = ch.charCodeAt(0); arr.push((code>>8)&255, code&255); }
+    arr.push(0,0);
+    return new Uint8Array(arr);
+  };
+  const blocks = [];
+  colors.forEach(c=>{
+    const rgb = hexToRgb(c.hex);
+    const nameBytes = textEncoder(c.name || c.hex);
+    const nameLen = nameBytes.length/2; // in UTF-16 code units incl null
+    const colorModel = new Uint8Array([0x52,0x47,0x42,0x20]); // "RGB "
+    const floats = new Float32Array([rgb.r/255, rgb.g/255, rgb.b/255]);
+    const floatBytes = new Uint8Array(floats.buffer);
+    // need big-endian floats
+    const beFloatBytes = new Uint8Array(12);
+    for(let i=0;i<3;i++){
+      const view = new DataView(new ArrayBuffer(4));
+      view.setFloat32(0, floats[i], false);
+      for(let j=0;j<4;j++) beFloatBytes[i*4+j] = view.getUint8(j);
+    }
+    const colorType = new Uint8Array([0,2]); // global
+    const blockBodyLen = 2 + nameBytes.length + 4 + 12 + 2;
+    const header = new Uint8Array(6);
+    const dv = new DataView(header.buffer);
+    dv.setUint16(0, 0x0001, false); // color entry block
+    dv.setUint32(2, blockBodyLen, false);
+    const nameLenBytes = new Uint8Array(2);
+    new DataView(nameLenBytes.buffer).setUint16(0, nameLen, false);
+    blocks.push(header, nameLenBytes, nameBytes, colorModel, beFloatBytes, colorType);
+  });
+  const fileHeader = new Uint8Array(12);
+  const fdv = new DataView(fileHeader.buffer);
+  fileHeader.set([0x41,0x53,0x45,0x46],0); // "ASEF"
+  fdv.setUint16(4,1,false); fdv.setUint16(6,0,false); // version 1.0
+  fdv.setUint32(8, colors.length, false); // block count
+  const all = [fileHeader, ...blocks];
+  const totalLen = all.reduce((s,a)=>s+a.length,0);
+  const out = new Uint8Array(totalLen);
+  let offset=0;
+  all.forEach(a=>{ out.set(a, offset); offset+=a.length; });
+  return out;
+}
+
+function quickAddFavorite(hex){
+  const rgb = hexToRgb(hex);
+  const name = nameForColor(rgb.r,rgb.g,rgb.b);
+  let collectionNames = Object.keys(state.favorites);
+  if(collectionNames.length===0){
+    state.favorites['My Colors'] = [];
+    collectionNames = ['My Colors'];
+  }
+  const target = collectionNames[0];
+  state.favorites[target].push({hex, name});
+  persistFavorites();
+  showToast(`Added ${name} to "${target}"`);
+  if(state.activeView==='favorites') renderFavorites();
+}
+
+/* ================= GRADIENT ================= */
+document.querySelectorAll('#gradTypeSeg button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#gradTypeSeg button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.gradient.type = btn.dataset.type;
+    document.getElementById('angleField').style.display = btn.dataset.type==='radial' ? 'none':'flex';
+    renderGradient();
+  });
+});
+document.getElementById('gradAngle').addEventListener('input', e=>{
+  state.gradient.angle = +e.target.value;
+  renderGradient();
+});
+document.getElementById('addStopBtn').addEventListener('click', ()=>{
+  const ns = {pos:50, hex: rgbToHex(state.r,state.g,state.b), a:100};
+  state.gradient.stops.push(ns);
+  state.gradient.stops.sort((a,b)=>a.pos-b.pos);
+  state.gradient.activeStop = state.gradient.stops.indexOf(ns);
+  renderGradient();
+});
+document.getElementById('stopsBar').addEventListener('click', (e)=>{
+  if(e.target.closest('.stop-handle')) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pos = clamp(((e.clientX-rect.left)/rect.width)*100,0,100);
+  state.gradient.stops.push({pos: round(pos), hex: rgbToHex(state.r,state.g,state.b), a:100});
+  state.gradient.stops.sort((a,b)=>a.pos-b.pos);
+  state.gradient.activeStop = state.gradient.stops.findIndex(s=>round(s.pos)===round(pos));
+  renderGradient();
+});
+
+function gradientCssString(){
+  const g = state.gradient;
+  const stopsStr = [...g.stops].sort((a,b)=>a.pos-b.pos).map(s=>{
+    const rgb = hexToRgb(s.hex);
+    return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${round(s.a/100,2)}) ${round(s.pos)}%`;
+  }).join(', ');
+  if(g.type==='linear') return `linear-gradient(${g.angle}deg, ${stopsStr})`;
+  if(g.type==='radial') return `radial-gradient(circle, ${stopsStr})`;
+  return `conic-gradient(from ${g.angle}deg, ${stopsStr})`;
+}
+
+function renderGradient(){
+  const css = gradientCssString();
+  document.getElementById('gradPreview').style.background = css;
+  document.getElementById('stopsTrack').style.background = css.replace('circle','circle at center');
+  document.getElementById('gradCss').textContent = `background: ${css};`;
+
+  const bar = document.getElementById('stopsBar');
+  bar.querySelectorAll('.stop-handle').forEach(h=>h.remove());
+  state.gradient.stops.forEach((s,i)=>{
+    const handle = document.createElement('div');
+    handle.className='stop-handle'+(i===state.gradient.activeStop?' active':'');
+    handle.style.left = s.pos+'%';
+    handle.style.background = s.hex;
+    handle.dataset.idx = i;
+    handle.addEventListener('pointerdown', e=>{
+      e.stopPropagation();
+      state.gradient.activeStop = i;
+      renderGradient();
+      const onMove = (ev)=>{
+        const rect = bar.getBoundingClientRect();
+        const pos = clamp(((ev.clientX-rect.left)/rect.width)*100,0,100);
+        state.gradient.stops[i].pos = round(pos,1);
+        renderGradient();
+      };
+      const onUp = ()=>{ window.removeEventListener('pointermove',onMove); window.removeEventListener('pointerup',onUp); };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+    bar.appendChild(handle);
+  });
+
+  const editor = document.getElementById('stopEditor');
+  const active = state.gradient.stops[state.gradient.activeStop];
+  if(active){
+    editor.style.display='flex';
+    document.getElementById('stopColorInput').value = active.hex;
+    document.getElementById('stopPosInput').value = round(active.pos,1);
+    document.getElementById('stopAlphaInput').value = round(active.a,0);
+  } else {
+    editor.style.display='none';
+  }
+}
+document.getElementById('stopColorInput').addEventListener('input', e=>{
+  const s = state.gradient.stops[state.gradient.activeStop];
+  if(s){ s.hex = e.target.value; renderGradient(); }
+});
+document.getElementById('stopPosInput').addEventListener('change', e=>{
+  const s = state.gradient.stops[state.gradient.activeStop];
+  if(s){ s.pos = clamp(+e.target.value,0,100); renderGradient(); }
+});
+document.getElementById('stopAlphaInput').addEventListener('change', e=>{
+  const s = state.gradient.stops[state.gradient.activeStop];
+  if(s){ s.a = clamp(+e.target.value,0,100); renderGradient(); }
+});
+document.getElementById('removeStopBtn').addEventListener('click', ()=>{
+  if(state.gradient.stops.length<=2){ showToast('A gradient needs at least 2 stops'); return; }
+  state.gradient.stops.splice(state.gradient.activeStop,1);
+  state.gradient.activeStop = 0;
+  renderGradient();
+});
+
+/* ================= CONTRAST ================= */
+const contrastState = { fg:{r:255,g:255,b:255}, bg:{r:20,g:22,b:28} };
+function relLuminance(r,g,b){
+  const chan = [r,g,b].map(v=>{
+    v/=255;
+    return v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4);
+  });
+  return 0.2126*chan[0]+0.7152*chan[1]+0.0722*chan[2];
+}
+function contrastRatio(rgb1, rgb2){
+  const L1 = relLuminance(rgb1.r,rgb1.g,rgb1.b), L2 = relLuminance(rgb2.r,rgb2.g,rgb2.b);
+  const lighter = Math.max(L1,L2), darker = Math.min(L1,L2);
+  return (lighter+0.05)/(darker+0.05);
+}
+function renderContrast(){
+  const ratio = contrastRatio(contrastState.fg, contrastState.bg);
+  const fgHex = rgbToHex(contrastState.fg.r,contrastState.fg.g,contrastState.fg.b);
+  const bgHex = rgbToHex(contrastState.bg.r,contrastState.bg.g,contrastState.bg.b);
+  document.getElementById('cPreview').style.background = bgHex;
+  document.getElementById('cPreview').style.color = fgHex;
+  document.getElementById('cFg').value = fgHex; document.getElementById('cFgHex').value = fgHex;
+  document.getElementById('cBg').value = bgHex; document.getElementById('cBgHex').value = bgHex;
+  document.getElementById('ratioNum').textContent = round(ratio,2)+':1';
+
+  const checks = [
+    ['chk-aa-normal', ratio>=4.5],
+    ['chk-aa-large', ratio>=3],
+    ['chk-aaa-normal', ratio>=7],
+    ['chk-aaa-large', ratio>=4.5],
+    ['chk-ui', ratio>=3],
+  ];
+  checks.forEach(([id,pass])=>{
+    const el=document.getElementById(id);
+    el.textContent = pass?'Pass':'Fail';
+    el.className = 'pill ' + (pass?'pass':'fail');
+  });
+  renderColorblind(fgHex,bgHex);
+}
+function syncContrastFromCurrent(){
+  contrastState.fg = {r:state.r,g:state.g,b:state.b};
+}
+document.getElementById('useCurrentAsFg').addEventListener('click', ()=>{
+  contrastState.fg = {r:state.r,g:state.g,b:state.b};
+  renderContrast();
+});
+[['cFg','cFgHex','fg'],['cBg','cBgHex','bg']].forEach(([colorId,textId,key])=>{
+  document.getElementById(colorId).addEventListener('input', e=>{
+    const rgb=hexToRgb(e.target.value); if(rgb){ contrastState[key]=rgb; renderContrast(); }
+  });
+  document.getElementById(textId).addEventListener('change', e=>{
+    const rgb=hexToRgb(e.target.value); if(rgb){ contrastState[key]=rgb; renderContrast(); }
+  });
+});
+
+const CB_MATRICES = {
+  'Protanopia': [0.567,0.433,0, 0.558,0.442,0, 0,0.242,0.758],
+  'Deuteranopia': [0.625,0.375,0, 0.7,0.3,0, 0,0.3,0.7],
+  'Tritanopia': [0.95,0.05,0, 0,0.433,0.567, 0,0.475,0.525],
+  'Achromatopsia': [0.299,0.587,0.114, 0.299,0.587,0.114, 0.299,0.587,0.114],
+};
+function applyCbMatrix(rgb, m){
+  const r = rgb.r/255, g=rgb.g/255, b=rgb.b/255;
+  const nr = r*m[0]+g*m[1]+b*m[2];
+  const ng = r*m[3]+g*m[4]+b*m[5];
+  const nb = r*m[6]+g*m[7]+b*m[8];
+  return {r:clamp(nr*255,0,255), g:clamp(ng*255,0,255), b:clamp(nb*255,0,255)};
+}
+function renderColorblind(fgHex,bgHex){
+  const fg = hexToRgb(fgHex), bg = hexToRgb(bgHex);
+  const grid = document.getElementById('cbGrid');
+  grid.innerHTML = Object.entries(CB_MATRICES).map(([name,m])=>{
+    const simFg = applyCbMatrix(fg,m), simBg = applyCbMatrix(bg,m);
+    return `<div class="cb-card">
+      <div class="strip">
+        <div style="background:${rgbToHex(simFg.r,simFg.g,simFg.b)}"></div>
+        <div style="background:${rgbToHex(simBg.r,simBg.g,simBg.b)}"></div>
+      </div>
+      <div class="lbl">${name}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= FAVORITES ================= */
+document.getElementById('createCollectionBtn').addEventListener('click', ()=>{
+  const input = document.getElementById('newCollectionName');
+  const name = input.value.trim();
+  if(!name) { showToast('Give the collection a name'); return; }
+  if(state.favorites[name]){ showToast('That collection already exists'); return; }
+  state.favorites[name] = [];
+  input.value='';
+  persistFavorites();
+  renderFavorites();
+});
+document.getElementById('addCurrentBtn').addEventListener('click', ()=>{
+  quickAddFavorite(rgbToHex(state.r,state.g,state.b));
+});
+
+function renderFavorites(){
+  const wrap = document.getElementById('collectionsWrap');
+  const names = Object.keys(state.favorites);
+  if(names.length===0){
+    wrap.innerHTML = `<div class="empty-hint">No collections yet. Create one above, then add colors from the Pick or Palette tabs.</div>`;
+    return;
+  }
+  wrap.innerHTML = names.map(name=>{
+    const colors = state.favorites[name];
+    return `
+    <div class="collection" data-collection="${esc(name)}">
+      <div class="collection-head">
+        <h4>${esc(name)} <span style="color:var(--muted);font-weight:400;font-size:12px;">(${colors.length})</span></h4>
+        <div class="actions">
+          <button class="btn small ghost" data-del-collection="${esc(name)}">Delete collection</button>
+        </div>
+      </div>
+      <div class="fav-swatches">
+        ${colors.map((c,i)=>`
+          <div class="fav-swatch" style="background:${esc(c.hex)};" title="${esc(c.name)} — ${esc(c.hex)}" data-fav-select="${esc(c.hex)}">
+            <button data-del-color="${esc(name)}|${i}" aria-label="Remove ${esc(c.name)}">×</button>
+          </div>`).join('') || '<span style="color:var(--muted);font-size:12px;">Empty — add a color</span>'}
+      </div>
+    </div>`;
+  }).join('');
+
+  wrap.querySelectorAll('[data-del-collection]').forEach(b=>b.addEventListener('click', ()=>{
+    delete state.favorites[b.dataset.delCollection];
+    persistFavorites(); renderFavorites();
+  }));
+  wrap.querySelectorAll('[data-del-color]').forEach(b=>b.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const sep = b.dataset.delColor.lastIndexOf('|');
+    const name = b.dataset.delColor.slice(0,sep), idx = b.dataset.delColor.slice(sep+1);
+    state.favorites[name].splice(+idx,1);
+    persistFavorites(); renderFavorites();
+  }));
+  wrap.querySelectorAll('[data-fav-select]').forEach(el=>el.addEventListener('click', ()=>{
+    commitHex(el.dataset.favSelect, null);
+  }));
+}
+
+async function persistFavorites(){
+  try{
+    const json = JSON.stringify(state.favorites);
+    if(window.storage && window.storage.set) await window.storage.set('favorites', json, false);
+    else localStorage.setItem('chroma-bench-favorites', json);
+  }catch(err){ console.warn('Could not persist favorites', err); }
+}
+async function loadFavorites(){
+  try{
+    let raw = null;
+    if(window.storage && window.storage.get){ const res = await window.storage.get('favorites', false); raw = res && res.value; }
+    else raw = localStorage.getItem('chroma-bench-favorites');
+    if(raw){ const f = JSON.parse(raw); if(f && typeof f==='object' && !Array.isArray(f)) state.favorites = f; }
+  }catch(err){ /* no saved favorites yet */ }
+}
+
+/* ================= Init ================= */
+(async function init(){
+  buildWheel();
+  await loadFavorites();
+  setColorFromRgb(62,142,247,1,null);
+  renderGradient();
+  document.getElementById('angleField').style.display = 'flex';
+})();
+
+</script>
+</body>
+</html>

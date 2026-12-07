@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catapult Physics Engine</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; overflow: hidden;
+    background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-user-select: none; user-select: none;
+  }
+  #wrap { position: relative; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+  #hud {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none;
+  }
+  #title {
+    color: #fff; font-size: 15px; font-weight: 600;
+    background: rgba(0,0,0,0.35); padding: 6px 12px; border-radius: 8px;
+    backdrop-filter: blur(4px);
+  }
+  #controls {
+    position: absolute; bottom: 18px; left: 0; right: 0;
+    display: flex; justify-content: center; gap: 10px;
+    pointer-events: none;
+  }
+  button {
+    pointer-events: all;
+    border: none; border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 14px; font-weight: 600;
+    background: #3a2a1a; color: #ffe9b0;
+    box-shadow: 0 3px 0 #1c130a, 0 4px 8px rgba(0,0,0,0.4);
+    active: translateY(2px);
+  }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #1c130a; }
+  button.launch { background: #b9483a; color: #fff5e6; }
+  #hint {
+    position: absolute; top: 12px; right: 12px;
+    color: rgba(255,255,255,0.75); font-size: 11px; text-align: right;
+    background: rgba(0,0,0,0.3); padding: 6px 10px; border-radius: 8px;
+    max-width: 140px; pointer-events: none;
+  }
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div id="title">Catapult Physics</div>
+    <div id="hint">Tap ground/sky to drop a boulder. Drag power slider to load catapults.</div>
+  </div>
+  <div id="controls">
+    <button id="loadBtn">Load Catapults</button>
+    <button id="launchBtn" class="launch">Launch All</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H, DPR;
+function resize() {
+  DPR = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  // keep catapults anchored to the new ground line / width
+  if (typeof catapults !== 'undefined') catapults.forEach(c => { c.baseX = W * c.fx; c.baseY = groundY(); });
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- Physics constants ----------
+const GRAVITY = 1400;       // px/s^2
+const GROUND_RESTITUTION = 0.42;
+const AIR_DRAG = 0.0006;    // simple quadratic-ish drag factor
+const GROUND_FRICTION = 0.86;
+
+function groundY() { return H * 0.62; }
+
+// ---------- Rock (rigid body, circle) ----------
+class Rock {
+  constructor(x, y, vx, vy, r) {
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.r = r;
+    this.rot = 0;
+    this.angVel = (Math.random()-0.5) * 6;
+    this.mass = r * r;
+    this.settled = false;
+    this.color = `hsl(${20 + Math.random()*15}, ${10+Math.random()*10}%, ${28+Math.random()*15}%)`;
+  }
+  step(dt) {
+    if (this.settled) return;
+    // gravity
+    this.vy += GRAVITY * dt;
+    // air drag (quadratic, opposes velocity)
+    const speed = Math.hypot(this.vx, this.vy);
+    if (speed > 0) {
+      const dragF = AIR_DRAG * speed * speed;
+      this.vx -= (this.vx/speed) * dragF * dt;
+      this.vy -= (this.vy/speed) * dragF * dt;
+    }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.rot += this.angVel * dt;
+
+    // ground collision
+    const gy = groundY();
+    if (this.y + this.r > gy) {
+      this.y = gy - this.r;
+      if (Math.abs(this.vy) > 30) {
+        this.vy = -this.vy * GROUND_RESTITUTION;
+      } else {
+        this.vy = 0;
+      }
+      this.vx *= GROUND_FRICTION;
+      this.angVel *= GROUND_FRICTION;
+      if (Math.abs(this.vy) < 20 && Math.abs(this.vx) < 8) {
+        this.vy = 0; this.vx *= 0.9;
+        if (Math.abs(this.vx) < 2) this.settled = true;
+      }
+    }
+    // side walls (bounce back into scene)
+    if (this.x - this.r < 0) { this.x = this.r; this.vx *= -0.5; }
+    if (this.x + this.r > W) { this.x = W - this.r; this.vx *= -0.5; }
+  }
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rot);
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    // slightly irregular boulder shape
+    const pts = 8;
+    ctx.moveTo(this.r, 0);
+    for (let i=1;i<=pts;i++){
+      const a = (i/pts) * Math.PI * 2;
+      const rr = this.r * (0.85 + 0.15*Math.sin(i*2.1+this.x));
+      ctx.lineTo(Math.cos(a)*rr, Math.sin(a)*rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ---------- Catapult ----------
+class Catapult {
+  constructor(x) {
+    this.baseX = x;
+    this.fx = x / W; // fractional position for resize
+    this.baseY = groundY();
+    // Angles in canvas coords (y down). The arm rotates clockwise from behind/below
+    // (rest) up and over the top to the release point, so the tangential release
+    // velocity points forward (+x) and upward.
+    this.armAngle = 2.5;    // resting (loaded) angle: cup down-left of pivot
+    this.restAngle = 2.5;
+    this.fireAngle = 4.4;   // release angle: cup up and slightly behind pivot
+    this.state = 'idle';    // idle -> loaded -> firing -> idle
+    this.angVel = 0;
+    this.rock = null;
+    this.pivotHeight = 46;
+    this.armLen = 62;
+    this.power = 1;
+  }
+  pivot() { return { x: this.baseX, y: this.baseY - this.pivotHeight }; }
+  cupPos(angle) {
+    const p = this.pivot();
+    return {
+      x: p.x + Math.cos(angle) * this.armLen,
+      y: p.y + Math.sin(angle) * this.armLen
+    };
+  }
+  load() {
+    if (this.state !== 'idle') return;
+    this.armAngle = this.restAngle;
+    this.state = 'loaded';
+    const cp = this.cupPos(this.armAngle);
+    this.rock = new Rock(cp.x, cp.y, 0, 0, 13);
+    this.rock.settled = true; // sits in cup until fired
+  }
+  fire() {
+    if (this.state !== 'loaded') return;
+    this.state = 'firing';
+    this.angVel = 11 + Math.random()*1.5;
+  }
+  step(dt, rocksArray) {
+    if (this.state === 'firing') {
+      this.armAngle += this.angVel * dt;
+      this.angVel *= 0.995;
+      const cp = this.cupPos(this.armAngle);
+      if (this.rock) { this.rock.x = cp.x; this.rock.y = cp.y; }
+      if (this.armAngle >= this.fireAngle) {
+        // release!
+        if (this.rock) {
+          // tangential speed of the cup = angular velocity x arm length
+          const speed = this.angVel * this.armLen;
+          this.rock.vx = -Math.sin(this.armAngle) * speed;
+          this.rock.vy =  Math.cos(this.armAngle) * speed - 150;
+          this.rock.settled = false;
+          rocksArray.push(this.rock);
+          this.rock = null;
+        }
+        this.state = 'idle';
+        this.armAngle = this.fireAngle;
+      }
+    }
+  }
+  draw() {
+    const bx = this.baseX, by = this.baseY;
+    ctx.strokeStyle = '#5b3a1e';
+    ctx.fillStyle = '#6b4726';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+
+    // back legs (A-frame)
+    ctx.beginPath();
+    ctx.moveTo(bx-34, by);
+    ctx.lineTo(bx, by-this.pivotHeight);
+    ctx.lineTo(bx+34, by);
+    ctx.stroke();
+    // cross brace
+    ctx.beginPath();
+    ctx.moveTo(bx-18, by-14);
+    ctx.lineTo(bx+18, by-14);
+    ctx.stroke();
+    // wheels
+    ctx.fillStyle = '#2b1c10';
+    ctx.beginPath(); ctx.arc(bx-34, by+6, 8, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx+34, by+6, 8, 0, 7); ctx.fill();
+
+    // arm
+    const p = this.pivot();
+    const tip = this.cupPos(this.armAngle);
+    const backTip = {
+      x: p.x - Math.cos(this.armAngle) * (this.armLen*0.5),
+      y: p.y - Math.sin(this.armAngle) * (this.armLen*0.5)
+    };
+    ctx.strokeStyle = '#8a5a2e';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(backTip.x, backTip.y);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.stroke();
+
+    // pivot pin
+    ctx.fillStyle = '#2b1c10';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 7); ctx.fill();
+
+    // cup
+    ctx.fillStyle = '#3d2612';
+    ctx.beginPath(); ctx.arc(tip.x, tip.y, 9, 0, 7); ctx.fill();
+
+    // loaded rock preview
+    if (this.rock && this.state !== 'firing') {
+      this.rock.x = tip.x; this.rock.y = tip.y - 4;
+      this.rock.draw();
+    }
+  }
+}
+
+// ---------- Scene setup ----------
+var catapults = [];
+let rocks = [];
+
+function setupScene() {
+  const gy = groundY();
+  catapults = [
+    new Catapult(W*0.14),
+    new Catapult(W*0.22),
+    new Catapult(W*0.30)
+  ];
+  rocks = [];
+}
+setupScene();
+
+// ---------- Background ----------
+function drawBackground() {
+  const gy = groundY();
+  // sky gradient
+  const skyGrad = ctx.createLinearGradient(0,0,0,gy);
+  skyGrad.addColorStop(0, '#4fb3e8');
+  skyGrad.addColorStop(1, '#8fd6f0');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0,0,W,gy);
+
+  // grid lines on sky
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 1;
+  const cell = 44;
+  for (let x=0; x<W; x+=cell) {
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,gy); ctx.stroke();
+  }
+  for (let y=0; y<gy; y+=cell) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+
+  // ground gradient
+  const groundGrad = ctx.createLinearGradient(0,gy,0,H);
+  groundGrad.addColorStop(0, '#9fe870');
+  groundGrad.addColorStop(1, '#5fbf4a');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0,gy,W,H-gy);
+
+  // subtle ground shadows for depth
+  ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  ctx.beginPath();
+  ctx.ellipse(W*0.5, gy+30, W*0.4, 14, 0, 0, Math.PI*2);
+  ctx.fill();
+}
+
+// ---------- Interaction ----------
+document.getElementById('loadBtn').addEventListener('click', () => {
+  catapults.forEach(c => { if (c.state === 'idle') c.load(); });
+});
+document.getElementById('launchBtn').addEventListener('click', () => {
+  catapults.forEach((c, i) => {
+    setTimeout(() => { if (c.state === 'loaded') c.fire(); }, i * 180);
+  });
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  setupScene();
+});
+
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  // only spawn a free-falling boulder if not clicking near a catapult
+  const nearCatapult = catapults.some(c => Math.abs(c.baseX - x) < 40 && y > groundY()-100);
+  if (!nearCatapult) {
+    rocks.push(new Rock(x, Math.min(y, groundY()-200), (Math.random()-0.5)*100, 0, 10 + Math.random()*8));
+  }
+});
+
+// ---------- Main loop ----------
+let lastT = performance.now();
+function loop(t) {
+  let dt = (t - lastT) / 1000;
+  dt = Math.max(0, Math.min(dt, 0.033)); // clamp for stability (rAF ts can precede initial lastT)
+  lastT = t;
+
+  catapults.forEach(c => c.step(dt, rocks));
+  rocks.forEach(r => r.step(dt));
+
+  // simple rock-rock collision (elastic-ish, cheap)
+  for (let i=0;i<rocks.length;i++){
+    for (let j=i+1;j<rocks.length;j++){
+      const a = rocks[i], b = rocks[j];
+      const dx = b.x-a.x, dy = b.y-a.y;
+      const dist = Math.hypot(dx,dy);
+      const minDist = a.r+b.r;
+      if (dist < minDist && dist > 0.001) {
+        const overlap = (minDist-dist)/2;
+        const nx = dx/dist, ny = dy/dist;
+        a.x -= nx*overlap; a.y -= ny*overlap;
+        b.x += nx*overlap; b.y += ny*overlap;
+        // exchange velocity component along normal (simple)
+        const avn = a.vx*nx + a.vy*ny;
+        const bvn = b.vx*nx + b.vy*ny;
+        a.vx += (bvn-avn)*nx*0.5; a.vy += (bvn-avn)*ny*0.5;
+        b.vx += (avn-bvn)*nx*0.5; b.vy += (avn-bvn)*ny*0.5;
+        a.settled = false; b.settled = false;
+      }
+    }
+  }
+
+  // cap rocks count for performance
+  if (rocks.length > 60) rocks.splice(0, rocks.length-60);
+
+  drawBackground();
+  catapults.forEach(c => c.draw());
+  rocks.forEach(r => r.draw());
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

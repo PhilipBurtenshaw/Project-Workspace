@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flight Calculator</title>
+<style>
+:root{
+  --bg:#0b1220; --panel:#131c2e; --panel2:#0f1726; --text:#e8edf5; --muted:#8ea0bd;
+  --accent:#4fb3ff; --accent2:#7ee0c0; --border:#233350; --danger:#ff8a8a; --track:#1c2a44;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4f7fb; --panel:#ffffff; --panel2:#eef2f8; --text:#111827; --muted:#5b6b82;
+    --accent:#0b6fb8; --accent2:#0f9d78; --border:#dbe3ee; --danger:#c0392b; --track:#dde6f2;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f4f7fb; --panel:#ffffff; --panel2:#eef2f8; --text:#111827; --muted:#5b6b82;
+  --accent:#0b6fb8; --accent2:#0f9d78; --border:#dbe3ee; --danger:#c0392b; --track:#dde6f2;
+}
+*{box-sizing:border-box;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+html,body{height:100%;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:780px;margin:0 auto;padding:28px 18px 60px;}
+h1{font-size:1.4rem;margin:0 0 4px;}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 24px;}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:18px;padding-bottom:4px;}
+.tab{flex:0 0 auto;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--muted);font-size:.85rem;cursor:pointer;white-space:nowrap;}
+.tab.active{background:var(--accent);color:#04121f;border-color:var(--accent);font-weight:600;}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;display:none;}
+.card.active{display:block;}
+.card h2{font-size:1.05rem;margin:0 0 14px;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+@media (max-width:420px){.row{grid-template-columns:1fr;}}
+label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px;}
+input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:.95rem;}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;}
+.viz{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;text-align:center;}
+.viz svg{max-width:100%;height:auto;}
+.results{padding:14px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);}
+.result-row{display:flex;justify-content:space-between;padding:5px 0;font-size:.9rem;}
+.result-row .val{font-weight:700;color:var(--accent);}
+.result-row.warn .val{color:var(--danger);}
+.note{font-size:.75rem;color:var(--muted);margin-top:10px;line-height:1.4;}
+.tag{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:999px;background:var(--track);color:var(--muted);margin-left:6px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✈️ Flight Calculator Playground</h1>
+  <p class="sub">See what the numbers actually do to the aircraft — not just what they equal.</p>
+  <div class="tabs" id="tabs"></div>
+
+  <div class="card" data-tab="wind">
+    <h2>Wind Correction &amp; Groundspeed</h2>
+    <div class="row">
+      <div><label>True Course (°)</label><input type="number" id="w-course" value="90"></div>
+      <div><label>True Airspeed (kt)</label><input type="number" id="w-tas" value="120"></div>
+    </div>
+    <div class="row">
+      <div><label>Wind Direction (° from)</label><input type="number" id="w-dir" value="30"></div>
+      <div><label>Wind Speed (kt)</label><input type="number" id="w-spd" value="20"></div>
+    </div>
+    <div class="viz"><svg viewBox="0 0 300 300" id="w-svg">
+      <circle cx="150" cy="150" r="130" fill="none" stroke="var(--border)" stroke-width="1"/>
+      <circle cx="150" cy="150" r="90" fill="none" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>
+      <text x="150" y="26" text-anchor="middle" fill="var(--muted)" font-size="11">N</text>
+      <line id="w-course-line" x1="150" y1="150" x2="150" y2="20" stroke="var(--accent2)" stroke-width="2" stroke-dasharray="5 4"/>
+      <line id="w-wind-line" x1="150" y1="150" x2="150" y2="20" stroke="var(--danger)" stroke-width="2" opacity="0.8"/>
+      <g id="w-plane" transform="translate(150,150) rotate(0)">
+        <path d="M0,-22 L7,10 L2,7 L2,16 L7,20 L0,16 L-7,20 L-2,16 L-2,7 L-7,10 Z" fill="var(--accent)"/>
+      </g>
+    </svg></div>
+    <div class="results" id="w-results"></div>
+    <p class="note"><span style="color:var(--accent2)">▬ ▬</span> desired course &nbsp; <span style="color:var(--danger)">▬</span> wind direction &nbsp; plane icon = actual heading needed to stay on course.</p>
+  </div>
+
+  <div class="card" data-tab="tas">
+    <h2>True Airspeed</h2>
+    <div class="row">
+      <div><label>Indicated Airspeed (kt)</label><input type="number" id="t-ias" value="100"></div>
+      <div><label>Pressure Altitude (ft)</label><input type="number" id="t-alt" value="8000"></div>
+    </div>
+    <div class="row"><div><label>Outside Air Temp (°C)</label><input type="number" id="t-temp" value="0"></div><div></div></div>
+    <div class="viz"><svg viewBox="0 0 320 140" id="t-svg">
+      <line x1="20" y1="120" x2="300" y2="120" stroke="var(--border)" stroke-width="1"/>
+      <text x="20" y="132" font-size="9" fill="var(--muted)">sea level</text>
+      <text x="270" y="132" font-size="9" fill="var(--muted)">18,000ft</text>
+      <circle id="t-dot" cx="20" cy="120" r="5" fill="var(--accent)"/>
+      <g id="t-plane" transform="translate(20,110)">
+        <path d="M-10,0 L10,0 M0,-6 L0,6 M6,4 L14,4" stroke="var(--accent)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      </g>
+      <rect x="20" y="16" width="60" height="10" fill="var(--track)" rx="3"/>
+      <rect id="t-ias-bar" x="20" y="16" width="30" height="10" fill="var(--accent2)" rx="3"/>
+      <text x="85" y="25" font-size="10" fill="var(--muted)">IAS (felt)</text>
+      <rect x="20" y="34" width="60" height="10" fill="var(--track)" rx="3"/>
+      <rect id="t-tas-bar" x="20" y="34" width="30" height="10" fill="var(--accent)" rx="3"/>
+      <text x="85" y="43" font-size="10" fill="var(--muted)">TAS (actual)</text>
+    </svg></div>
+    <div class="results" id="t-results"></div>
+    <p class="note">Thin air at altitude means the wings feel less air than the airspeed indicator implies — TAS pulls ahead of IAS as the dot climbs.</p>
+  </div>
+
+  <div class="card" data-tab="da">
+    <h2>Density Altitude</h2>
+    <div class="row">
+      <div><label>Field/Pressure Altitude (ft)</label><input type="number" id="d-alt" value="1000"></div>
+      <div><label>Outside Air Temp (°C)</label><input type="number" id="d-temp" value="30"></div>
+    </div>
+    <div class="viz"><svg viewBox="0 0 320 110" id="d-svg">
+      <rect x="10" y="70" width="300" height="10" fill="var(--track)"/>
+      <line x1="10" y1="60" x2="10" y2="80" stroke="var(--muted)" stroke-width="2"/>
+      <text x="10" y="52" font-size="9" fill="var(--muted)">start</text>
+      <rect id="d-bar" x="10" y="70" width="60" height="10" fill="var(--accent)"/>
+      <g id="d-plane" transform="translate(10,70)">
+        <path d="M-8,0 L8,0 M0,-5 L0,5 M4,3 L11,3" stroke="var(--danger)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      </g>
+      <text id="d-label" x="10" y="98" font-size="10" fill="var(--muted)">runway needed</text>
+    </svg></div>
+    <div class="results" id="d-results"></div>
+    <p class="note">Hot, high, humid air is thin air — engines make less power and wings make less lift, so the takeoff roll stretches out. Bar shows relative distance, not an exact number.</p>
+  </div>
+
+  <div class="card" data-tab="fuel">
+    <h2>Fuel Planning</h2>
+    <div class="row">
+      <div><label>Distance (nm)</label><input type="number" id="f-dist" value="300"></div>
+      <div><label>Groundspeed (kt)</label><input type="number" id="f-gs" value="130"></div>
+    </div>
+    <div class="row">
+      <div><label>Fuel Burn Rate (/hr)</label><input type="number" id="f-burn" value="10"></div>
+      <div><label>Reserve (minutes)</label><input type="number" id="f-res" value="45"></div>
+    </div>
+    <div class="viz"><svg viewBox="0 0 200 200" id="f-svg">
+      <rect x="70" y="20" width="60" height="150" rx="10" fill="none" stroke="var(--border)" stroke-width="2"/>
+      <clipPath id="f-clip"><rect x="72" y="22" width="56" height="146" rx="8"/></clipPath>
+      <rect id="f-fill" x="72" y="168" width="56" height="0" fill="var(--accent2)" clip-path="url(#f-clip)"/>
+      <rect id="f-reserve-mark" x="70" y="0" width="60" height="2" fill="var(--danger)"/>
+      <text x="100" y="188" text-anchor="middle" font-size="10" fill="var(--muted)">tank at destination</text>
+    </svg></div>
+    <div class="results" id="f-results"></div>
+    <p class="note">Red line marks your reserve level — green fill should land above it, not below.</p>
+  </div>
+  <div class="card" data-tab="tod">
+    <h2>Top of Descent</h2>
+    <div class="row">
+      <div><label>Cruise Altitude (ft)</label><input type="number" id="tod-cruise" value="36000"></div>
+      <div><label>Target Altitude (ft)</label><input type="number" id="tod-target" value="1500"></div>
+    </div>
+    <div class="row">
+      <div><label>Groundspeed (kt)</label><input type="number" id="tod-gs" value="420"></div>
+      <div><label>Descent Rate (ft/min)</label><input type="number" id="tod-rate" value="1800"></div>
+    </div>
+    <div class="viz"><svg viewBox="0 0 320 140" id="tod-svg">
+      <line x1="10" y1="120" x2="310" y2="120" stroke="var(--border)" stroke-width="1"/>
+      <line id="tod-cruise-line" x1="10" y1="20" x2="150" y2="20" stroke="var(--accent2)" stroke-width="2"/>
+      <line id="tod-descent-line" x1="150" y1="20" x2="300" y2="115" stroke="var(--accent)" stroke-width="2"/>
+      <circle id="tod-point" cx="150" cy="20" r="4" fill="var(--danger)"/>
+      <text id="tod-label" x="150" y="12" text-anchor="middle" font-size="9" fill="var(--danger)">TOD</text>
+      <text x="300" y="132" font-size="9" fill="var(--muted)" text-anchor="end">destination</text>
+    </svg></div>
+    <div class="results" id="tod-results"></div>
+    <p class="note">Classic rule of thumb: 3× altitude to lose (in thousands of ft) = nm before destination to start down. This tool also gives the time-based version using your descent rate.</p>
+  </div>
+
+  <div class="card" data-tab="to">
+    <h2>Takeoff Roll (relative)</h2>
+    <div class="row">
+      <div><label>Density Altitude (ft)</label><input type="number" id="to-da" value="1000"></div>
+      <div><label>Aircraft Weight (% of max)</label><input type="number" id="to-wt" value="100"></div>
+    </div>
+    <div class="row">
+      <div><label>Headwind Component (kt)</label><input type="number" id="to-hw" value="0"></div>
+      <div><label>Runway Available (ft)</label><input type="number" id="to-rwy" value="6000"></div>
+    </div>
+    <div class="viz"><svg viewBox="0 0 320 90" id="to-svg">
+      <rect x="10" y="55" width="300" height="14" fill="var(--track)"/>
+      <rect id="to-rwy-bar" x="10" y="55" width="300" height="14" fill="none" stroke="var(--muted)" stroke-width="1"/>
+      <rect id="to-roll-bar" x="10" y="55" width="120" height="14" fill="var(--accent)"/>
+      <g id="to-plane" transform="translate(130,62)">
+        <path d="M-8,0 L8,0 M0,-5 L0,5 M4,3 L11,3" stroke="var(--danger)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      </g>
+      <text x="10" y="45" font-size="9" fill="var(--muted)">runway threshold</text>
+    </svg></div>
+    <div class="results" id="to-results"></div>
+    <p class="note">Illustrative only — shows how weight, density altitude and headwind stretch or shrink the roll relative to a sea-level, standard-weight, no-wind baseline. Not certified performance data.</p>
+  </div>
+</div>
+
+<script>
+const tabs=[{id:'wind',label:'Wind / GS'},{id:'tas',label:'TAS'},{id:'da',label:'Density Alt'},{id:'fuel',label:'Fuel'},{id:'tod',label:'Top of Descent'},{id:'to',label:'Takeoff Roll'}];
+const tabsEl=document.getElementById('tabs');
+tabs.forEach((t,i)=>{const b=document.createElement('div');b.className='tab'+(i===0?' active':'');b.textContent=t.label;b.dataset.tab=t.id;b.setAttribute('role','tab');b.tabIndex=0;b.onclick=()=>selectTab(t.id);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectTab(t.id);}};tabsEl.appendChild(b);});
+function selectTab(id){document.querySelectorAll('.tab').forEach(e=>{const a=e.dataset.tab===id;e.classList.toggle('active',a);e.setAttribute('aria-selected',a);});document.querySelectorAll('.card').forEach(e=>e.classList.toggle('active',e.dataset.tab===id));}
+selectTab('wind');
+function toRad(d){return d*Math.PI/180;} function toDeg(r){return r*180/Math.PI;} function norm360(d){d=d%360;return d<0?d+360:d;}
+
+function calcWind(){
+  const course=parseFloat(document.getElementById('w-course').value)||0;
+  const tas=parseFloat(document.getElementById('w-tas').value)||0;
+  const wdir=parseFloat(document.getElementById('w-dir').value)||0;
+  const wspd=parseFloat(document.getElementById('w-spd').value)||0;
+  const rel=toRad(wdir-course);
+  const wca_rad=Math.asin(Math.max(-1,Math.min(1,(wspd*Math.sin(rel))/(tas||1)))); // clamp: crosswind > TAS has no solution
+  const wca=toDeg(wca_rad);
+  const heading=norm360(course+wca);
+  const gs=Math.max(0,tas*Math.cos(wca_rad)-wspd*Math.cos(rel));
+  document.getElementById('w-results').innerHTML=`
+    <div class="result-row"><span>Wind Correction Angle</span><span class="val">${Math.abs(wca).toFixed(1)}° ${wca>=0?'right':'left'}</span></div>
+    <div class="result-row"><span>True Heading</span><span class="val">${heading.toFixed(0).padStart(3,'0')}°</span></div>
+    <div class="result-row"><span>Groundspeed</span><span class="val">${gs.toFixed(0)} kt</span></div>`;
+  document.getElementById('w-course-line').setAttribute('transform',`rotate(${course},150,150)`);
+  document.getElementById('w-wind-line').setAttribute('transform',`rotate(${wdir},150,150)`);
+  document.getElementById('w-plane').setAttribute('transform',`translate(150,150) rotate(${heading})`);
+}
+function calcTAS(){
+  const ias=parseFloat(document.getElementById('t-ias').value)||0;
+  const alt=parseFloat(document.getElementById('t-alt').value)||0;
+  const temp=parseFloat(document.getElementById('t-temp').value)||0;
+  const isaTemp=15-(alt/1000)*2;
+  const dev=temp-isaTemp;
+  let tas=ias*(1+0.02*(alt/1000));
+  tas=tas*(1+0.001*dev*(alt>0?1:0));
+  document.getElementById('t-results').innerHTML=`
+    <div class="result-row"><span>ISA Temp at Altitude</span><span class="val">${isaTemp.toFixed(1)}°C</span></div>
+    <div class="result-row"><span>Deviation from ISA</span><span class="val">${dev>=0?'+':''}${dev.toFixed(1)}°C</span></div>
+    <div class="result-row"><span>True Airspeed</span><span class="val">${tas.toFixed(0)} kt</span></div>`;
+  const frac=Math.min(alt/18000,1);
+  const x=20+frac*250;
+  document.getElementById('t-dot').setAttribute('cx',x);
+  document.getElementById('t-plane').setAttribute('transform',`translate(${x-10},${110-frac*70})`);
+  const maxBar=200;
+  document.getElementById('t-ias-bar').setAttribute('width',Math.min(ias/2,maxBar));
+  document.getElementById('t-tas-bar').setAttribute('width',Math.min(tas/2,maxBar));
+}
+function calcDA(){
+  const alt=parseFloat(document.getElementById('d-alt').value)||0;
+  const temp=parseFloat(document.getElementById('d-temp').value)||0;
+  const isaTemp=15-(alt/1000)*2;
+  const dev=temp-isaTemp;
+  const da=alt+dev*120;
+  const extra=da-alt;
+  document.getElementById('d-results').innerHTML=`
+    <div class="result-row"><span>ISA Temp at Altitude</span><span class="val">${isaTemp.toFixed(1)}°C</span></div>
+    <div class="result-row"><span>Deviation from ISA</span><span class="val">${dev>=0?'+':''}${dev.toFixed(1)}°C</span></div>
+    <div class="result-row ${extra>3000?'warn':''}"><span>Density Altitude</span><span class="val">${da.toFixed(0)} ft</span></div>`;
+  const barLen=Math.max(20,Math.min(60+extra/40,290));
+  document.getElementById('d-bar').setAttribute('width',barLen);
+  document.getElementById('d-plane').setAttribute('transform',`translate(${10+barLen},70)`);
+}
+function calcFuel(){
+  const dist=parseFloat(document.getElementById('f-dist').value)||0;
+  const gs=parseFloat(document.getElementById('f-gs').value)||1;
+  const burn=parseFloat(document.getElementById('f-burn').value)||0;
+  const resMin=parseFloat(document.getElementById('f-res').value)||0;
+  const flightHrs=dist/gs;
+  const flightMin=flightHrs*60;
+  const tripFuel=flightHrs*burn;
+  const resFuel=(resMin/60)*burn;
+  const totalFuel=tripFuel+resFuel;
+  const capacityGuess=totalFuel*1.15||1;
+  document.getElementById('f-results').innerHTML=`
+    <div class="result-row"><span>Flight Time</span><span class="val">${Math.floor(flightMin/60)}h ${Math.round(flightMin%60)}m</span></div>
+    <div class="result-row"><span>Trip Fuel</span><span class="val">${tripFuel.toFixed(1)}</span></div>
+    <div class="result-row"><span>Reserve Fuel</span><span class="val">${resFuel.toFixed(1)}</span></div>
+    <div class="result-row"><span>Total Fuel Required</span><span class="val">${totalFuel.toFixed(1)}</span></div>`;
+  const remainFrac=Math.max(0,Math.min(resFuel/capacityGuess,1));
+  const h=146*remainFrac;
+  document.getElementById('f-fill').setAttribute('y',168-h);
+  document.getElementById('f-fill').setAttribute('height',h);
+  const resY=168-146*(resFuel/capacityGuess);
+  document.getElementById('f-reserve-mark').setAttribute('y',resY);
+}
+['w-course','w-tas','w-dir','w-spd'].forEach(id=>document.getElementById(id).addEventListener('input',calcWind));
+['t-ias','t-alt','t-temp'].forEach(id=>document.getElementById(id).addEventListener('input',calcTAS));
+['d-alt','d-temp'].forEach(id=>document.getElementById(id).addEventListener('input',calcDA));
+['f-dist','f-gs','f-burn','f-res'].forEach(id=>document.getElementById(id).addEventListener('input',calcFuel));
+function calcTOD(){
+  const cruise=parseFloat(document.getElementById('tod-cruise').value)||0;
+  const target=parseFloat(document.getElementById('tod-target').value)||0;
+  const gs=parseFloat(document.getElementById('tod-gs').value)||1;
+  const rate=parseFloat(document.getElementById('tod-rate').value)||1;
+  const toLose=Math.max(cruise-target,0);
+  const timeMin=toLose/rate;
+  const distNm=(gs*timeMin)/60;
+  const ruleNm=(toLose/1000)*3;
+  document.getElementById('tod-results').innerHTML=`
+    <div class="result-row"><span>Altitude to Lose</span><span class="val">${toLose.toFixed(0)} ft</span></div>
+    <div class="result-row"><span>Time to Descend</span><span class="val">${timeMin.toFixed(0)} min</span></div>
+    <div class="result-row"><span>TOD Distance (rate-based)</span><span class="val">${distNm.toFixed(0)} nm</span></div>
+    <div class="result-row"><span>TOD Distance (3:1 rule)</span><span class="val">${ruleNm.toFixed(0)} nm</span></div>`;
+  const frac=Math.min(distNm/250,0.85);
+  const x=300-frac*290;
+  document.getElementById('tod-descent-line').setAttribute('x1',x);
+  document.getElementById('tod-point').setAttribute('cx',x);
+  document.getElementById('tod-label').setAttribute('x',x);
+  document.getElementById('tod-cruise-line').setAttribute('x2',x);
+}
+function calcTO(){
+  const da=parseFloat(document.getElementById('to-da').value)||0;
+  const wt=parseFloat(document.getElementById('to-wt').value)||100;
+  const hw=parseFloat(document.getElementById('to-hw').value)||0;
+  const rwy=parseFloat(document.getElementById('to-rwy').value)||1;
+  let factor=1;
+  factor *= (1+Math.max(da,0)/1000*0.09);
+  factor *= Math.pow(wt/100,2);
+  factor *= (1-hw*0.015);
+  factor=Math.max(factor,0.3);
+  const baseline=2500;
+  const rollFt=baseline*factor;
+  const barMax=300;
+  const barLen=Math.min((rollFt/rwy)*300,barMax);
+  document.getElementById('to-results').innerHTML=`
+    <div class="result-row"><span>Relative Roll Factor</span><span class="val">${factor.toFixed(2)}×</span></div>
+    <div class="result-row"><span>Estimated Roll Distance</span><span class="val">${rollFt.toFixed(0)} ft</span></div>
+    <div class="result-row ${rollFt>rwy?'warn':''}"><span>Runway Margin</span><span class="val">${(rwy-rollFt).toFixed(0)} ft</span></div>`;
+  document.getElementById('to-roll-bar').setAttribute('width',Math.max(barLen,5));
+  document.getElementById('to-plane').setAttribute('transform',`translate(${10+Math.max(barLen,5)},62)`);
+}
+['tod-cruise','tod-target','tod-gs','tod-rate'].forEach(id=>document.getElementById(id).addEventListener('input',calcTOD));
+['to-da','to-wt','to-hw','to-rwy'].forEach(id=>document.getElementById(id).addEventListener('input',calcTO));
+calcWind();calcTAS();calcDA();calcFuel();calcTOD();calcTO();
+</script>
+</body>
+</html>

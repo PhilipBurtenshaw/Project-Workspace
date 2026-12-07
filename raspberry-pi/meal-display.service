@@ -1,0 +1,17 @@
+[Unit]
+Description=Meal Tonight Display
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Update WorkingDirectory to wherever you placed app.py + meals.csv
+WorkingDirectory=/home/pi/meal-display
+ExecStart=/usr/bin/python3 /home/pi/meal-display/app.py
+Restart=always
+RestartSec=5
+User=pi
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

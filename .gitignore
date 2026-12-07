@@ -1,0 +1,23 @@
+# Left out of the public repo for now
+lego-collection/
+
+# Python clutter
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets: never commit API keys
+.env
+*.env
+
+# Weather Predict: generated files
+weather-predict/models/
+weather-predict/demo/
+*.joblib
+*.pkl
+
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HANGMAN</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a12;
+    --panel: #11111f;
+    --border: #2a2a4a;
+    --accent: #e040fb;
+    --accent2: #7c4dff;
+    --text: #e8e8ff;
+    --dim: #6060a0;
+    --correct: #69ff47;
+    --wrong: #ff4455;
+    --glow: 0 0 12px #e040fb88;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    background-image: radial-gradient(ellipse at 50% 0%, #1a0a2e 0%, #0a0a12 60%);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(20px, 4vw, 32px);
+    color: var(--accent);
+    text-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent2);
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    color: var(--dim);
+    font-size: 13px;
+    letter-spacing: 0.2em;
+  }
+
+  .game-wrap {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 860px;
+  }
+
+  /* Gallows */
+  .gallows-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    min-width: 280px;
+  }
+
+  canvas#gallows {
+    display: block;
+  }
+
+  .lives-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .life-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+
+  .life-dot.lost {
+    background: var(--wrong);
+    box-shadow: 0 0 6px var(--wrong);
+    opacity: 0.35;
+  }
+
+  /* Word panel */
+  .word-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    flex: 1;
+    min-width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .category-tag {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent2);
+    text-transform: uppercase;
+  }
+
+  #word-display {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 56px;
+    align-items: flex-end;
+  }
+
+  .letter-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .letter-char {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px;
+    height: 28px;
+    line-height: 28px;
+    color: var(--correct);
+    text-shadow: 0 0 8px var(--correct);
+    transition: opacity 0.3s;
+  }
+
+  .letter-line {
+    width: 22px;
+    height: 2px;
+    background: var(--dim);
+  }
+
+  .wrong-letters {
+    min-height: 32px;
+  }
+
+  .wrong-label {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.2em;
+    margin-bottom: 6px;
+  }
+
+  #wrong-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .wrong-chip {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: var(--wrong);
+    background: #2a0a0f;
+    border: 1px solid #5a1020;
+    padding: 3px 7px;
+    border-radius: 2px;
+    text-shadow: 0 0 6px var(--wrong);
+  }
+
+  /* Keyboard */
+  .keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  .kb-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .kb-key {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--accent2);
+    background: transparent;
+    color: var(--text);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .kb-key:hover:not(:disabled) {
+    background: var(--accent2);
+    color: #fff;
+    box-shadow: 0 0 10px var(--accent2);
+  }
+
+  .kb-key:disabled {
+    opacity: 0.2;
+    cursor: default;
+    border-color: var(--border);
+  }
+
+  /* Status & controls */
+  #status-msg {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    text-align: center;
+    min-height: 28px;
+    letter-spacing: 0.08em;
+  }
+
+  .status-win  { color: var(--correct); text-shadow: 0 0 10px var(--correct); }
+  .status-lose { color: var(--wrong);   text-shadow: 0 0 10px var(--wrong); }
+
+  .btn-new {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 12px 24px;
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    align-self: center;
+  }
+
+  .btn-new:hover {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: var(--glow);
+  }
+
+  .score-row {
+    display: flex;
+    gap: 24px;
+    font-size: 12px;
+    color: var(--dim);
+    justify-content: center;
+  }
+
+  .score-row span { color: var(--text); }
+
+  /* Footer nav */
+  .game-nav {
+    margin-top: 40px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .nav-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 10px 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    border-radius: 3px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+  }
+
+  /* Category filter chips */
+  .cat-chip {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    padding: 4px 9px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    border-radius: 20px;
+    cursor: pointer;
+    letter-spacing: 0.12em;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .cat-chip.active {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: #1a0a3a;
+  }
+
+  .cat-chip:hover:not(.active) {
+    border-color: var(--dim);
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>HANGMAN</h1>
+  <p class="subtitle">guess the word · save the pixel</p>
+</header>
+
+<div class="game-wrap">
+  <div class="gallows-panel">
+    <canvas id="gallows" width="200" height="220"></canvas>
+    <div class="lives-row" id="lives-row"></div>
+    <div class="score-row">
+      <div>WINS <span id="wins">0</span></div>
+      <div>LOSSES <span id="losses">0</span></div>
+    </div>
+  </div>
+
+  <div class="word-panel">
+    <div class="category-tag" id="category-tag">category</div>
+    <div id="cat-filter" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;"></div>
+    <div id="word-display"></div>
+
+    <div class="wrong-letters">
+      <div class="wrong-label">WRONG GUESSES</div>
+      <div id="wrong-list"></div>
+    </div>
+
+    <div class="keyboard" id="keyboard"></div>
+
+    <div id="status-msg" aria-live="polite"></div>
+    <button class="btn-new" onclick="newGame()">NEW WORD</button>
+  </div>
+</div>
+
+<nav class="game-nav">
+  <a class="nav-btn" href="snake.html">▶ SNAKE</a>
+  <a class="nav-btn" href="connect4.html">▶ CONNECT 4</a>
+</nav>
+
+<script src="shared.js"></script>
+<script src="words.js"></script>
+<script>
+if (typeof WORDS === 'undefined') {
+  document.body.insertAdjacentHTML('afterbegin', '<p style="color:#ff4455;padding:12px">words.js failed to load - keep it in the same folder as this file.</p>');
+  throw new Error('words.js not loaded');
+}
+const MAX_WRONG = 6;
+let word = "", guessed = new Set(), wrongCount = 0, gameOver = false;
+let wins = 0, losses = 0;
+
+// Category filter
+const ALL_CATS = [...new Set(WORDS.map(w => w.cat))];
+let selectedCats = new Set(ALL_CATS); // all on by default
+
+function buildCatFilter() {
+  const div = document.getElementById('cat-filter');
+  div.innerHTML = '';
+  // "All" toggle
+  const allBtn = document.createElement('button');
+  allBtn.className = 'cat-chip' + (selectedCats.size === ALL_CATS.length ? ' active' : '');
+  allBtn.textContent = 'ALL';
+  allBtn.onclick = () => {
+    if (selectedCats.size === ALL_CATS.length) {
+      // deselect all → select none → keep at least one; skip
+      return;
+    }
+    selectedCats = new Set(ALL_CATS);
+    buildCatFilter();
+  };
+  div.appendChild(allBtn);
+
+  ALL_CATS.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-chip' + (selectedCats.has(cat) ? ' active' : '');
+    btn.textContent = cat.toUpperCase();
+    btn.onclick = () => {
+      if (selectedCats.has(cat)) {
+        if (selectedCats.size === 1) return; // always keep one
+        selectedCats.delete(cat);
+      } else {
+        selectedCats.add(cat);
+      }
+      buildCatFilter();
+    };
+    div.appendChild(btn);
+  });
+}
+
+const canvas = document.getElementById('gallows');
+const ctx = canvas.getContext('2d');
+
+function drawGallows(wrong) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const C = '#7c4dff';
+  const M = '#e040fb';
+  ctx.strokeStyle = C;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+
+  // Base
+  ctx.beginPath(); ctx.moveTo(20, 210); ctx.lineTo(180, 210); ctx.stroke();
+  // Pole
+  ctx.beginPath(); ctx.moveTo(60, 210); ctx.lineTo(60, 20); ctx.stroke();
+  // Top beam
+  ctx.beginPath(); ctx.moveTo(60, 20); ctx.lineTo(140, 20); ctx.stroke();
+  // Rope
+  ctx.beginPath(); ctx.moveTo(140, 20); ctx.lineTo(140, 50); ctx.stroke();
+
+  if (wrong === 0) return;
+
+  ctx.strokeStyle = M;
+  ctx.lineWidth = 2.5;
+
+  // Head
+  if (wrong >= 1) {
+    ctx.beginPath(); ctx.arc(140, 65, 15, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Body
+  if (wrong >= 2) {
+    ctx.beginPath(); ctx.moveTo(140, 80); ctx.lineTo(140, 140); ctx.stroke();
+  }
+  // Left arm
+  if (wrong >= 3) {
+    ctx.beginPath(); ctx.moveTo(140, 95); ctx.lineTo(115, 120); ctx.stroke();
+  }
+  // Right arm
+  if (wrong >= 4) {
+    ctx.beginPath(); ctx.moveTo(140, 95); ctx.lineTo(165, 120); ctx.stroke();
+  }
+  // Left leg
+  if (wrong >= 5) {
+    ctx.beginPath(); ctx.moveTo(140, 140); ctx.lineTo(115, 175); ctx.stroke();
+  }
+  // Right leg
+  if (wrong >= 6) {
+    ctx.beginPath(); ctx.moveTo(140, 140); ctx.lineTo(165, 175); ctx.stroke();
+    // X eyes
+    ctx.strokeStyle = '#ff4455';
+    ctx.lineWidth = 2;
+    [[133,58],[133,63],[147,58],[147,63]].forEach(([x,y],i,a)=>{
+      if(i%2===0){ctx.beginPath();ctx.moveTo(x,y);}
+      else{ctx.lineTo(x,y);ctx.stroke();}
+    });
+  }
+}
+
+function buildLivesRow() {
+  const row = document.getElementById('lives-row');
+  row.innerHTML = '';
+  for (let i = 0; i < MAX_WRONG; i++) {
+    const d = document.createElement('div');
+    d.className = 'life-dot' + (i < wrongCount ? ' lost' : '');
+    row.appendChild(d);
+  }
+}
+
+function buildWordDisplay() {
+  const div = document.getElementById('word-display');
+  div.innerHTML = '';
+  for (const ch of word) {
+    const slot = document.createElement('div');
+    slot.className = 'letter-slot';
+    const char = document.createElement('div');
+    char.className = 'letter-char';
+    char.textContent = guessed.has(ch) ? ch : '';
+    const line = document.createElement('div');
+    line.className = 'letter-line';
+    slot.appendChild(char);
+    slot.appendChild(line);
+    div.appendChild(slot);
+  }
+}
+
+function buildWrongList() {
+  const div = document.getElementById('wrong-list');
+  div.innerHTML = '';
+  [...guessed].filter(c => !word.includes(c)).forEach(c => {
+    const chip = document.createElement('div');
+    chip.className = 'wrong-chip';
+    chip.textContent = c;
+    div.appendChild(chip);
+  });
+}
+
+function buildKeyboard() {
+  const kb = document.getElementById('keyboard');
+  kb.innerHTML = '';
+  const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  rows.forEach(row => {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'kb-row';
+    for (const ch of row) {
+      const btn = document.createElement('button');
+      btn.className = 'kb-key';
+      btn.textContent = ch;
+      btn.disabled = guessed.has(ch) || gameOver;
+      btn.onclick = () => guess(ch);
+      rowDiv.appendChild(btn);
+    }
+    kb.appendChild(rowDiv);
+  });
+}
+
+function guess(ch) {
+  if (guessed.has(ch) || gameOver) return;
+  guessed.add(ch);
+  if (!word.includes(ch)) wrongCount++;
+  drawGallows(wrongCount);
+  buildLivesRow();
+  buildWordDisplay();
+  buildWrongList();
+  buildKeyboard();
+  checkStatus();
+}
+
+function checkStatus() {
+  const msg = document.getElementById('status-msg');
+  const won = [...word].every(c => guessed.has(c));
+  if (won) {
+    gameOver = true;
+    GameHub.recordWin('hangman');
+    wins++;
+    document.getElementById('wins').textContent = wins;
+    msg.textContent = 'YOU WIN!';
+    msg.className = 'status-win';
+  } else if (wrongCount >= MAX_WRONG) {
+    gameOver = true;
+    losses++;
+    document.getElementById('losses').textContent = losses;
+    msg.textContent = 'GAME OVER · ';
+    const reveal = document.createElement('span');
+    reveal.style.color = '#e040fb';
+    reveal.textContent = word;
+    msg.appendChild(reveal);
+    msg.className = 'status-lose';
+    // Reveal word
+    document.querySelectorAll('.letter-char').forEach((el, i) => {
+      el.textContent = word[i];
+      if (!guessed.has(word[i])) el.style.color = '#ff4455';
+    });
+  }
+}
+
+function newGame() {
+  const pool = WORDS.filter(w => selectedCats.has(w.cat));
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  word = pick.word;
+  guessed = new Set();
+  wrongCount = 0;
+  gameOver = false;
+  document.getElementById('category-tag').textContent = pick.cat;
+  document.getElementById('status-msg').textContent = '';
+  document.getElementById('status-msg').className = '';
+  drawGallows(0);
+  buildLivesRow();
+  buildWordDisplay();
+  buildWrongList();
+  buildKeyboard();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const ch = e.key.toUpperCase();
+  if (/^[A-Z]$/.test(ch)) guess(ch);
+});
+
+buildCatFilter();
+newGame();
+</script>
+</body>
+</html>

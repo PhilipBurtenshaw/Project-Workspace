@@ -1,0 +1,45 @@
+"""
+Shared configuration for the Saggart local weather model project.
+"""
+
+import os
+
+# Saggart, Co. Dublin, Ireland — approximate coordinates
+LATITUDE = 53.2800
+LONGITUDE = -6.4430
+
+# Met Éireann point-forecast API (2024 upgrade endpoint)
+MET_EIREANN_FORECAST_URL = "http://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast"
+
+# Met Éireann hourly observations (JSON). Stations include "dublin" (Dublin Airport).
+MET_EIREANN_OBS_BASE = "https://prodapi.metweb.ie/observations"
+OBS_STATION = "dublin"
+# Observation wind speed is reported in km/h; the forecast uses m/s. Convert to m/s.
+# (If you find the units differ, change this one number.)
+OBS_WIND_TO_MS = 1 / 3.6
+
+# Met Éireann Open Data Portal (radar + NWP/HARMONIE-AROME)
+MET_EIREANN_OPENDATA_BASE = "https://opendata.met.ie"
+
+# Nearest official synoptic station used as ground truth for training.
+# Dublin Airport is the closest long-running synoptic station to Saggart (~15 km away).
+GROUND_TRUTH_STATION = "Dublin Airport"
+
+# Variables that have both a forecast and an observation, so a correction can be learned.
+# (Rainfall is excluded: the forecast gives it per interval, the station per hour, and it
+# needs a different model.)
+TARGETS = ("temperature", "windSpeed", "humidity", "pressure")
+
+# Only learn from forecasts issued at most this many hours before the time they predict.
+MAX_LEAD_HOURS = 48
+
+# Local storage paths
+# Anchored to this file so cron/Task Scheduler runs (arbitrary cwd) write to the same place.
+_BASE = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(_BASE, "data")
+RAW_FORECAST_DIR = os.path.join(DATA_DIR, "raw_forecasts")
+OBSERVATIONS_DIR = os.path.join(DATA_DIR, "observations")
+OBSERVATIONS_CSV = os.path.join(OBSERVATIONS_DIR, "dublin_airport.csv")
+COMBINED_CSV = os.path.join(DATA_DIR, "combined_forecasts.csv")
+CORRECTED_DIR = os.path.join(DATA_DIR, "corrected")
+MODEL_DIR = os.path.join(_BASE, "models")

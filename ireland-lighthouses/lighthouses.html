@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lighthouses of Ireland</title>
+<style>
+:root{box-sizing:border-box;--bg:#04070d;--fg:#f3ead7;--dim:#9aa2b2;--acc:#ffd98a;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+header{padding:12px 16px 0}
+h1{margin:0;font-size:13px;letter-spacing:.2em;font-weight:400;color:var(--dim)}
+h2{margin:0;font-size:30px;letter-spacing:.06em;font-weight:400}
+#wrap{flex:1;min-height:0;position:relative}
+canvas{width:100%;height:100%;display:block;touch-action:manipulation}
+#info{position:absolute;left:12px;right:12px;bottom:56px;background:#0b111dcc;border:1px solid #232c3d;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.4;display:none}
+#info b{color:var(--acc)}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;justify-content:center}
+button{background:#0b111d;color:var(--fg);border:1px solid #2a3448;border-radius:20px;padding:8px 14px;font:inherit;font-size:12px}
+button.on{border-color:var(--acc);color:var(--acc)}
+button:disabled{opacity:.5}
+#warn{display:none;color:#ffb74d;font-size:12px}
+#paused-ind{position:absolute;top:8px;right:12px;display:none;color:var(--acc);border:1px solid var(--acc);border-radius:10px;padding:2px 10px;font-size:12px;letter-spacing:.15em;pointer-events:none}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<div id="app">
+<header><h1>LIGHTHOUSES OF</h1><h2>IRELAND</h2></header>
+<div id="wrap"><canvas id="c" role="img" aria-label="Animated map of Irish lighthouse flash patterns. Tap a lighthouse for details."></canvas><div id="info" aria-live="polite"></div><div id="paused-ind" role="status">PAUSED</div></div>
+<div id="bar"><button id="stay" aria-pressed="false">Overnight stays</button><button id="fast">Speed 1x</button><button id="pause" aria-pressed="false" title="Pause / resume (P)">Pause</button><span id="warn" role="status">Fast flashing — photosensitivity warning</span></div>
+</div>
+<script>
+// name, lon, lat, colour, period(s), flashes, stay, verified
+const L=[
+["Fanad Head",-7.63,55.28,"#fff2cc",20,5,1,1],
+["Tory Island",-8.25,55.27,"#fff2cc",5,2,0],
+["Blackhead (Antrim)",-5.69,54.77,"#fff2cc",3,1,1],
+["St John's Point",-5.66,54.23,"#ffe9a8",3,1,1],
+["Baily",-6.05,53.36,"#fff2cc",4,2,0],
+["Poolbeg",-6.15,53.34,"#ff6a5a",5,1,0],
+["Wicklow Head",-5.998,52.965,"#fff2cc",15,2,1],
+["Hook Head",-6.93,52.12,"#fff2cc",3,1,0,1],
+["Ballycotton",-7.98,51.83,"#fff2cc",10,1,0,1],
+["Galley Head",-8.95,51.53,"#fff2cc",20,5,1,1],
+["Fastnet",-9.6,51.39,"#fff2cc",5,1,0,1],
+["Mizen Head",-9.82,51.45,"#8fe3a8",5,1,0],
+["Loop Head",-9.93,52.56,"#fff2cc",20,4,1,1],
+["Clare Island",-9.98,53.83,"#fff2cc",7,2,1],
+["Slyne Head",-10.234,53.40,"#fff2cc",15,2,0,1],
+["Sheep's Head",-9.88,51.55,"#fff2cc",15,3,0,1],
+["Haulbowline",-6.078,54.0,"#fff2cc",10,3,0,1]
+].map(a=>({n:a[0],lo:a[1],la:a[2],c:a[3],T:a[4],k:a[5],stay:!!a[6],v:!!a[7],ph:Math.random()*6.28}));
+const coast=[[-7.37,55.38],[-7.63,55.28],[-8,55.22],[-8.3,55.15],[-8.45,54.98],[-8.7,54.65],[-8.45,54.55],[-8.45,54.47],[-8.6,54.3],[-9.2,54.25],[-10,54.32],[-10.1,53.95],[-10.05,53.5],[-10.25,53.4],[-9.6,53.2],[-9.27,53.15],[-9.93,52.56],[-9.9,52.4],[-10.4,52.12],[-10.3,51.9],[-10.2,51.6],[-9.82,51.45],[-9.4,51.47],[-8.95,51.53],[-8.53,51.6],[-8.3,51.8],[-7.98,51.83],[-7.55,52.05],[-6.93,52.12],[-6.36,52.17],[-6.4,52.4],[-6,52.97],[-6.08,53.2],[-6.15,53.34],[-6.05,53.36],[-6.25,53.72],[-6.1,54],[-5.66,54.23],[-5.5,54.4],[-5.9,54.6],[-5.69,54.77],[-6.05,55.2],[-6.65,55.2],[-7.2,55.2]];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),info=document.getElementById('info');
+let W,H,S,ox,oy,stayOnly=false,spd=1,sel=null,t=0;
+const K=Math.cos(53.5*Math.PI/180);
+function P(lo,la){return[ox+(lo+10.7)*K*S,oy+(55.5-la)*S]}
+function fit(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+S=Math.min(W/(5.4*K),H/4.4);ox=(W-5.4*K*S)/2;oy=(H-4.4*S)/2+.1*S}
+addEventListener('resize',()=>{fit();if(paused)render()});fit();
+let last=0,paused=false,rafId=0;
+const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+function render(){ctx.globalCompositeOperation='source-over';ctx.fillStyle='#04070d';ctx.fillRect(0,0,W,H);
+ctx.beginPath();coast.forEach((p,i)=>{const q=P(...p);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();
+ctx.fillStyle='#0d121b';ctx.fill();ctx.strokeStyle='#1c2536';ctx.lineWidth=1;ctx.stroke();
+ctx.globalCompositeOperation='lighter';
+for(const h of L){if(stayOnly&&!h.stay)continue;const[x,y]=P(h.lo,h.la),R=S*.55;
+const rot=(t/h.T)*6.283+h.ph;
+if(RM.matches){const g=ctx.createRadialGradient(x,y,0,x,y,R*.5);g.addColorStop(0,h.c+'66');g.addColorStop(1,h.c+'00');
+ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R*.5,0,6.283);ctx.fill()}
+else for(let i=0;i<h.k;i++){const a=rot+i*0.5;
+const g=ctx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,h.c+'cc');g.addColorStop(1,h.c+'00');
+ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,R,a-.1,a+.1);ctx.closePath();ctx.fill()}
+const pulse=RM.matches?.8:.6+.4*Math.sin(t*6.283/h.T*h.k+h.ph);
+const g2=ctx.createRadialGradient(x,y,0,x,y,S*.09);g2.addColorStop(0,h.c+'ff');g2.addColorStop(1,h.c+'00');
+ctx.globalAlpha=pulse;ctx.fillStyle=g2;ctx.beginPath();ctx.arc(x,y,S*.09,0,6.283);ctx.fill();ctx.globalAlpha=1}
+ctx.globalCompositeOperation='source-over';
+for(const h of L){if(stayOnly&&!h.stay)continue;const[x,y]=P(h.lo,h.la);
+if(h.stay){ctx.strokeStyle='#ffd98a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,6,0,6.283);ctx.stroke()}
+if(h===sel){ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,y,10,0,6.283);ctx.stroke()}}
+}
+function frame(ms){if(paused){rafId=0;return}
+t+=Math.min((ms-(last||ms))/1000,.25)*spd;last=ms;render();rafId=requestAnimationFrame(frame)}
+rafId=requestAnimationFrame(frame);
+let autoPaused=false;
+const pb=document.getElementById('pause'),pind=document.getElementById('paused-ind');
+function setPaused(p){if(p===paused)return;paused=p;last=0;
+if(p){if(rafId){cancelAnimationFrame(rafId);rafId=0}}else if(!rafId)rafId=requestAnimationFrame(frame);
+pb.textContent=p?'Resume':'Pause';pb.classList.toggle('on',p);pb.setAttribute('aria-pressed',p);pind.style.display=p?'block':'none'}
+function togglePause(){autoPaused=false;setPaused(!paused)}
+pb.onclick=togglePause;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||(e.key!=='p'&&e.key!=='P'))return;togglePause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!paused){autoPaused=true;setPaused(true)}}else if(autoPaused){autoPaused=false;setPaused(false)}});
+function pick(e){const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=32;
+for(const h of L){if(stayOnly&&!h.stay)continue;const[x,y]=P(h.lo,h.la),d=Math.hypot(x-mx,y-my);if(d<bd){bd=d;best=h}}
+sel=best;if(best){info.style.display='block';info.innerHTML='<b>'+best.n+'</b><br>'+best.k+' flash'+(best.k>1?'es':'')+' every '+best.T+'s'+(best.stay?'<br>You can stay overnight here':'')+'<br><span style="color:#8b93a3">'+(best.v?'flash pattern verified':'flash pattern approximate')+'</span>'}else info.style.display='none'}
+cv.addEventListener('pointerdown',pick);
+const sb=document.getElementById('stay'),fb=document.getElementById('fast');
+sb.onclick=()=>{stayOnly=!stayOnly;sb.classList.toggle('on',stayOnly);sb.setAttribute('aria-pressed',stayOnly);if(sel&&stayOnly&&!sel.stay){sel=null;info.style.display='none'}};
+const wn=document.getElementById('warn');
+function setSpd(v){spd=v;fb.textContent='Speed '+spd+'x';fb.classList.toggle('on',spd>1);wn.style.display=spd>=10?'inline':'none'}
+function applyRM(){if(RM.matches){setSpd(1);fb.disabled=true;fb.title='Faster speeds are disabled (reduced motion)'}else{fb.disabled=false;fb.title=''}}
+fb.onclick=()=>{if(RM.matches){setSpd(1);return}setSpd(spd==1?5:spd==5?20:1)};
+applyRM();if(RM.addEventListener)RM.addEventListener('change',()=>{applyRM();if(paused)render()});
+</script></body></html>

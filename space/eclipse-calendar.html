@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark" />
+<title>Eclipse Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #05070d;
+    --panel: #0c1120;
+    --line: rgba(220,226,240,0.14);
+    --text: #f4f2ea;
+    --muted: #b2bacb;
+    --gold: #e6b26e;
+    --silver: #c3cee1;
+    --copper: #cf8f6a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background-color: #05070d !important;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100%;
+  }
+  body { position: relative; overflow-x: hidden; }
+
+  svg.stars {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star { fill: #fff; opacity: 0.5; }
+  @keyframes ecc-twinkle {
+    0%, 100% { opacity: var(--min-op, 0.15); }
+    50% { opacity: var(--max-op, 0.9); }
+  }
+  .star.twinkle {
+    animation: ecc-twinkle var(--dur, 3s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  .shooting-star {
+    opacity: 0;
+    transform-box: fill-box;
+    animation: ecc-shoot var(--dur, 9s) linear infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  @keyframes ecc-shoot {
+    0%   { transform: translate(var(--sx, 0), var(--sy, 0)); opacity: 0; }
+    1%   { opacity: 1; }
+    12%  { transform: translate(calc(var(--sx, 0) + var(--dx)), calc(var(--sy, 0) + var(--dy))); opacity: 0; }
+    100% { transform: translate(calc(var(--sx, 0) + var(--dx)), calc(var(--sy, 0) + var(--dy))); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .star.twinkle, .shooting-star { animation: none; opacity: 0.5; }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 56px 20px 64px;
+  }
+
+  header { margin-bottom: 36px; }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 2.5rem;
+    line-height: 1.1;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.55;
+    margin: 0;
+    max-width: 480px;
+  }
+
+  .location-block { margin-bottom: 32px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: transparent;
+    border: 1px solid rgba(220,226,240,0.16);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .chip:hover { border-color: rgba(220,226,240,0.35); }
+  .chip.active { color: var(--text); border-color: var(--gold); }
+  .chip:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 2px; }
+
+  .search-row { display: flex; gap: 8px; margin-top: 14px; }
+  .search-input {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid rgba(220,226,240,0.16);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+    min-width: 0;
+  }
+  .search-input:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 2px; }
+  .search-btn {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-size: 0.85rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .search-btn:hover { background: rgba(230,178,110,0.08); }
+  .search-status { margin-top: 8px; font-size: 0.8rem; color: var(--muted); min-height: 1.1em; }
+  .search-status.error { color: var(--copper); }
+  .search-attrib { margin-top: 4px; font-size: 0.7rem; color: rgba(178,186,203,0.6); }
+
+  .coord-row { display: none; gap: 16px; margin-top: 14px; }
+  .coord-row.visible { display: flex; }
+  .coord-label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .coord-input {
+    background: var(--panel);
+    border: 1px solid rgba(220,226,240,0.16);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+    width: 130px;
+  }
+  .coord-input:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 2px; }
+
+  .share-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .share-btn {
+    background: transparent;
+    border: 1px solid rgba(220,226,240,0.16);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.78rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+  }
+  .share-btn:hover { border-color: rgba(220,226,240,0.35); color: var(--text); }
+
+  .hero {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 28px 0;
+    margin-bottom: 32px;
+  }
+  .hero-eyebrow { color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
+  .hero-number-row { display: flex; align-items: center; gap: 14px; }
+  .hero-number {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 3.2rem;
+    line-height: 1;
+    color: var(--gold);
+  }
+  .hero-glyph { display: inline-flex; animation: ecc-drift 1.4s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .hero-glyph { animation: none; } }
+  @keyframes ecc-drift {
+    from { transform: translateX(18px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  .hero-caption {
+    margin-top: 12px;
+    color: #f7f5ee;
+    font-weight: 500;
+    font-size: 1rem;
+    line-height: 1.55;
+    max-width: 440px;
+  }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 14px; }
+
+  .list-header-row {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.78rem;
+    padding: 0 4px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  .year-label {
+    font-family: 'Fraunces', serif;
+    font-size: 0.85rem;
+    color: var(--muted);
+    padding: 18px 4px 6px;
+  }
+  li.list-item { border-bottom: 1px solid var(--line); }
+
+  .row-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 74px auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    padding: 14px 4px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Inter', sans-serif;
+    transition: background-color 0.15s ease;
+  }
+  .row-grid:hover { background-color: rgba(255,255,255,0.02); }
+  .row-grid:focus-visible { outline: 1.5px solid var(--gold); outline-offset: -2px; }
+
+  .row-date { font-size: 0.78rem; color: var(--muted); }
+  .row-glyph { display: flex; align-items: center; }
+  .row-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .row-type { font-size: 0.75rem; color: var(--silver); }
+  .row-percent {
+    font-family: 'Fraunces', serif;
+    font-size: 1.15rem;
+    color: var(--gold);
+    text-align: right;
+    min-width: 44px;
+  }
+  .row-percent.lunar { color: var(--copper); }
+  .faded { opacity: 0.62; }
+
+  .detail { padding: 0 4px 20px 84px; display: none; }
+  .detail.open { display: block; }
+  .detail-text { margin: 0 0 8px; font-size: 0.9rem; line-height: 1.5; color: var(--text); }
+  .detail-note { margin: 0 0 12px; font-size: 0.85rem; line-height: 1.55; color: #d7dbe4; }
+  .detail-map-caption { font-size: 0.7rem; color: rgba(178,186,203,0.6); margin: 6px 0 0; }
+  .approx-flag { font-size: 0.72rem; color: rgba(178,186,203,0.75); margin: 0 0 10px; font-style: italic; }
+
+  @media (max-width: 420px) {
+    .row-grid { grid-template-columns: 1fr auto; row-gap: 6px; }
+    .row-date { grid-column: 1; order: 1; }
+    .row-glyph { grid-column: 2; order: 2; }
+    .row-title { grid-column: 1 / span 2; order: 3; }
+    .row-percent { grid-column: 2; grid-row: 1; order: 2; }
+    .detail { padding: 0 4px 20px 4px; }
+  }
+
+  footer {
+    margin-top: 44px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+  footer a { color: var(--silver); }
+</style>
+</head>
+<body>
+<div style="position:fixed; inset:0; background-color:#05070d; z-index:-1;"></div>
+
+<svg class="stars" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true" id="starfield"></svg>
+
+<div class="container">
+  <header>
+    <h1>Eclipse calendar</h1>
+    <p class="subtitle">
+      Every notable eclipse from 2026 through 2035, and roughly how much of it you'd see
+      from wherever you're standing.
+    </p>
+  </header>
+
+  <section class="location-block" aria-label="Choose location">
+    <div class="chip-row" id="chipRow"></div>
+
+    <div class="search-row">
+      <input class="search-input" id="searchInput" type="text" placeholder="Search a city or place…" autocomplete="off" />
+      <button class="search-btn" id="searchBtn">Search</button>
+    </div>
+    <div class="search-status" id="searchStatus"></div>
+
+    <div class="coord-row" id="coordRow">
+      <label class="coord-label">
+        Latitude
+        <input class="coord-input" type="number" step="0.01" placeholder="e.g. 48.86" id="latInput" />
+      </label>
+      <label class="coord-label">
+        Longitude
+        <input class="coord-input" type="number" step="0.01" placeholder="e.g. 2.35" id="lonInput" />
+      </label>
+    </div>
+
+    <div class="share-row" id="shareRow"></div>
+    <div class="search-attrib">Search powered by OpenStreetMap Nominatim.</div>
+  </section>
+
+  <section class="hero" id="hero"></section>
+
+  <section aria-label="Eclipse list">
+    <div class="filter-row" id="filterRow"></div>
+    <div class="list-header-row">
+      <span>Date</span>
+      <span id="listHeaderRight">At —</span>
+    </div>
+    <ul class="list" id="list"></ul>
+  </section>
+
+  <footer>
+    Visibility is estimated from simplified geometry — real eclipse dates, types, greatest-eclipse
+    points, path widths and durations come from NASA's eclipse predictions (Espenak &amp; Meeus) and
+    Wikipedia, but the shape of each path between those points, and lunar day/night visibility, are
+    approximated. For precise local circumstances, see
+    <a href="https://eclipse.gsfc.nasa.gov" target="_blank" rel="noopener">eclipse.gsfc.nasa.gov</a>.
+  </footer>
+</div>
+
+<script>
+/* ---------- geometry helpers ---------- */
+
+const toRad = (d) => (d * Math.PI) / 180;
+
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function minDistanceToPath(lat, lon, path) {
+  let best = Infinity;
+  for (let i = 0; i < path.length; i++) {
+    best = Math.min(best, distanceKm(lat, lon, path[i].lat, path[i].lon));
+    if (i < path.length - 1) {
+      // unwrap longitude so segments crossing the antimeridian interpolate the short way
+      const dLon = normalizeLon(path[i + 1].lon - path[i].lon);
+      for (let t = 0.1; t < 1; t += 0.1) {
+        const ilat = path[i].lat + (path[i + 1].lat - path[i].lat) * t;
+        const ilon = normalizeLon(path[i].lon + dLon * t);
+        best = Math.min(best, distanceKm(lat, lon, ilat, ilon));
+      }
+    }
+  }
+  return best;
+}
+
+function normalizeLon(lon) {
+  let l = ((lon + 180) % 360 + 360) % 360 - 180;
+  return l;
+}
+
+function angularLonDiff(a, b) {
+  return Math.abs(normalizeLon(a - b) > 180 ? 360 - normalizeLon(a - b) : normalizeLon(a - b));
+}
+
+function computeSolarVisibility(ec, lat, lon) {
+  if (ec.path) {
+    const d = minDistanceToPath(lat, lon, ec.path);
+    const half = ec.widthKm / 2;
+    if (d <= half) return { percent: 100, central: true };
+    const beyond = d - half;
+    const falloff = ec.falloffKm || 3000;
+    if (beyond >= falloff) return { percent: 0, central: false };
+    return { percent: Math.round(100 * (1 - beyond / falloff)), central: false };
+  }
+  const d = distanceKm(lat, lon, ec.center.lat, ec.center.lon);
+  if (d >= ec.radiusKm) return { percent: 0, central: false };
+  const percent = Math.round((1 - d / ec.radiusKm) * ec.maxPercent);
+  return { percent, central: false };
+}
+
+// Lunar eclipses are visible wherever it is night. At the moment of greatest
+// eclipse the full moon sits opposite the sun, so the longitude directly
+// under the moon (zenith) is experiencing local midnight. We approximate
+// that longitude from the UT time, then fade visibility out toward the
+// antipodal (daytime) longitudes.
+function zenithLongitudeFromUT(utHours) {
+  return normalizeLon(-utHours * 15);
+}
+
+function computeLunarVisibility(ec, lat, lon) {
+  const zenithLon = zenithLongitudeFromUT(ec.utHours);
+  const deltaDeg = angularLonDiff(lon, zenithLon);
+  const hoursFromMidnight = deltaDeg / 15;
+  let visibilityFactor;
+  if (hoursFromMidnight <= 4) visibilityFactor = 1;
+  else if (hoursFromMidnight >= 6.5) visibilityFactor = 0;
+  else visibilityFactor = 1 - (hoursFromMidnight - 4) / 2.5;
+  const depthPercent = ec.umbralMagnitude >= 1 ? 100 : Math.round(ec.umbralMagnitude * 100);
+  const percent = Math.round(depthPercent * visibilityFactor);
+  return { percent, central: ec.umbralMagnitude >= 1, zenithLon, hoursFromMidnight };
+}
+
+/* ---------- data ----------
+   Dates, types, greatest-eclipse points, path widths, central durations and
+   umbral magnitudes are drawn from NASA's Five Millennium Canon (Espenak &
+   Meeus, eclipse.gsfc.nasa.gov) and Wikipedia. Waypoints between the
+   confirmed points are approximated for a lightweight visibility model —
+   they are not authoritative path tables. */
+
+const SOLAR = [
+  {
+    id: "s2026-02-17", date: "2026-02-17", type: "annular",
+    title: "Annular eclipse over the Southern Ocean",
+    blurb: "A remote annular eclipse over Antarctica and the far southern Indian Ocean, with a partial view from southern Africa and South America.",
+    path: [ { lat: -50, lon: 10 }, { lat: -60, lon: 55 }, { lat: -64.7, lon: 86.8 }, { lat: -58, lon: 120 } ],
+    widthKm: 616, falloffKm: 4200, duration: "2m20s",
+  },
+  {
+    id: "s2026-08-12", date: "2026-08-12", type: "total",
+    title: "Total eclipse over the North Atlantic",
+    blurb: "Arctic Canada, Greenland, Iceland and northern Spain.",
+    path: [ { lat: 75, lon: -70 }, { lat: 70, lon: -40 }, { lat: 65.2, lon: -25.2 }, { lat: 50, lon: -8 }, { lat: 41.7, lon: 0.9 } ],
+    widthKm: 294, falloffKm: 3500, duration: "2m18s",
+  },
+  {
+    id: "s2027-02-06", date: "2027-02-06", type: "annular",
+    title: "Annular eclipse across the South Atlantic",
+    blurb: "A long arc from the South Pacific past the tip of South America, across the Atlantic toward southern Africa.",
+    path: [ { lat: -45, lon: -95 }, { lat: -40, lon: -70 }, { lat: -31.3, lon: -48.5 }, { lat: -34, lon: 10 } ],
+    widthKm: 282, falloffKm: 3200, duration: "7m51s",
+  },
+  {
+    id: "s2027-08-02", date: "2027-08-02", type: "total",
+    title: "Total eclipse — the long one",
+    blurb: "Southern Spain, North Africa, Egypt and the Arabian coast; among the longest totalities of the century.",
+    path: [ { lat: 36.5, lon: -6 }, { lat: 34, lon: 2 }, { lat: 29, lon: 18 }, { lat: 25.7, lon: 32.6 }, { lat: 21, lon: 42 }, { lat: 11, lon: 47 } ],
+    widthKm: 258, falloffKm: 3500, duration: "6m23s",
+  },
+  {
+    id: "s2028-01-26", date: "2028-01-26", type: "annular",
+    title: "Annular eclipse, Ecuador to Iberia",
+    blurb: "Crosses Ecuador and the Amazon, out over the tropical Atlantic, then Spain and Portugal.",
+    path: [ { lat: -2, lon: -80 }, { lat: -2, lon: -60 }, { lat: 3, lon: -51.5 }, { lat: 20, lon: -25 }, { lat: 36.5, lon: -7 } ],
+    widthKm: 323, falloffKm: 3200, duration: "10m27s",
+  },
+  {
+    id: "s2028-07-22", date: "2028-07-22", type: "total",
+    title: "Total eclipse over Australia",
+    blurb: "The 'Great Australasian Eclipse' — Kimberley coast to Sydney, then over the Tasman Sea to New Zealand.",
+    path: [ { lat: -14, lon: 122 }, { lat: -15.6, lon: 126.7 }, { lat: -25, lon: 135 }, { lat: -33.9, lon: 151 }, { lat: -45.9, lon: 170.5 } ],
+    widthKm: 230, falloffKm: 3200, duration: "5m10s",
+  },
+  {
+    id: "s2029-01-14", date: "2029-01-14", type: "partial",
+    title: "Deep partial eclipse over Arctic Canada",
+    blurb: "Greatest eclipse over the Northwest Territories; visible across most of North America.",
+    center: { lat: 63.7, lon: -114.2 }, radiusKm: 4500, maxPercent: 87,
+  },
+  {
+    id: "s2029-06-12", date: "2029-06-12", type: "partial",
+    title: "Partial eclipse near Baffin Bay",
+    blurb: "Best seen from Greenland, eastern Canada and northern Europe.",
+    center: { lat: 66.8, lon: -66.2 }, radiusKm: 4200, maxPercent: 46,
+  },
+  {
+    id: "s2029-07-11", date: "2029-07-11", type: "partial",
+    title: "Partial eclipse over the far south",
+    blurb: "Greatest eclipse over the Southern Ocean; visible from southern Chile and Argentina.",
+    center: { lat: -64.3, lon: -85.6 }, radiusKm: 4000, maxPercent: 23,
+  },
+  {
+    id: "s2029-12-05", date: "2029-12-05", type: "partial",
+    title: "Deep partial eclipse south of Australia",
+    blurb: "Greatest eclipse over the Southern Ocean; visible from southern Australia and Antarctica.",
+    center: { lat: -67.5, lon: 135.7 }, radiusKm: 4500, maxPercent: 89,
+  },
+  {
+    id: "s2030-06-01", date: "2030-06-01", type: "annular",
+    title: "Annular eclipse, Sahara to Japan",
+    blurb: "Algeria, Greece and Turkey, across Central Asia and Siberia, to Japan.",
+    path: [ { lat: 32, lon: -2 }, { lat: 36, lon: 16 }, { lat: 40, lon: 34 }, { lat: 50, lon: 55 }, { lat: 56.5, lon: 80.1 }, { lat: 45, lon: 110 }, { lat: 35, lon: 135 } ],
+    widthKm: 250, falloffKm: 3200, duration: "5m21s",
+  },
+  {
+    id: "s2030-11-25", date: "2030-11-25", type: "total",
+    title: "Total eclipse, Africa to Australia",
+    blurb: "Namibia, Botswana and Mozambique, then a long arc over the Indian Ocean to southern Australia.",
+    path: [ { lat: -24, lon: 15 }, { lat: -22, lon: 27 }, { lat: -25, lon: 34 }, { lat: -31, lon: 65 }, { lat: -33, lon: 122 } ],
+    widthKm: 210, falloffKm: 3300,
+  },
+  {
+    id: "s2031-11-14", date: "2031-11-14", type: "hybrid",
+    title: "Hybrid eclipse over the Pacific",
+    blurb: "A brief total/annular path over the central Pacific grazing Panama and Colombia; a much wider area sees a partial eclipse across North America.",
+    path: [ { lat: 5, lon: -100 }, { lat: 7, lon: -85 }, { lat: 9, lon: -75 } ],
+    widthKm: 120, falloffKm: 4200, approx: true,
+  },
+  {
+    id: "s2033-03-30", date: "2033-03-30", type: "total",
+    title: "Total eclipse over Alaska",
+    blurb: "Crosses Siberia and the Arctic before reaching Alaska — the next total eclipse visible from the United States.",
+    path: [ { lat: 68, lon: 150 }, { lat: 75, lon: 178 }, { lat: 72, lon: -160 } ],
+    widthKm: 480, falloffKm: 3500, approx: true,
+  },
+  {
+    id: "s2034-03-20", date: "2034-03-20", type: "total",
+    title: "Total eclipse, Africa to South Asia",
+    blurb: "Nigeria and Chad, across Sudan and the Arabian Peninsula, into Afghanistan, Pakistan, India and China.",
+    path: [ { lat: 10, lon: 5 }, { lat: 15, lon: 25 }, { lat: 25, lon: 50 }, { lat: 30, lon: 70 }, { lat: 28, lon: 90 } ],
+    widthKm: 200, falloffKm: 3400, approx: true,
+  },
+  {
+    id: "s2034-09-12", date: "2034-09-12", type: "annular",
+    title: "Annular eclipse (path not yet modeled)",
+    blurb: "Confirmed as an annular eclipse (Saros 135), but this calendar doesn't yet model its ground path — check NASA's eclipse site closer to the date.",
+    unmodeled: true,
+  },
+  {
+    id: "s2035-03-09", date: "2035-03-09", type: "annular",
+    title: "Annular eclipse (path not yet modeled)",
+    blurb: "Confirmed as an annular eclipse (Saros 140), but this calendar doesn't yet model its ground path — check NASA's eclipse site closer to the date.",
+    unmodeled: true,
+  },
+  {
+    id: "s2035-09-02", date: "2035-09-02", type: "total",
+    title: "Total eclipse, China to Japan",
+    blurb: "Northern China and Korea, ending over Japan.",
+    path: [ { lat: 40, lon: 110 }, { lat: 38, lon: 127 }, { lat: 36, lon: 138 } ],
+    widthKm: 250, falloffKm: 3300, approx: true,
+  },
+];
+
+const LUNAR = [
+  { id: "l2026-03-03", date: "2026-03-03", type: "total", title: "Total lunar eclipse", blurb: "A deep, dark total eclipse — the Moon can turn a coppery red for over an hour.", utHours: 11 + 34/60, umbralMagnitude: 1.1507 },
+  { id: "l2026-08-28", date: "2026-08-28", type: "partial", title: "Deep partial lunar eclipse", blurb: "Nearly total — about 93% of the Moon slips into Earth's shadow.", utHours: 4 + 13/60, umbralMagnitude: 0.9299 },
+  { id: "l2028-01-12", date: "2028-01-12", type: "partial", title: "Grazing partial lunar eclipse", blurb: "A very slight partial eclipse — only a sliver of the Moon dims.", utHours: 4 + 13/60, umbralMagnitude: 0.0662 },
+  { id: "l2028-07-06", date: "2028-07-06", type: "partial", title: "Partial lunar eclipse", blurb: "A modest partial eclipse, about 39% of the Moon covered.", utHours: 18 + 20/60, umbralMagnitude: 0.3892 },
+  { id: "l2028-12-31", date: "2028-12-31", type: "total", title: "New Year's Eve total lunar eclipse", blurb: "A 'blue moon' total eclipse spanning New Year's Eve into New Year's Day.", utHours: 16 + 52/60, umbralMagnitude: 1.2479 },
+  { id: "l2029-06-26", date: "2029-06-26", type: "total", title: "Total lunar eclipse — darkest of the century", blurb: "The deepest, darkest total lunar eclipse of the 21st century, with over 100 minutes of totality.", utHours: 3 + 22/60, umbralMagnitude: 1.8452 },
+  { id: "l2029-12-20", date: "2029-12-20", type: "total", title: "Total lunar eclipse", blurb: "A total eclipse over the December solstice season.", utHours: 22 + 42/60, umbralMagnitude: 1.117 },
+  { id: "l2030-06-15", date: "2030-06-15", type: "partial", title: "Partial lunar eclipse", blurb: "About half the Moon covered at maximum.", utHours: 18 + 33/60, umbralMagnitude: 0.5025 },
+  { id: "l2032-04-25", date: "2032-04-25", type: "total", title: "Total lunar eclipse", blurb: "Over an hour of totality.", utHours: 15 + 14/60, umbralMagnitude: 1.1925 },
+  { id: "l2032-10-18", date: "2032-10-18", type: "total", title: "Total lunar eclipse", blurb: "A total eclipse in mid-October.", utHours: 19 + 3/60, umbralMagnitude: 1.1039 },
+  { id: "l2033-04-14", date: "2033-04-14", type: "total", title: "Total lunar eclipse", blurb: "A total eclipse in mid-April.", utHours: 19 + 13/60, umbralMagnitude: 1.0955 },
+  { id: "l2033-10-08", date: "2033-10-08", type: "total", title: "Total lunar eclipse", blurb: "Nearly 80 minutes of totality.", utHours: 10 + 56/60, umbralMagnitude: 1.3508 },
+];
+
+const TODAY = new Date(new Date().toISOString().slice(0, 10)); // today (UTC midnight), so "next eclipse" stays current
+const TYPE_LABEL = { total: "Total", annular: "Annular", partial: "Partial", hybrid: "Hybrid" };
+
+const CITIES = [
+  { name: "New York", lat: 40.7128, lon: -74.006 },
+  { name: "Dublin", lat: 53.3498, lon: -6.2603 },
+  { name: "Reykjavík", lat: 64.1466, lon: -21.9426 },
+  { name: "London", lat: 51.5074, lon: -0.1278 },
+  { name: "Cairo", lat: 30.0444, lon: 31.2357 },
+  { name: "Sydney", lat: -33.8688, lon: 151.2093 },
+  { name: "Tokyo", lat: 35.6762, lon: 139.6503 },
+];
+
+// A larger offline gazetteer so common places resolve instantly, even if the
+// live Nominatim search is unreachable (e.g. blocked by a sandboxed preview).
+const KNOWN_PLACES = [
+  ["manchester", 53.4808, -2.2426], ["birmingham", 52.4862, -1.8904],
+  ["glasgow", 55.8642, -4.2518], ["edinburgh", 55.9533, -3.1883],
+  ["liverpool", 53.4084, -2.9916], ["bristol", 51.4545, -2.5879],
+  ["leeds", 53.8008, -1.5491], ["belfast", 54.5973, -5.9301],
+  ["paris", 48.8566, 2.3522], ["berlin", 52.52, 13.405],
+  ["madrid", 40.4168, -3.7038], ["rome", 41.9028, 12.4964],
+  ["lisbon", 38.7223, -9.1393], ["amsterdam", 52.3676, 4.9041],
+  ["vienna", 48.2082, 16.3738], ["athens", 37.9838, 23.7275],
+  ["moscow", 55.7558, 37.6173], ["istanbul", 41.0082, 28.9784],
+  ["stockholm", 59.3293, 18.0686], ["oslo", 59.9139, 10.7522],
+  ["copenhagen", 55.6761, 12.5683], ["helsinki", 60.1699, 24.9384],
+  ["warsaw", 52.2297, 21.0122], ["prague", 50.0755, 14.4378],
+  ["zurich", 47.3769, 8.5417], ["brussels", 50.8503, 4.3517],
+  ["beijing", 39.9042, 116.4074], ["shanghai", 31.2304, 121.4737],
+  ["hong kong", 22.3193, 114.1694], ["seoul", 37.5665, 126.978],
+  ["mumbai", 19.076, 72.8777], ["delhi", 28.7041, 77.1025],
+  ["bangkok", 13.7563, 100.5018], ["singapore", 1.3521, 103.8198],
+  ["jakarta", -6.2088, 106.8456], ["manila", 14.5995, 120.9842],
+  ["auckland", -36.8485, 174.7633], ["melbourne", -37.8136, 144.9631],
+  ["perth", -31.9505, 115.8605], ["brisbane", -27.4698, 153.0251],
+  ["johannesburg", -26.2041, 28.0473], ["cape town", -33.9249, 18.4241],
+  ["nairobi", -1.2921, 36.8219], ["lagos", 6.5244, 3.3792],
+  ["mexico city", 19.4326, -99.1332], ["são paulo", -23.5505, -46.6333],
+  ["sao paulo", -23.5505, -46.6333], ["buenos aires", -34.6037, -58.3816],
+  ["rio de janeiro", -22.9068, -43.1729], ["lima", -12.0464, -77.0428],
+  ["bogotá", 4.711, -74.0721], ["bogota", 4.711, -74.0721],
+  ["santiago", -33.4489, -70.6693], ["toronto", 43.6532, -79.3832],
+  ["vancouver", 49.2827, -123.1207], ["montreal", 45.5019, -73.5674],
+  ["los angeles", 34.0522, -118.2437], ["chicago", 41.8781, -87.6298],
+  ["san francisco", 37.7749, -122.4194], ["seattle", 47.6062, -122.3321],
+  ["boston", 42.3601, -71.0589], ["miami", 25.7617, -80.1918],
+  ["denver", 39.7392, -104.9903], ["houston", 29.7604, -95.3698],
+  ["dubai", 25.2048, 55.2708], ["tel aviv", 32.0853, 34.7818],
+  ["jerusalem", 31.7683, 35.2137], ["riyadh", 24.7136, 46.6753],
+];
+
+function searchKnownPlaces(query) {
+  const q = query.trim().toLowerCase();
+  const exact = KNOWN_PLACES.find(([name]) => name === q);
+  if (exact) return exact;
+  return KNOWN_PLACES.find(([name]) => name.includes(q) || q.includes(name));
+}
+
+function escHtml(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function formatDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+
+/* ---------- state ---------- */
+
+const params = new URLSearchParams(location.search);
+let state = {
+  city: CITIES[0],
+  useCustom: false,
+  customLat: "",
+  customLon: "",
+  customLabel: "",
+  openId: null,
+  filter: "all", // all | solar | lunar
+};
+
+if (params.has("lat") && params.has("lon")) {
+  state.useCustom = true;
+  state.customLat = params.get("lat");
+  state.customLon = params.get("lon");
+  state.customLabel = params.get("label") || "";
+}
+
+function activeCoords() {
+  if (state.useCustom) {
+    const lat = parseFloat(state.customLat);
+    const lon = parseFloat(state.customLon);
+    return { lat, lon, valid: Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 };
+  }
+  return { lat: state.city.lat, lon: state.city.lon, valid: true };
+}
+
+function locationLabel() {
+  if (state.useCustom) {
+    const { lat, lon, valid } = activeCoords();
+    if (!valid) return "—";
+    return state.customLabel || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+  }
+  return state.city.name;
+}
+
+/* ---------- glyphs ---------- */
+
+function solarGlyphSVG(percent, size, central) {
+  const r = size / 2 - 1;
+  const offset = (1 - percent / 100) * r * 1.9;
+  const cx = size / 2, cy = size / 2;
+  return `
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--gold)" />
+      <circle cx="${cx + offset}" cy="${cy}" r="${r * (central ? 1.02 : 1)}" fill="var(--bg)"
+        stroke="${central ? "var(--silver)" : "none"}" stroke-width="0.5" />
+    </svg>`;
+}
+
+function lunarGlyphSVG(percent, size, central) {
+  const r = size / 2 - 1;
+  const offset = (1 - percent / 100) * r * 1.9;
+  const cx = size / 2, cy = size / 2;
+  const moonColor = central ? "var(--copper)" : "var(--silver)";
+  return `
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${moonColor}" />
+      <circle cx="${cx - offset}" cy="${cy}" r="${r * 1.02}" fill="var(--bg)" />
+    </svg>`;
+}
+
+/* ---------- mini maps ---------- */
+
+function projX(lon) { return ((lon + 180) / 360) * 200; }
+function projY(lat) { return ((90 - lat) / 180) * 90; }
+
+function graticule() {
+  let lines = "";
+  for (let lon = -180; lon <= 180; lon += 30) {
+    const x = projX(lon);
+    lines += `<line x1="${x}" y1="0" x2="${x}" y2="90" stroke="var(--line)" stroke-width="0.5"/>`;
+  }
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const y = projY(lat);
+    lines += `<line x1="0" y1="${y}" x2="200" y2="${y}" stroke="var(--line)" stroke-width="0.5"/>`;
+  }
+  return lines;
+}
+
+function userMarker(lat, lon) {
+  const x = projX(lon), y = projY(lat);
+  return `
+    <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="var(--silver)" stroke-width="1" opacity="0.6"/>
+    <circle cx="${x}" cy="${y}" r="2.2" fill="var(--silver)"/>`;
+}
+
+function solarMiniMap(ec, lat, lon) {
+  let pathSVG = "";
+  if (ec.path) {
+    const pts = ec.path.map((p) => `${projX(p.lon)},${projY(p.lat)}`).join(" ");
+    pathSVG = `<polyline points="${pts}" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round"/>`;
+    ec.path.forEach((p) => {
+      pathSVG += `<circle cx="${projX(p.lon)}" cy="${projY(p.lat)}" r="1.6" fill="var(--gold)"/>`;
+    });
+  } else if (ec.center) {
+    const x = projX(ec.center.lon), y = projY(ec.center.lat);
+    const rx = (ec.radiusKm / 40075) * 200;
+    pathSVG = `<circle cx="${x}" cy="${y}" r="${rx}" fill="var(--gold)" opacity="0.12" stroke="var(--gold)" stroke-width="1" stroke-dasharray="2,2"/>`;
+  }
+  return `
+    <svg viewBox="0 0 200 90" style="width:100%; max-width:340px; height:auto; display:block;" aria-hidden="true">
+      ${graticule()}
+      ${pathSVG}
+      ${userMarker(lat, lon)}
+    </svg>`;
+}
+
+function lunarMiniMap(ec, lat, lon) {
+  const zx = projX(ec.zenithLon);
+  const gradId = "lg" + ec.id.replace(/[^a-z0-9]/gi, "");
+  // Build a night band centered on the zenith longitude, wrapping across the edges.
+  const w = 200;
+  const nightHalf = (90 / 180) * w; // 90 degrees of full night each side
+  const twilightHalf = (97.5 / 180) * w;
+  return `
+    <svg viewBox="0 0 200 46" style="width:100%; max-width:340px; height:auto; display:block;" aria-hidden="true">
+      <defs>
+        <radialGradient id="${gradId}" cx="${(zx/w)*100}%" cy="50%" r="${(twilightHalf/w)*100}%">
+          <stop offset="0%" stop-color="#0a0e1a" stop-opacity="0.9"/>
+          <stop offset="${(nightHalf/twilightHalf)*100}%" stop-color="#0a0e1a" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#0a0e1a" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect x="0" y="4" width="200" height="30" fill="#232a3d" rx="3"/>
+      <rect x="0" y="4" width="200" height="30" fill="url(#${gradId})" rx="3"/>
+      <line x1="${zx}" y1="2" x2="${zx}" y2="36" stroke="var(--copper)" stroke-width="1" stroke-dasharray="1.5,1.5"/>
+      <line x1="${projX(lon)}" y1="0" x2="${projX(lon)}" y2="38" stroke="var(--silver)" stroke-width="1.4"/>
+      <circle cx="${projX(lon)}" cy="19" r="2.4" fill="var(--silver)"/>
+    </svg>`;
+}
+
+/* ---------- geocoding ---------- */
+
+async function geocode(query) {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error("Request failed");
+  const data = await res.json();
+  if (!data.length) throw new Error("No results");
+  const place = data[0];
+  return {
+    lat: parseFloat(place.lat),
+    lon: parseFloat(place.lon),
+    label: place.display_name.split(",").slice(0, 2).join(",").trim(),
+  };
+}
+
+async function handleSearch() {
+  const input = document.getElementById("searchInput");
+  const status = document.getElementById("searchStatus");
+  const query = input.value.trim();
+  if (!query) return;
+
+  // Try the offline gazetteer first — instant, and works even if live search is blocked.
+  const known = searchKnownPlaces(query);
+  if (known) {
+    const [name, lat, lon] = known;
+    state.useCustom = true;
+    state.customLat = String(lat);
+    state.customLon = String(lon);
+    state.customLabel = name.replace(/\b\w/g, (c) => c.toUpperCase());
+    status.textContent = `Found ${state.customLabel}`;
+    status.className = "search-status";
+    render();
+    return;
+  }
+
+  status.textContent = "Searching…";
+  status.className = "search-status";
+  try {
+    const result = await geocode(query);
+    state.useCustom = true;
+    state.customLat = String(result.lat);
+    state.customLon = String(result.lon);
+    state.customLabel = result.label;
+    status.textContent = `Found ${result.label}`;
+    status.className = "search-status";
+    render();
+  } catch (err) {
+    if (err && err.message === "No results") {
+      status.textContent = "No matches for that place — try a different spelling, or use coordinates below.";
+    } else {
+      status.textContent = "Couldn't reach the search service right now (this can happen in some preview windows — try opening this page in a full browser tab). You can still use coordinates below.";
+    }
+    status.className = "search-status error";
+  }
+}
+
+document.getElementById("searchBtn").addEventListener("click", handleSearch);
+document.getElementById("searchInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleSearch();
+});
+
+/* ---------- share ---------- */
+
+function buildShareURL() {
+  const { lat, lon, valid } = activeCoords();
+  if (!valid) return location.href;
+  const url = new URL(location.href.split("?")[0]);
+  url.searchParams.set("lat", lat.toFixed(4));
+  url.searchParams.set("lon", lon.toFixed(4));
+  url.searchParams.set("label", locationLabel());
+  return url.toString();
+}
+
+function renderShareRow() {
+  const row = document.getElementById("shareRow");
+  row.innerHTML = "";
+  const copyBtn = document.createElement("button");
+  copyBtn.className = "share-btn";
+  copyBtn.textContent = "Copy link to this location";
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(buildShareURL());
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => (copyBtn.textContent = "Copy link to this location"), 1800);
+    } catch (e) {
+      copyBtn.textContent = "Couldn't copy";
+    }
+  });
+  row.appendChild(copyBtn);
+
+  if (navigator.share) {
+    const shareBtn = document.createElement("button");
+    shareBtn.className = "share-btn";
+    shareBtn.textContent = "Share";
+    shareBtn.addEventListener("click", () => {
+      navigator.share({ title: "Eclipse visibility", url: buildShareURL() }).catch(() => {});
+    });
+    row.appendChild(shareBtn);
+  }
+}
+
+/* ---------- render ---------- */
+
+function allEvents() {
+  return [
+    ...SOLAR.map((e) => ({ ...e, kind: "solar" })),
+    ...LUNAR.map((e) => ({ ...e, kind: "lunar" })),
+  ].sort((a, b) => new Date(a.date) - new Date(b.date));
+}
+
+function visibilityFor(ec, lat, lon) {
+  if (ec.unmodeled) return { percent: null, central: false };
+  return ec.kind === "solar" ? computeSolarVisibility(ec, lat, lon) : computeLunarVisibility(ec, lat, lon);
+}
+
+function render() {
+  const { lat, lon, valid } = activeCoords();
+  const label = locationLabel();
+
+  // sync coord inputs
+  if (state.useCustom) {
+    document.getElementById("latInput").value = state.customLat;
+    document.getElementById("lonInput").value = state.customLon;
+  }
+
+  // city chips
+  const chipRow = document.getElementById("chipRow");
+  chipRow.innerHTML = "";
+  CITIES.forEach((c) => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (!state.useCustom && state.city.name === c.name ? " active" : "");
+    btn.textContent = c.name;
+    btn.addEventListener("click", () => {
+      state.city = c;
+      state.useCustom = false;
+      render();
+    });
+    chipRow.appendChild(btn);
+  });
+  const coordBtn = document.createElement("button");
+  coordBtn.className = "chip" + (state.useCustom ? " active" : "");
+  coordBtn.textContent = "Coordinates";
+  coordBtn.addEventListener("click", () => {
+    state.useCustom = true;
+    render();
+  });
+  chipRow.appendChild(coordBtn);
+
+  document.getElementById("coordRow").classList.toggle("visible", state.useCustom);
+  document.getElementById("listHeaderRight").textContent = `At ${valid ? label : "—"}`;
+
+  renderShareRow();
+
+  // filter chips
+  const filterRow = document.getElementById("filterRow");
+  filterRow.innerHTML = "";
+  [["all", "All"], ["solar", "Solar"], ["lunar", "Lunar"]].forEach(([key, labelText]) => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (state.filter === key ? " active" : "");
+    btn.textContent = labelText;
+    btn.addEventListener("click", () => {
+      state.filter = key;
+      render();
+    });
+    filterRow.appendChild(btn);
+  });
+
+  const events = allEvents();
+  const rows = valid ? events.map((ec) => ({ ...ec, vis: visibilityFor(ec, lat, lon) })) : [];
+
+  // hero (always considers all event kinds, ignoring the list filter)
+  const hero = document.getElementById("hero");
+  if (valid && rows.length) {
+    const upcoming = rows.filter((r) => new Date(r.date) >= TODAY && !r.unmodeled);
+    const next = upcoming.find((r) => r.vis.percent > 0) || upcoming[0];
+    if (next) {
+      const kindWord = next.kind === "solar" ? "solar" : "lunar";
+      let caption;
+      if (next.vis.percent === 0) {
+        caption = `Not visible from here — ${next.title.toLowerCase()}.`;
+      } else if (next.kind === "solar" && next.vis.central) {
+        caption = `You're within the path — this is a ${TYPE_LABEL[next.type].toLowerCase()} eclipse for you.`;
+      } else if (next.kind === "solar") {
+        caption = `A partial eclipse — ${next.vis.percent}% of the sun's disc covered at maximum.`;
+      } else if (next.vis.central) {
+        caption = `The Moon should be up and dark enough — a full total lunar eclipse, weather permitting.`;
+      } else {
+        caption = `A partial lunar eclipse — roughly ${next.vis.percent}% of the Moon covered, visible in your night sky.`;
+      }
+      hero.innerHTML = `
+        <div class="hero-eyebrow">Next ${kindWord} eclipse from ${escHtml(label)} · ${formatDate(next.date)}</div>
+        <div class="hero-number-row">
+          <span class="hero-number">${next.vis.percent}%</span>
+          <span class="hero-glyph">${next.kind === "solar" ? solarGlyphSVG(next.vis.percent, 44, next.vis.central) : lunarGlyphSVG(next.vis.percent, 44, next.vis.central)}</span>
+        </div>
+        <div class="hero-caption">${caption}</div>
+      `;
+    } else {
+      hero.innerHTML = "";
+    }
+  } else {
+    hero.innerHTML = "";
+  }
+
+  // list
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  const filtered = rows.filter((r) => state.filter === "all" || r.kind === state.filter);
+
+  let lastYear = null;
+  filtered.forEach((ec) => {
+    const year = ec.date.slice(0, 4);
+    if (year !== lastYear) {
+      const yearLi = document.createElement("li");
+      yearLi.className = "year-label";
+      yearLi.textContent = year;
+      yearLi.style.listStyle = "none";
+      list.appendChild(yearLi);
+      lastYear = year;
+    }
+
+    const li = document.createElement("li");
+    li.className = "list-item";
+    const isPast = new Date(ec.date) < TODAY;
+    const isOpen = state.openId === ec.id;
+    const percentText = ec.vis.percent === null ? "—" : `${ec.vis.percent}%`;
+    const glyph = ec.unmodeled
+      ? `<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2,2"/></svg>`
+      : ec.kind === "solar"
+      ? solarGlyphSVG(ec.vis.percent, 22, ec.vis.central)
+      : lunarGlyphSVG(ec.vis.percent, 22, ec.vis.central);
+
+    const row = document.createElement("button");
+    row.className = "row-grid";
+    row.setAttribute("aria-expanded", isOpen);
+    row.innerHTML = `
+      <span class="row-date"><span class="${isPast ? "faded" : ""}">${formatDate(ec.date)}</span></span>
+      <span class="row-glyph">${glyph}</span>
+      <span class="row-title">
+        <span class="${isPast ? "faded" : ""}">${ec.title}</span>
+        <span class="row-type">${ec.kind === "lunar" ? "Lunar · " : "Solar · "}${TYPE_LABEL[ec.type]}</span>
+      </span>
+      <span class="row-percent ${ec.kind === "lunar" ? "lunar" : ""}">${percentText}</span>
+    `;
+    row.addEventListener("click", () => {
+      state.openId = isOpen ? null : ec.id;
+      render();
+    });
+    li.appendChild(row);
+
+    const detail = document.createElement("div");
+    detail.className = "detail" + (isOpen ? " open" : "");
+    if (isOpen) {
+      let note;
+      if (ec.unmodeled) {
+        note = "Visibility isn't modeled for this eclipse yet.";
+      } else if (ec.vis.percent === 0) {
+        note = "Estimated to fall outside visibility range for this location.";
+      } else if (ec.kind === "solar" && ec.vis.central) {
+        note = `Estimated to lie within the path of ${ec.type === "annular" ? "annularity" : ec.type === "hybrid" ? "totality or annularity" : "totality"} for this location.`;
+      } else if (ec.kind === "solar") {
+        note = `Estimated obscuration at maximum: ${ec.vis.percent}% of the sun's diameter.`;
+      } else if (ec.vis.central) {
+        note = `Estimated to be visible in a dark night sky here — a full total lunar eclipse.`;
+      } else {
+        note = `Estimated combined visibility (eclipse depth × night-sky timing): ${ec.vis.percent}%.`;
+      }
+      const durationLine = ec.duration ? `<p class="detail-note">Central duration: ${ec.duration}${ec.widthKm ? `, path width ~${ec.widthKm} km` : ""}.</p>` : "";
+      const approxFlag = ec.approx ? `<p class="approx-flag">Ground path approximated between known reference points — see NASA's map for the authoritative path.</p>` : "";
+      let mapHTML = "";
+      if (!ec.unmodeled && valid) {
+        mapHTML = ec.kind === "solar"
+          ? solarMiniMap(ec, lat, lon) + `<p class="detail-map-caption">Stylized path preview, not to scale. Gold line/circle = eclipse path or visibility zone; ring = your location.</p>`
+          : lunarMiniMap(ec, lat, lon) + `<p class="detail-map-caption">Stylized day/night band at peak eclipse. Dashed line = local midnight under the Moon; solid line = your longitude.</p>`;
+      }
+      detail.innerHTML = `
+        <p class="detail-text">${ec.blurb}</p>
+        ${approxFlag}
+        <p class="detail-note">${note}</p>
+        ${durationLine}
+        ${mapHTML}
+      `;
+    }
+    li.appendChild(detail);
+
+    list.appendChild(li);
+  });
+}
+
+/* ---------- coord inputs ---------- */
+
+document.getElementById("latInput").addEventListener("input", (e) => {
+  state.customLat = e.target.value;
+  state.customLabel = "";
+  render();
+});
+document.getElementById("lonInput").addEventListener("input", (e) => {
+  state.customLon = e.target.value;
+  state.customLabel = "";
+  render();
+});
+
+/* ---------- starfield ---------- */
+
+const starfield = document.getElementById("starfield");
+
+const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+const grad = document.createElementNS("http://www.w3.org/2000/svg", "linearGradient");
+grad.setAttribute("id", "shootTail");
+grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
+grad.setAttribute("x2", "1"); grad.setAttribute("y2", "0");
+[["0%", 0], ["75%", 0.9], ["100%", 0]].forEach(([offset, op]) => {
+  const stop = document.createElementNS("http://www.w3.org/2000/svg", "stop");
+  stop.setAttribute("offset", offset);
+  stop.setAttribute("stop-color", "#ffffff");
+  stop.setAttribute("stop-opacity", op);
+  grad.appendChild(stop);
+});
+defs.appendChild(grad);
+starfield.appendChild(defs);
+
+for (let i = 0; i < 70; i++) {
+  const x = (i * 37.3) % 400;
+  const y = (i * 91.7) % 300;
+  const r = i % 3 === 0 ? 0.9 : 0.5;
+  const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  c.setAttribute("class", "star twinkle");
+  c.setAttribute("cx", x);
+  c.setAttribute("cy", y);
+  c.setAttribute("r", r);
+  // Randomize each star's twinkle so they don't pulse in lockstep.
+  const dur = (2.5 + Math.random() * 4).toFixed(2) + "s";
+  const delay = (-Math.random() * 6).toFixed(2) + "s";
+  const minOp = (0.08 + Math.random() * 0.12).toFixed(2);
+  const maxOp = (0.6 + Math.random() * 0.4).toFixed(2);
+  c.style.setProperty("--dur", dur);
+  c.style.setProperty("--delay", delay);
+  c.style.setProperty("--min-op", minOp);
+  c.style.setProperty("--max-op", maxOp);
+  starfield.appendChild(c);
+}
+
+// A handful of occasional shooting stars, each on its own long, staggered
+// loop so they streak across at unpredictable, widely spaced moments.
+const SHOOTING_STAR_COUNT = 3;
+for (let i = 0; i < SHOOTING_STAR_COUNT; i++) {
+  const startX = Math.random() * 300;
+  const startY = Math.random() * 120;
+  const length = 55 + Math.random() * 35;
+  const angle = 24 + Math.random() * 10; // degrees, shallow downward streak
+  const rad = (angle * Math.PI) / 180;
+  const dx = Math.cos(rad) * (220 + Math.random() * 60);
+  const dy = Math.sin(rad) * (220 + Math.random() * 60);
+  const x2 = Math.cos(rad) * length;
+  const y2 = Math.sin(rad) * length;
+
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  line.setAttribute("class", "shooting-star");
+  line.setAttribute("x1", "0");
+  line.setAttribute("y1", "0");
+  line.setAttribute("x2", x2.toFixed(1));
+  line.setAttribute("y2", y2.toFixed(1));
+  line.setAttribute("stroke", "url(#shootTail)");
+  line.setAttribute("stroke-width", "1.4");
+  line.setAttribute("stroke-linecap", "round");
+  line.style.setProperty("--sx", `${startX.toFixed(1)}px`);
+  line.style.setProperty("--sy", `${startY.toFixed(1)}px`);
+  line.style.setProperty("--dx", `${dx.toFixed(1)}px`);
+  line.style.setProperty("--dy", `${dy.toFixed(1)}px`);
+  // Long, randomized duration + negative delay so they start already
+  // mid-cycle and repeat every 10–22s on their own independent schedule.
+  const dur = 10 + Math.random() * 12;
+  line.style.setProperty("--dur", `${dur.toFixed(2)}s`);
+  line.style.setProperty("--delay", `${(-Math.random() * dur).toFixed(2)}s`);
+  starfield.appendChild(line);
+}
+
+render();
+</script>
+</body>
+</html>

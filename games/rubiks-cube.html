@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rubik's Cube</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<style>
+  :root{
+    --bg:#15171c; --panel:#1d2027; --ink:#eef0f3; --sub:#8a90a0; --accent:#e0533d;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+  #stage{position:fixed;inset:0;touch-action:none;}
+  #hud{position:fixed;left:0;right:0;top:0;padding:18px 20px 8px;text-align:center;pointer-events:none;}
+  #hud h1{margin:0;font-size:15px;font-weight:600;letter-spacing:.02em;color:var(--ink);}
+  #hud p{margin:4px 0 0;font-size:12.5px;color:var(--sub);}
+  #controls{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(14px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(to top, rgba(21,23,28,.96), rgba(21,23,28,0));display:flex;flex-direction:column;gap:8px;align-items:center;}
+  .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:520px;}
+  button{
+    background:var(--panel);color:var(--ink);border:1px solid #2a2e38;border-radius:9px;
+    font-size:14px;font-weight:600;padding:9px 13px;min-width:44px;cursor:pointer;
+    transition:background .12s ease, transform .08s ease;
+  }
+  button:active{transform:scale(0.94);}
+  button:hover{background:#262a33;}
+  button.wide{padding:9px 18px;}
+  button.accent{background:var(--accent);border-color:var(--accent);color:#fff;}
+  button.accent:hover{background:#c94834;}
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){--bg:#eef0f3;--panel:#ffffff;--ink:#1a1c22;--sub:#6b7180;}
+    button{border-color:#dcdfe6;}
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>Rubik's Cube</h1>
+  <p>Drag to look around · tap a move below</p>
+</div>
+<div id="stage"></div>
+<div id="controls">
+  <div class="row" id="faceRow"></div>
+  <div class="row">
+    <button class="wide" id="scrambleBtn">Scramble</button>
+    <button class="wide" id="resetBtn">Reset</button>
+  </div>
+</div>
+
+<style>.game-nav{position:fixed;top:6px;left:8px;z-index:5;display:flex;gap:6px}.nav-btn{font:11px system-ui,sans-serif;color:#fff;opacity:.7;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 8px;background:rgba(0,0,0,.35)}</style>
+<nav class="game-nav"></nav>
+<script src="shared.js"></script>
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, 0.1, 100);
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  stage.appendChild(renderer.domElement);
+
+  const world = new THREE.Group(); // orbit target
+  const cubeGroup = new THREE.Group();
+  world.add(cubeGroup);
+  scene.add(world);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const key = new THREE.DirectionalLight(0xffffff, 0.6);
+  key.position.set(4,6,5);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.3);
+  rim.position.set(-5,-3,-4);
+  scene.add(rim);
+
+  const COLORS = {
+    R:0xd0392c, L:0xff8a1e, U:0xf5f5f0, D:0xf3c623, F:0x3a9d5c, B:0x2f5fd6, IN:0x14161a
+  };
+  const GAP = 1.06, SIZE = 0.98;
+
+  let cubelets = [];
+  function buildCube(){
+    cubeGroup.children.slice().forEach(c=>cubeGroup.remove(c));
+    cubelets = [];
+    const geo = new THREE.BoxGeometry(SIZE,SIZE,SIZE);
+    for(let x=-1;x<=1;x++) for(let y=-1;y<=1;y++) for(let z=-1;z<=1;z++){
+      const mats = [
+        new THREE.MeshStandardMaterial({color: x=== 1? COLORS.R: COLORS.IN, roughness:.4}),
+        new THREE.MeshStandardMaterial({color: x===-1? COLORS.L: COLORS.IN, roughness:.4}),
+        new THREE.MeshStandardMaterial({color: y=== 1? COLORS.U: COLORS.IN, roughness:.4}),
+        new THREE.MeshStandardMaterial({color: y===-1? COLORS.D: COLORS.IN, roughness:.4}),
+        new THREE.MeshStandardMaterial({color: z=== 1? COLORS.F: COLORS.IN, roughness:.4}),
+        new THREE.MeshStandardMaterial({color: z===-1? COLORS.B: COLORS.IN, roughness:.4}),
+      ];
+      const mesh = new THREE.Mesh(geo, mats);
+      mesh.position.set(x*GAP, y*GAP, z*GAP);
+      mesh.userData.gp = {x,y,z}; // logical grid position
+      cubeGroup.add(mesh);
+      cubelets.push(mesh);
+    }
+  }
+  buildCube();
+
+  function fit(){
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w,h);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  }
+  camera.position.set(4.2,3.6,5.4);
+  camera.lookAt(0,0,0);
+  fit();
+  addEventListener('resize', fit);
+
+  // orbit via drag
+  let dragging=false, lastX=0, lastY=0;
+  const rot = {x:-0.5, y:0.7};
+  function applyRot(){
+    world.rotation.x = rot.x;
+    world.rotation.y = rot.y;
+  }
+  applyRot();
+  function down(x,y){dragging=true; lastX=x; lastY=y;}
+  function move(x,y){
+    if(!dragging) return;
+    rot.y += (x-lastX)*0.008;
+    rot.x += (y-lastY)*0.008;
+    rot.x = Math.max(-1.4, Math.min(1.4, rot.x));
+    lastX=x; lastY=y;
+    applyRot();
+  }
+  function up(){dragging=false;}
+  stage.addEventListener('mousedown', e=>down(e.clientX,e.clientY));
+  addEventListener('mousemove', e=>move(e.clientX,e.clientY));
+  addEventListener('mouseup', up);
+  stage.addEventListener('touchstart', e=>{const t=e.touches[0]; down(t.clientX,t.clientY);}, {passive:true});
+  stage.addEventListener('touchmove', e=>{const t=e.touches[0]; move(t.clientX,t.clientY);}, {passive:true});
+  stage.addEventListener('touchend', up);
+  stage.addEventListener('touchcancel', up);
+
+  // layer rotation
+  let animating = false;
+  const AXES = {x:new THREE.Vector3(1,0,0), y:new THREE.Vector3(0,1,0), z:new THREE.Vector3(0,0,1)};
+
+  function rotateLayer(axis, layer, dir, instant, done){
+    if(animating && !instant) { if(done) done(); return; }
+    animating = true;
+    const pivot = new THREE.Group();
+    cubeGroup.add(pivot);
+    const moving = cubelets.filter(c => Math.round(c.userData.gp[axis]) === layer);
+    moving.forEach(c => pivot.attach(c));
+    const total = dir * Math.PI/2;
+    const duration = instant ? 0 : 170;
+    const start = performance.now();
+    function step(now){
+      const t = duration ? Math.min(1, (now-start)/duration) : 1;
+      const eased = 1-Math.pow(1-t,3);
+      pivot.rotation[axis] = total*eased;
+      if(t<1){ requestAnimationFrame(step); return; }
+      pivot.updateMatrixWorld();
+      moving.forEach(c=>{
+        cubeGroup.attach(c);
+        c.position.set(
+          Math.round(c.position.x/GAP)*GAP,
+          Math.round(c.position.y/GAP)*GAP,
+          Math.round(c.position.z/GAP)*GAP
+        );
+        c.rotation.x = Math.round(c.rotation.x/(Math.PI/2))*(Math.PI/2);
+        c.rotation.y = Math.round(c.rotation.y/(Math.PI/2))*(Math.PI/2);
+        c.rotation.z = Math.round(c.rotation.z/(Math.PI/2))*(Math.PI/2);
+        c.userData.gp = {
+          x: Math.round(c.position.x/GAP),
+          y: Math.round(c.position.y/GAP),
+          z: Math.round(c.position.z/GAP)
+        };
+      });
+      cubeGroup.remove(pivot);
+      animating = false;
+      if(done) done();
+    }
+    requestAnimationFrame(step);
+  }
+
+  // Move notation: axis, layer(+1/-1), and direction sign for a clockwise turn looking at that face
+  const MOVES = {
+    U:['y', 1, -1], D:['y',-1,  1],
+    R:['x', 1, -1], L:['x',-1,  1],
+    F:['z', 1, -1], B:['z',-1,  1],
+  };
+  function doMove(name, prime, instant, done){
+    const [axis, layer, sign] = MOVES[name];
+    rotateLayer(axis, layer, prime ? -sign : sign, instant, done);
+  }
+
+  const faceRow = document.getElementById('faceRow');
+  ['U','D','L','R','F','B'].forEach(f=>{
+    const b1=document.createElement('button'); b1.textContent=f; b1.onclick=()=>doMove(f,false);
+    const b2=document.createElement('button'); b2.textContent=f+"'"; b2.onclick=()=>doMove(f,true);
+    faceRow.appendChild(b1); faceRow.appendChild(b2);
+  });
+
+  document.getElementById('resetBtn').onclick = ()=>{ if(animating) return; buildCube(); }; // rebuilding mid-turn would orphan the pivot group
+  document.getElementById('scrambleBtn').onclick = ()=>{
+    if(animating) return;
+    const names = Object.keys(MOVES);
+    const seq = Array.from({length:20}, ()=>[names[Math.floor(Math.random()*6)], Math.random()<0.5]);
+    let i=0;
+    function next(){
+      if(i>=seq.length) return;
+      const [n,p]=seq[i++];
+      doMove(n,p,false,next);
+    }
+    next();
+  };
+
+  (function loop(){
+    requestAnimationFrame(loop);
+    renderer.render(scene, camera);
+  })();
+})();
+</script>
+</body>
+</html>

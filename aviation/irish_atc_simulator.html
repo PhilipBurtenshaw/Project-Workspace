@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Irish ATC — All Airports</title>
+<style>
+:root{
+  --bg:#050d05;--panel:#091409;--border:#122012;--glow:#00ff41;--mid:#00a02a;
+  --dim:#1a3a1a;--txt:#b8d4b8;--txt2:#5a8a5a;--txt3:#1d4a1d;
+  --amber:#ffb300;--red:#ef5350;--cyan:#00e5ff;--purple:#ce93d8;--orange:#ff8a65;
+  --font:'Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:12px;
+  height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+
+/* HEADER */
+#hdr{display:flex;align-items:center;justify-content:space-between;
+  padding:5px 14px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;}
+#hdr-left{display:flex;align-items:center;gap:16px;}
+#title{font-size:11px;letter-spacing:3px;color:var(--glow);text-transform:uppercase;}
+#airport-tabs{display:flex;gap:4px;}
+.apt-tab{padding:2px 8px;font-family:var(--font);font-size:10px;background:#0a180a;
+  border:1px solid var(--border);color:var(--txt2);cursor:pointer;border-radius:2px;letter-spacing:1px;}
+.apt-tab.active{border-color:var(--glow);color:var(--glow);background:#0d2a0d;}
+#clock{font-size:16px;color:var(--amber);letter-spacing:2px;}
+#emrg{color:var(--red);font-size:10px;letter-spacing:1px;animation:blink 1s step-start infinite;display:none;}
+@keyframes blink{50%{opacity:0;}}
+#paused-ind{display:none;color:var(--amber);border:1px solid var(--amber);padding:1px 8px;font-size:11px;letter-spacing:2px;}
+@media (prefers-reduced-motion: reduce){#emrg,.strip.emrg,.wpd.active{animation:none!important;}}
+
+/* MAIN */
+#main{display:flex;flex:1;overflow:hidden;}
+
+/* RADAR */
+#radar-wrap{flex:1;background:#040c04;position:relative;overflow:hidden;border-right:1px solid var(--border);}
+#rc{display:block;width:100%;height:100%;}
+#tip{position:absolute;pointer-events:none;background:rgba(4,12,4,.96);border:1px solid var(--glow);
+  padding:6px 10px;border-radius:3px;font-size:10px;line-height:1.7;display:none;z-index:100;max-width:200px;}
+
+/* SIDEBAR */
+#sidebar{width:290px;display:flex;flex-direction:column;background:var(--panel);flex-shrink:0;overflow:hidden;}
+
+/* Tabs */
+#stabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;}
+.stab{flex:1;padding:6px 4px;text-align:center;font-size:10px;letter-spacing:1px;
+  cursor:pointer;color:var(--txt2);border-right:1px solid var(--border);}
+.stab:last-child{border-right:none;}
+.stab.active{color:var(--glow);background:#0a1f0a;}
+
+/* Panel */
+.spanel{display:none;flex:1;overflow:hidden;flex-direction:column;}
+.spanel.active{display:flex;}
+
+/* Strips */
+#strips-wrap{flex:1;overflow-y:auto;padding:8px;}
+.strip{background:#080f08;border:1px solid var(--border);border-radius:2px;
+  padding:5px 7px;margin-bottom:5px;cursor:pointer;transition:border-color .15s;position:relative;}
+.strip:hover{border-color:var(--mid);}
+.strip.sel{border-color:var(--cyan);background:#060e0e;}
+.strip.emrg{border-color:var(--red);animation:pred .8s ease-in-out infinite alternate;}
+@keyframes pred{to{box-shadow:0 0 6px var(--red);}}
+.strip.hoff{opacity:.5;border-style:dashed;}
+.sc{font-size:13px;color:var(--glow);font-weight:bold;letter-spacing:1px;}
+.sr{font-size:9px;color:var(--txt2);margin-top:1px;}
+.sd{display:flex;gap:10px;margin-top:3px;font-size:10px;}
+.sd span{color:var(--txt);}
+.sd label{color:var(--txt3);font-size:9px;}
+.sph{position:absolute;right:6px;top:6px;font-size:8px;letter-spacing:1px;padding:1px 4px;border-radius:2px;}
+.ph-cruise{background:#0d2a0d;color:var(--glow);}
+.ph-climb{background:#1a1e00;color:var(--amber);}
+.ph-descent{background:#1a0800;color:var(--orange);}
+.ph-approach{background:#140d1a;color:var(--purple);}
+.ph-ground{background:#1a1000;color:#bcaaa4;}
+.ph-holding{background:#001a1a;color:var(--cyan);}
+
+/* Comms */
+#comms{flex:1;overflow-y:auto;padding:8px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.ce{margin-bottom:7px;border-left:2px solid var(--border);padding-left:7px;}
+.ce.atc{border-left-color:var(--cyan);}
+.ce.pilot{border-left-color:var(--glow);}
+.ce.sys{border-left-color:var(--amber);}
+.ct{font-size:8px;color:var(--txt3);}
+.cf{font-size:9px;letter-spacing:1px;margin-bottom:1px;}
+.ce.atc .cf{color:var(--cyan);}
+.ce.pilot .cf{color:var(--glow);}
+.ce.sys .cf{color:var(--amber);}
+.cm{font-size:10px;color:var(--txt);line-height:1.5;}
+
+/* Info */
+#info-panel{padding:8px;flex:1;overflow-y:auto;font-size:10px;line-height:1.9;}
+.il{color:var(--txt3);}
+.iv{color:var(--txt);}
+
+/* Waypoints */
+#wp-panel{padding:8px;flex:1;overflow-y:auto;}
+.wp{display:flex;align-items:center;gap:5px;padding:1px 0;font-size:9px;}
+.wpd{width:5px;height:5px;border-radius:50%;border:1px solid var(--txt3);flex-shrink:0;}
+.wpd.passed{background:var(--dim);border-color:var(--dim);}
+.wpd.active{background:var(--amber);border-color:var(--amber);animation:blink .6s step-start infinite;}
+.wn{color:var(--txt2);}
+.wn.active{color:var(--amber);}
+.wdist{margin-left:auto;color:var(--txt3);}
+
+/* Airport stats */
+#apt-stats{padding:8px;font-size:10px;line-height:2;}
+.stat-row{display:flex;justify-content:space-between;}
+.stat-l{color:var(--txt3);}
+.stat-v{color:var(--txt);}
+.stat-highlight{color:var(--glow);}
+
+/* Controls */
+#ctrl{padding:8px;border-top:1px solid var(--border);flex-shrink:0;}
+.ptitle{font-size:9px;letter-spacing:2px;color:var(--txt2);text-transform:uppercase;margin-bottom:6px;}
+.cr{display:flex;gap:5px;align-items:center;margin-bottom:5px;}
+.cl{font-size:9px;color:var(--txt2);width:58px;flex-shrink:0;}
+.ci{flex:1;background:#050d05;border:1px solid var(--border);color:var(--glow);
+  font-family:var(--font);font-size:11px;padding:2px 5px;border-radius:2px;outline:none;}
+.ci:focus{border-color:var(--glow);}
+.cb{background:#0a1f0a;border:1px solid var(--mid);color:var(--glow);
+  font-family:var(--font);font-size:10px;padding:2px 8px;cursor:pointer;border-radius:2px;letter-spacing:1px;}
+.cb:hover{background:#0f400f;}
+.cb.am{border-color:var(--amber);color:var(--amber);background:#130f00;}
+.cb.am:hover{background:#1e1800;}
+.cb.rd{border-color:var(--red);color:var(--red);background:#130303;}
+.cb.rd:hover{background:#200505;}
+#spd-lbl{font-size:9px;color:var(--amber);min-width:28px;text-align:right;}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:3px;
+  background:var(--border);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;
+  border-radius:50%;background:var(--glow);cursor:pointer;}
+
+/* Status */
+#sb{display:flex;gap:14px;padding:3px 14px;background:#040a04;
+  border-top:1px solid var(--border);font-size:9px;flex-shrink:0;flex-wrap:wrap;}
+#sb span{color:var(--txt3);}
+#sb b{color:var(--txt2);}
+
+/* Airport badge */
+.apt-badge{display:inline-block;font-size:8px;padding:1px 4px;border-radius:2px;
+  background:#0d200d;border:1px solid var(--dim);color:var(--txt2);margin-right:3px;}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <span id="title">⬡ Irish ATC — National Ops</span>
+    <div id="airport-tabs">
+      <button class="apt-tab active" onclick="focusAirport('ALL')">ALL</button>
+      <button class="apt-tab" onclick="focusAirport('EIDW')">DUB</button>
+      <button class="apt-tab" onclick="focusAirport('EICK')">ORK</button>
+      <button class="apt-tab" onclick="focusAirport('EINN')">SNN</button>
+      <button class="apt-tab" onclick="focusAirport('EIDL')">DLY</button>
+      <button class="apt-tab" onclick="focusAirport('EIWF')">WAT</button>
+      <button class="apt-tab" onclick="focusAirport('EIKY')">KIR</button>
+    </div>
+  </div>
+  <div id="paused-ind">PAUSED</div>
+  <div id="emrg">⚠ SQUAWK 7700</div>
+  <div id="clock">00:00:00Z</div>
+</div>
+
+<div id="main">
+  <div id="radar-wrap">
+    <canvas id="rc"></canvas>
+    <div id="tip"></div>
+  </div>
+
+  <div id="sidebar">
+    <div id="stabs">
+      <div class="stab active" onclick="showTab('strips')">STRIPS</div>
+      <div class="stab" onclick="showTab('comms')">COMMS</div>
+      <div class="stab" onclick="showTab('info')">FLIGHT</div>
+      <div class="stab" onclick="showTab('stats')">STATS</div>
+    </div>
+
+    <div class="spanel active" id="tab-strips">
+      <div id="strips-wrap"></div>
+    </div>
+
+    <div class="spanel" id="tab-comms">
+      <div id="comms"></div>
+    </div>
+
+    <div class="spanel" id="tab-info">
+      <div id="info-panel"><span style="color:var(--txt3);font-style:italic">Select an aircraft</span></div>
+      <div id="wp-panel"></div>
+    </div>
+
+    <div class="spanel" id="tab-stats">
+      <div id="apt-stats"></div>
+    </div>
+
+    <div id="ctrl">
+      <div class="ptitle">ATC Instructions — <span id="ctrl-cs" style="color:var(--cyan)">none selected</span></div>
+      <div class="cr">
+        <span class="cl">Heading</span>
+        <input class="ci" id="hi" type="number" min="1" max="360" placeholder="001–360" style="width:70px;flex:0 0 70px">
+        <button class="cb" onclick="issueHdg()">HDG</button>
+      </div>
+      <div class="cr">
+        <span class="cl">Alt (ft)</span>
+        <input class="ci" id="ai" type="number" min="1000" max="41000" step="1000" placeholder="FL eg 35000">
+        <button class="cb" onclick="issueAlt()">ALT</button>
+      </div>
+      <div class="cr">
+        <span class="cl">Speed kt</span>
+        <input class="ci" id="si" type="number" min="150" max="500" step="10" placeholder="150–500">
+        <button class="cb" onclick="issueSpd()">SPD</button>
+      </div>
+      <div class="cr">
+        <button class="cb am" style="flex:1" onclick="doHandoff()">HANDOFF</button>
+        <button class="cb rd" style="flex:1" onclick="doEmrg()">EMRG</button>
+        <button class="cb" style="flex:1" onclick="doHold()">HOLD</button>
+      </div>
+      <div class="cr" style="margin-top:2px">
+        <span class="cl">Sim ×</span>
+        <input type="range" min="1" max="30" value="5" id="ss" oninput="SIM_SPEED=+this.value;document.getElementById('spd-lbl').textContent=this.value+'×'">
+        <span id="spd-lbl">5×</span>
+      </div>
+      <div class="cr">
+        <button class="cb" id="pause-btn" style="flex:1" onclick="togglePause()" title="Pause / resume (P)">PAUSE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sb">
+  <span>Aircraft: <b id="sb-ac">0</b></span>
+  <span>Selected: <b id="sb-sel">—</b></span>
+  <span>Filter: <b id="sb-flt">ALL</b></span>
+  <span>Arrivals: <b id="sb-arr">0</b></span>
+  <span>Departures: <b id="sb-dep">0</b></span>
+  <span>Emergencies: <b id="sb-emrg">0</b></span>
+  <span>Wind: <b id="sb-wind">240°/12kt</b></span>
+  <span>QNH: <b>1013</b></span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// IRISH AIRPORTS
+// ═══════════════════════════════════════════════════════════
+const AIRPORTS = {
+  EIDW:{ name:'Dublin',     icao:'EIDW', iata:'DUB', lat:53.4213, lon:-6.2701, rwy:'28R/10L', elev:242 },
+  EICK:{ name:'Cork',       icao:'EICK', iata:'ORK', lat:51.8413, lon:-8.4912, rwy:'17/35',   elev:502 },
+  EINN:{ name:'Shannon',    icao:'EINN', iata:'SNN', lat:52.7022, lon:-8.9248, rwy:'24/06',   elev:46  },
+  EIDL:{ name:'Donegal',    icao:'EIDL', iata:'CFN', lat:55.0442, lon:-8.3410, rwy:'02/20',   elev:9   },
+  EIWF:{ name:'Waterford',  icao:'EIWF', iata:'WAT', lat:52.1872, lon:-7.0870, rwy:'21/03',   elev:119 },
+  EIKY:{ name:'Kerry',      icao:'EIKY', iata:'KIR', lat:52.1808, lon:-9.5238, rwy:'26/08',   elev:112 },
+  EINC:{ name:'Connaught',  icao:'EINC', iata:'NOC', lat:53.9103, lon:-8.8186, rwy:'27/09',   elev:205 },
+  EIME:{ name:'Casement',   icao:'EIME', iata:'',    lat:53.3017, lon:-6.4514, rwy:'23/05',   elev:319 },
+};
+
+// ═══════════════════════════════════════════════════════════
+// WAYPOINTS (Ireland + UK + European fixes)
+// ═══════════════════════════════════════════════════════════
+const WP = {
+  // Irish fixes
+  DOGAL:{lat:53.10,lon:-5.80,t:'fix'},
+  LIFFY:{lat:52.80,lon:-5.40,t:'fix'},
+  PEPOD:{lat:52.50,lon:-4.90,t:'fix'},
+  ROSUN:{lat:52.20,lon:-4.40,t:'fix'},
+  DAWLY:{lat:51.90,lon:-3.80,t:'fix'},
+  AIRTN:{lat:51.80,lon:-3.20,t:'vor'},
+  DOLIR:{lat:53.55,lon:-7.80,t:'fix'},
+  BLACA:{lat:53.80,lon:-8.20,t:'fix'},
+  OTRIV:{lat:54.20,lon:-8.60,t:'fix'},
+  RATLO:{lat:54.80,lon:-8.00,t:'fix'},
+  BEDRA:{lat:52.40,lon:-9.80,t:'fix'},
+  MALID:{lat:51.50,lon:-8.00,t:'fix'},
+  IVALO:{lat:51.80,lon:-9.00,t:'fix'},
+  BURAK:{lat:51.30,lon:-6.80,t:'fix'},
+  BAGSO:{lat:52.00,lon:-7.50,t:'fix'},
+  SANDY:{lat:52.90,lon:-7.00,t:'vor'},
+  // UK VORs
+  BCN:  {lat:51.72,lon:-2.66,t:'vor'},
+  BIG:  {lat:51.33,lon:-0.90,t:'vor'},
+  OCKAM:{lat:51.30,lon:-0.45,t:'vor'},
+  HON:  {lat:51.01,lon: 0.22,t:'vor'},
+  SFD:  {lat:51.00,lon:-0.12,t:'vor'},
+  TINAN:{lat:51.60,lon: 0.40,t:'fix'},
+  MADOG:{lat:51.65,lon:-2.10,t:'fix'},
+  // Spanish/French
+  BUNSA:{lat:50.80,lon:-4.00,t:'fix'},
+  TAKAS:{lat:49.50,lon:-5.00,t:'fix'},
+  SOVAT:{lat:48.00,lon:-3.00,t:'fix'},
+  TOLNA:{lat:46.00,lon:-2.00,t:'fix'},
+  AMVAR:{lat:43.50,lon:-2.50,t:'fix'},
+  // North Atlantic
+  GAPLI:{lat:55.50,lon:-10.00,t:'fix'},
+  MIMKU:{lat:57.00,lon:-12.00,t:'fix'},
+  // Airports used as waypoints
+  EIDW:{...AIRPORTS.EIDW,t:'apt'},
+  EICK:{...AIRPORTS.EICK,t:'apt'},
+  EINN:{...AIRPORTS.EINN,t:'apt'},
+  EIDL:{...AIRPORTS.EIDL,t:'apt'},
+  EIWF:{...AIRPORTS.EIWF,t:'apt'},
+  EIKY:{...AIRPORTS.EIKY,t:'apt'},
+  EINC:{...AIRPORTS.EINC,t:'apt'},
+  EGLL:{lat:51.477,lon:-0.461,t:'apt'},
+  EGSS:{lat:51.885,lon: 0.235,t:'apt'},
+  EGCC:{lat:53.365,lon:-2.272,t:'apt'},
+  EGKK:{lat:51.148,lon:-0.190,t:'apt'},
+  EBBR:{lat:50.901,lon: 4.484,t:'apt'},
+  EDDF:{lat:50.037,lon: 8.562,t:'apt'},
+  LFPG:{lat:49.009,lon: 2.548,t:'apt'},
+  LEMD:{lat:40.472,lon:-3.561,t:'apt'},
+  LEBL:{lat:41.297,lon: 2.078,t:'apt'},
+  LIRF:{lat:41.800,lon:12.238,t:'apt'},
+  LOWW:{lat:48.110,lon:16.570,t:'apt'},
+  EPWA:{lat:52.165,lon:20.967,t:'apt'},
+  KORD:{lat:41.974,lon:-87.906,t:'apt'},
+  KJFK:{lat:40.641,lon:-73.779,t:'apt'},
+  KBOS:{lat:42.364,lon:-71.005,t:'apt'},
+  KATL:{lat:33.636,lon:-84.428,t:'apt'},
+  CYYZ:{lat:43.677,lon:-79.630,t:'apt'},
+  UUEE:{lat:55.972,lon:37.414,t:'apt'},
+};
+
+// ═══════════════════════════════════════════════════════════
+// ROUTE TEMPLATES
+// ═══════════════════════════════════════════════════════════
+const ROUTES = {
+  // Dublin outbound
+  DUB_LHR: ['EIDW','DOGAL','LIFFY','PEPOD','ROSUN','DAWLY','AIRTN','BCN','MADOG','BIG','OCKAM','EGLL'],
+  DUB_STN: ['EIDW','DOGAL','LIFFY','MADOG','BIG','EGSS'],
+  DUB_MAN: ['EIDW','DOLIR','BLACA','EGCC'],
+  DUB_LGW: ['EIDW','DOGAL','LIFFY','PEPOD','ROSUN','MADOG','BCN','SFD','EGKK'],
+  DUB_CDG: ['EIDW','DOGAL','LIFFY','PEPOD','BUNSA','TAKAS','SOVAT','LFPG'],
+  DUB_AMS: ['EIDW','DOGAL','LIFFY','PEPOD','BCN','MADOG','TINAN','EBBR'],
+  DUB_FRA: ['EIDW','DOGAL','PEPOD','BCN','HON','TINAN','EDDF'],
+  DUB_BCN: ['EIDW','DOGAL','PEPOD','BURAK','MALID','TAKAS','SOVAT','TOLNA','AMVAR','LEBL'],
+  DUB_MAD: ['EIDW','DOGAL','PEPOD','BURAK','MALID','TAKAS','SOVAT','TOLNA','AMVAR','LEMD'],
+  DUB_FCO: ['EIDW','DOGAL','PEPOD','BCN','HON','TINAN','EDDF','LIRF'],
+  DUB_VIE: ['EIDW','DOGAL','PEPOD','BCN','HON','TINAN','EDDF','LOWW'],
+  DUB_WAW: ['EIDW','DOGAL','PEPOD','BCN','HON','TINAN','EDDF','EPWA'],
+  DUB_ORD: ['EIDW','GAPLI','MIMKU','KORD'],
+  DUB_JFK: ['EIDW','GAPLI','MIMKU','KJFK'],
+  DUB_BOS: ['EIDW','GAPLI','MIMKU','KBOS'],
+  DUB_ATL: ['EIDW','GAPLI','MIMKU','KATL'],
+  DUB_YYZ: ['EIDW','GAPLI','MIMKU','CYYZ'],
+  DUB_SVO: ['EIDW','DOGAL','PEPOD','BCN','HON','TINAN','EDDF','UUEE'],
+  // Cork outbound
+  ORK_LHR: ['EICK','MALID','BURAK','PEPOD','ROSUN','DAWLY','AIRTN','BCN','MADOG','BIG','OCKAM','EGLL'],
+  ORK_STN: ['EICK','MALID','PEPOD','ROSUN','MADOG','BIG','EGSS'],
+  ORK_LGW: ['EICK','MALID','BURAK','PEPOD','ROSUN','AIRTN','BCN','SFD','EGKK'],
+  ORK_CDG: ['EICK','MALID','IVALO','BEDRA','TAKAS','SOVAT','LFPG'],
+  ORK_AMS: ['EICK','MALID','PEPOD','BCN','MADOG','TINAN','EBBR'],
+  ORK_MAD: ['EICK','MALID','IVALO','BEDRA','TAKAS','SOVAT','TOLNA','AMVAR','LEMD'],
+  ORK_BCN: ['EICK','MALID','IVALO','BEDRA','TAKAS','SOVAT','TOLNA','AMVAR','LEBL'],
+  // Shannon outbound
+  SNN_LHR: ['EINN','BEDRA','MALID','BURAK','PEPOD','ROSUN','DAWLY','AIRTN','BCN','BIG','OCKAM','EGLL'],
+  SNN_CDG: ['EINN','BEDRA','IVALO','TAKAS','SOVAT','LFPG'],
+  SNN_JFK: ['EINN','GAPLI','MIMKU','KJFK'],
+  SNN_ORD: ['EINN','GAPLI','MIMKU','KORD'],
+  SNN_YYZ: ['EINN','GAPLI','MIMKU','CYYZ'],
+  SNN_MAD: ['EINN','BEDRA','IVALO','TAKAS','SOVAT','TOLNA','AMVAR','LEMD'],
+  // Kerry
+  KIR_LHR: ['EIKY','BEDRA','MALID','PEPOD','ROSUN','DAWLY','AIRTN','BCN','BIG','OCKAM','EGLL'],
+  KIR_STN: ['EIKY','BEDRA','MALID','PEPOD','MADOG','BIG','EGSS'],
+  KIR_LGW: ['EIKY','BEDRA','PEPOD','ROSUN','BCN','SFD','EGKK'],
+  KIR_MAN: ['EIKY','BEDRA','MALID','BURAK','DOLIR','EGCC'],
+  // Donegal
+  DLY_DUB: ['EIDL','OTRIV','RATLO','DOLIR','BLACA','SANDY','EIDW'],
+  DLY_LHR: ['EIDL','OTRIV','BLACA','DOGAL','LIFFY','PEPOD','AIRTN','BCN','BIG','OCKAM','EGLL'],
+  DLY_MAN: ['EIDL','OTRIV','BLACA','DOLIR','EGCC'],
+  // Waterford
+  WAT_LHR: ['EIWF','BAGSO','PEPOD','ROSUN','DAWLY','AIRTN','BCN','BIG','OCKAM','EGLL'],
+  WAT_BRS: ['EIWF','BAGSO','BURAK','DAWLY','AIRTN','BCN','EGKK'],
+  // Connaught
+  NOC_DUB: ['EINC','DOLIR','BLACA','SANDY','EIDW'],
+  NOC_LHR: ['EINC','BLACA','DOGAL','PEPOD','AIRTN','BCN','BIG','OCKAM','EGLL'],
+};
+
+// ═══════════════════════════════════════════════════════════
+// AIRCRAFT TYPES (most common Irish routes)
+// A320fam dominates (~68% Ryanair+Aer Lingus+Vueling etc)
+// ═══════════════════════════════════════════════════════════
+const AC_TYPES = [
+  // type, cruiseAlt, cruiseSpd, climbRate, MTOW, pax, freq%
+  {t:'B738', name:'Boeing 737-800',     alt:35000, spd:450, vs:2200, pax:189, w:0.42},
+  {t:'A320', name:'Airbus A320',        alt:35000, spd:447, vs:2400, pax:180, w:0.20},
+  {t:'A319', name:'Airbus A319',        alt:33000, spd:440, vs:2200, pax:156, w:0.12},
+  {t:'A321', name:'Airbus A321',        alt:37000, spd:450, vs:2000, pax:220, w:0.08},
+  {t:'B77W', name:'Boeing 777-300ER',   alt:39000, spd:498, vs:1800, pax:396, w:0.04},
+  {t:'A333', name:'Airbus A330-300',    alt:38000, spd:488, vs:1700, pax:335, w:0.04},
+  {t:'B789', name:'Boeing 787-9',       alt:40000, spd:488, vs:2000, pax:296, w:0.04},
+  {t:'AT76', name:'ATR 72-600',         alt:20000, spd:275, vs:1200, pax:70,  w:0.03},
+  {t:'E190', name:'Embraer E190',       alt:37000, spd:447, vs:2200, pax:100, w:0.02},
+  {t:'C56X', name:'Cessna Citation',    alt:41000, spd:380, vs:3000, pax:9,   w:0.01},
+];
+
+function pickACType() {
+  let r=Math.random(), cum=0;
+  for(const a of AC_TYPES){ cum+=a.w; if(r<cum) return a; }
+  return AC_TYPES[0];
+}
+
+// Airlines operating in Ireland
+const AIRLINES = [
+  {cs:'EI',  name:'Aer Lingus',     types:['A320','A319','A321','A333','B789']},
+  {cs:'RYR', name:'Ryanair',        types:['B738']},
+  {cs:'BAW', name:'British Airways',types:['B77W','A320','A319','A321']},
+  {cs:'AFR', name:'Air France',     types:['A320','A321','A333']},
+  {cs:'EZY', name:'easyJet',        types:['A320','A319']},
+  {cs:'DLH', name:'Lufthansa',      types:['A320','A321','A333']},
+  {cs:'IBE', name:'Iberia',         types:['A321','A333']},
+  {cs:'AZA', name:'ITA Airways',    types:['A320','A321']},
+  {cs:'AUA', name:'Austrian',       types:['A320','A319']},
+  {cs:'LOT', name:'LOT Polish',     types:['E190','B789']},
+  {cs:'SAS', name:'Scandinavian',   types:['A320','A321']},
+  {cs:'KLM', name:'KLM',            types:['A320','E190']},
+  {cs:'TAP', name:'TAP Air Portugal',types:['A320','A321']},
+  {cs:'AAL', name:'American',       types:['B789','B77W']},
+  {cs:'UAL', name:'United',         types:['B789','B77W']},
+  {cs:'DAL', name:'Delta',          types:['A333','B789']},
+  {cs:'SKW', name:'SkyWork',        types:['AT76']},
+  {cs:'STK', name:'Stobart Air',    types:['AT76']},
+  {cs:'GLC', name:'Aer Arann',      types:['AT76']},
+];
+
+function pickAirline(acTypes) {
+  const matching = AIRLINES.filter(a=>a.types.some(t=>acTypes.includes(t)));
+  return matching[Math.floor(Math.random()*matching.length)] || AIRLINES[0];
+}
+
+// ═══════════════════════════════════════════════════════════
+// AIRCRAFT CLASS
+// ═══════════════════════════════════════════════════════════
+let uidCounter=0;
+// Position update: 1 kt = 1/216000 degrees of latitude per second in real time.
+// The sim moves traffic SIM_POS_SCALE times faster so aircraft visibly cross the radar.
+const SIM_POS_SCALE=62.2;
+const DEG_PER_KT_PER_SEC=SIM_POS_SCALE/216000;   // ~0.000288
+class Aircraft {
+  constructor(cfg){
+    this.uid      = ++uidCounter;
+    this.callsign = cfg.callsign;
+    this.actype   = cfg.actype;
+    this.acInfo   = AC_TYPES.find(a=>a.t===cfg.actype)||AC_TYPES[0];
+    this.airline  = cfg.airline||'';
+    this.origin   = cfg.origin;
+    this.dest     = cfg.dest;
+    this.lat      = cfg.lat;
+    this.lon      = cfg.lon;
+    this.alt      = cfg.alt;
+    this.targetAlt= cfg.targetAlt||cfg.alt;
+    this.hdg      = cfg.hdg||0;
+    this.targetHdg= cfg.hdg||0;
+    this.spd      = cfg.spd||300;
+    this.targetSpd= cfg.spd||300;
+    this.vs       = 0;
+    this.squawk   = cfg.squawk||randomSquawk();
+    this.emergency= false;
+    this.holding  = false;
+    this.handedOff= false;
+    this.atcHdg   = null;
+    this.atcAlt   = null;
+    this.routeIdx = cfg.routeIdx||0;
+    this.route    = cfg.route||[];
+    this.trail    = [];
+    this.phase    = 'cruise';
+    this.age      = 0; // seconds in sim
+    this.homeAirport = cfg.homeAirport||cfg.origin;
+  }
+  get phaseLabel(){
+    if(this.holding) return 'holding';
+    if(this.alt<2000 && this.vs<-100) return 'approach';
+    if(this.vs>300) return 'climb';
+    if(this.vs<-300) return 'descent';
+    if(this.alt<this.targetAlt-500) return 'climb';
+    if(this.alt>this.targetAlt+500) return 'descent';
+    if(this.alt<5000) return 'approach';
+    return 'cruise';
+  }
+  advance(dt){
+    this.age+=dt;
+    if(this.holding){
+      // Racetrack hold: turn at 3deg/s
+      this.targetHdg=(this.hdg+3*dt)%360;
+    } else if(!this.atcHdg && this.routeIdx<this.route.length-1){
+      const nxt=WP[this.route[this.routeIdx+1]];
+      if(nxt){
+        const dx=(nxt.lon-this.lon)*Math.cos(this.lat*Math.PI/180), dy=nxt.lat-this.lat; // equal-angle units
+        this.targetHdg=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<0.12) this.routeIdx++;
+      }
+    }
+    // Final fix reached: descend to the field so the arrival is removed
+    if(!this.holding && this.routeIdx>=this.route.length-1 && this.route.length>1){
+      const a=AIRPORTS[this.dest]; this.targetAlt=a?a.elev:0;
+    }
+    // Turn
+    let dd=((this.targetHdg-this.hdg+540)%360)-180;
+    const tr=3;
+    if(Math.abs(dd)>0.5) this.hdg=(this.hdg+Math.sign(dd)*Math.min(tr*dt,Math.abs(dd))+360)%360;
+    // Alt
+    const dalt=this.targetAlt-this.alt;
+    if(Math.abs(dalt)>50){
+      this.vs=Math.sign(dalt)*Math.min(this.acInfo.vs,Math.abs(dalt)*60);
+      this.alt=Math.max(0,this.alt+this.vs*dt/60);
+    } else this.vs=0;
+    // Spd
+    const ds=this.targetSpd-this.spd;
+    if(Math.abs(ds)>1) this.spd+=Math.sign(ds)*Math.min(4,Math.abs(ds))*dt/60;
+    // Move
+    const spdDeg=this.spd*DEG_PER_KT_PER_SEC;
+    const rad=this.hdg*Math.PI/180;
+    this.lat+=Math.cos(rad)*spdDeg*dt;
+    this.lon+=Math.sin(rad)*spdDeg*dt/Math.cos(this.lat*Math.PI/180);
+    // Trail
+    if(TICK%5===0){
+      this.trail.push({lat:this.lat,lon:this.lon});
+      if(this.trail.length>10) this.trail.shift();
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// FLEET MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+let fleet=[];
+let selectedCS=null;
+let focusFilter='ALL';
+let SIM_SPEED=5;
+let SIM_TIME=7*3600;
+let TICK=0;
+let lastTs=null;
+// ── PAUSE / REDUCED MOTION ──────────────────────────────────
+const RM_MQ=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+let PAUSED=false, autoPaused=false, rafId=0;
+function setPaused(p){
+  if(p===PAUSED) return;
+  PAUSED=p;
+  lastTs=null; // never carry a stale timestamp across a pause/resume (no dt jump)
+  if(p){ if(rafId){cancelAnimationFrame(rafId);rafId=0;} }
+  else { if(!rafId) rafId=requestAnimationFrame(loop); }
+  const pi=document.getElementById('paused-ind'); if(pi) pi.style.display=p?'inline-block':'none';
+  const pb=document.getElementById('pause-btn'); if(pb) pb.textContent=p?'RESUME':'PAUSE';
+}
+function togglePause(){ autoPaused=false; setPaused(!PAUSED); }
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+  if(e.key!=='p'&&e.key!=='P') return;
+  const t=e.target, tn=t&&t.tagName;
+  if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(t&&t.isContentEditable)) return;
+  togglePause();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ if(!PAUSED){ autoPaused=true; setPaused(true); } }
+  else if(autoPaused){ autoPaused=false; setPaused(false); }
+});
+let canvas,ctx,W,H;
+let windDir=240,windSpd=12;
+let callsignCounters={};
+
+function randomSquawk(){return Array.from({length:4},()=>Math.floor(Math.random()*8)).join('');} // octal digits only
+
+function genCallsign(al){
+  callsignCounters[al]=callsignCounters[al]||100;
+  callsignCounters[al]+=Math.floor(Math.random()*3)+1;
+  return al+callsignCounters[al];
+}
+
+function spawnFromRoute(routeKey, homeAirport){
+  const route=ROUTES[routeKey];
+  if(!route||route.length<2) return null;
+  const acInfo=pickACType();
+  const alCandidates=AIRLINES.filter(a=>a.types.includes(acInfo.t));
+  const al=alCandidates.length? alCandidates[Math.floor(Math.random()*alCandidates.length)] : AIRLINES[0];
+  const cs=genCallsign(al.cs);
+  // Start midway for variety
+  const startIdx=Math.floor(Math.random()*(route.length-2));
+  const startWP=WP[route[startIdx]];
+  if(!startWP) return null;
+  const destWP=WP[route[route.length-1]];
+  const origin=route[0];
+  const dest=route[route.length-1];
+  // Cruise altitude (adjust for short hops)
+  const hopDist=route.length<=4?15000:acInfo.alt;
+  const curAlt=startIdx===0? 3000 : hopDist-(Math.random()*2000-1000);
+  const tAlt=startIdx===0? hopDist : (startIdx>=route.length-2? 3000 : hopDist);
+  const ac=new Aircraft({
+    callsign:cs, actype:acInfo.t, airline:al.name,
+    origin, dest,
+    lat:startWP.lat+((Math.random()-.5)*.05),
+    lon:startWP.lon+((Math.random()-.5)*.05),
+    alt:curAlt, targetAlt:tAlt,
+    spd:startIdx===0?200:acInfo.spd, routeIdx:startIdx,
+    route, squawk:randomSquawk(), homeAirport
+  });
+  return ac;
+}
+
+function initFleet(){
+  // Populate with a busy picture across all Irish airports
+  const spawns=[
+    // DUBLIN — busiest (30+ movements/hr)
+    ['DUB_LHR','EIDW'],['DUB_LHR','EIDW'],['DUB_LHR','EIDW'],
+    ['DUB_STN','EIDW'],['DUB_STN','EIDW'],
+    ['DUB_LGW','EIDW'],['DUB_LGW','EIDW'],
+    ['DUB_MAN','EIDW'],['DUB_MAN','EIDW'],
+    ['DUB_CDG','EIDW'],['DUB_CDG','EIDW'],
+    ['DUB_AMS','EIDW'],['DUB_AMS','EIDW'],
+    ['DUB_FRA','EIDW'],['DUB_FRA','EIDW'],
+    ['DUB_BCN','EIDW'],['DUB_MAD','EIDW'],
+    ['DUB_FCO','EIDW'],['DUB_VIE','EIDW'],
+    ['DUB_WAW','EIDW'],
+    ['DUB_ORD','EIDW'],['DUB_JFK','EIDW'],
+    ['DUB_BOS','EIDW'],['DUB_ATL','EIDW'],
+    ['DUB_YYZ','EIDW'],['DUB_SVO','EIDW'],
+    // CORK
+    ['ORK_LHR','EICK'],['ORK_STN','EICK'],
+    ['ORK_LGW','EICK'],['ORK_CDG','EICK'],
+    ['ORK_AMS','EICK'],['ORK_MAD','EICK'],
+    ['ORK_BCN','EICK'],
+    // SHANNON
+    ['SNN_LHR','EINN'],['SNN_CDG','EINN'],
+    ['SNN_JFK','EINN'],['SNN_ORD','EINN'],
+    ['SNN_YYZ','EINN'],['SNN_MAD','EINN'],
+    // KERRY
+    ['KIR_LHR','EIKY'],['KIR_STN','EIKY'],
+    ['KIR_LGW','EIKY'],['KIR_MAN','EIKY'],
+    // DONEGAL
+    ['DLY_DUB','EIDL'],['DLY_LHR','EIDL'],
+    ['DLY_MAN','EIDL'],
+    // WATERFORD
+    ['WAT_LHR','EIWF'],['WAT_BRS','EIWF'],
+    // CONNAUGHT
+    ['NOC_DUB','EINC'],['NOC_LHR','EINC'],
+  ];
+  spawns.forEach(([rk,ha])=>{
+    const ac=spawnFromRoute(rk,ha);
+    if(ac) fleet.push(ac);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// VIEW / PROJECTION
+// ═══════════════════════════════════════════════════════════
+const VIEWS={
+  ALL:  {latMin:48.0,latMax:58.0,lonMin:-14.0,lonMax:5.0},
+  EIDW: {latMin:51.5,latMax:54.5,lonMin:-8.5,lonMax:1.0},
+  EICK: {latMin:50.0,latMax:53.5,lonMin:-11.0,lonMax:-2.0},
+  EINN: {latMin:50.5,latMax:55.0,lonMin:-12.0,lonMax:-3.0},
+  EIDL: {latMin:53.0,latMax:57.0,lonMin:-11.0,lonMax:-4.0},
+  EIWF: {latMin:50.5,latMax:53.5,lonMin:-9.0,lonMax:-1.0},
+  EIKY: {latMin:50.0,latMax:54.0,lonMin:-12.0,lonMax:-4.0},
+};
+let VIEW=VIEWS.ALL;
+
+function focusAirport(code){
+  focusFilter=code;
+  VIEW=VIEWS[code]||VIEWS.ALL;
+  document.querySelectorAll('.apt-tab').forEach(t=>t.classList.toggle('active',t.textContent.trim()===code||(code==='ALL'&&t.textContent.trim()==='ALL')));
+  document.getElementById('sb-flt').textContent=code;
+}
+
+function ll2xy(lat,lon){
+  const xf=(lon-VIEW.lonMin)/(VIEW.lonMax-VIEW.lonMin);
+  const yf=1-(lat-VIEW.latMin)/(VIEW.latMax-VIEW.latMin);
+  return{x:xf*W,y:yf*H};
+}
+function inView(lat,lon){
+  return lat>VIEW.latMin-1&&lat<VIEW.latMax+1&&lon>VIEW.lonMin-1&&lon<VIEW.lonMax+1;
+}
+
+// ═══════════════════════════════════════════════════════════
+// DRAW
+// ═══════════════════════════════════════════════════════════
+let lastDrawTs=0;
+function draw(ts){
+  lastDrawTs=ts;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#040c04';ctx.fillRect(0,0,W,H);
+
+  // Grid
+  const cx=W/2,cy=H/2;
+  ctx.strokeStyle='#081508';ctx.lineWidth=0.5;
+  [0.25,0.5,0.75,1.0].forEach(r=>{
+    ctx.beginPath();ctx.arc(cx,cy,Math.min(W,H)*r/2,0,Math.PI*2);ctx.stroke();
+  });
+  ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(W,cy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,H);ctx.stroke();
+
+  // Sweep
+  if(!RM_MQ.matches){ // reduced motion: no rotating sweep
+  const sweep=(ts/1000*Math.PI/3)%(Math.PI*2);
+  const grad=ctx.createConicGradient(sweep,cx,cy);
+  grad.addColorStop(0,'rgba(0,255,65,0.15)');
+  grad.addColorStop(0.12,'rgba(0,255,65,0)');
+  grad.addColorStop(1,'rgba(0,255,65,0)');
+  ctx.fillStyle=grad;
+  ctx.beginPath();ctx.arc(cx,cy,Math.max(W,H),0,Math.PI*2);ctx.fill();
+  }
+
+  // Coastlines
+  drawCoasts();
+
+  // Waypoints (filtered to view)
+  Object.entries(WP).forEach(([name,wp])=>{
+    if(!inView(wp.lat,wp.lon)) return;
+    const {x,y}=ll2xy(wp.lat,wp.lon);
+    ctx.strokeStyle='#1a3a1a';ctx.lineWidth=0.7;ctx.fillStyle='#1a3a1a';
+    if(wp.t==='apt'){
+      ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x,y+5);ctx.stroke();
+      ctx.font='8px Courier New';ctx.fillStyle='#2a5a2a';ctx.textAlign='left';
+      ctx.fillText(name,x+6,y+4);
+    } else if(wp.t==='vor'){
+      ctx.beginPath();
+      for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.lineTo(x+4*Math.cos(a),y+4*Math.sin(a));}
+      ctx.closePath();ctx.stroke();
+      ctx.font='7px Courier New';ctx.fillText(name,x+5,y+3);
+    } else {
+      ctx.beginPath();ctx.moveTo(x,y-3.5);ctx.lineTo(x+3,y+2.5);ctx.lineTo(x-3,y+2.5);ctx.closePath();ctx.stroke();
+      ctx.font='7px Courier New';ctx.fillStyle='#163016';ctx.fillText(name,x+4,y+3);
+    }
+  });
+
+  // Aircraft
+  const visible=fleet.filter(ac=>inView(ac.lat,ac.lon)&&(focusFilter==='ALL'||ac.homeAirport===focusFilter||ac.origin===focusFilter||ac.dest===focusFilter));
+  visible.forEach(ac=>{
+    const {x,y}=ll2xy(ac.lat,ac.lon);
+    const sel=ac.callsign===selectedCS;
+    const col=ac.emergency?'#ef5350':ac.handedOff?'#546e7a':ac.holding?'#00e5ff':sel?'#00e5ff':'#00ff41';
+
+    // Trail
+    if(ac.trail.length>1){
+      ctx.beginPath();
+      ac.trail.forEach((t,i)=>{
+        const p=ll2xy(t.lat,t.lon);
+        if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
+      });
+      ctx.strokeStyle=col+'55';ctx.lineWidth=1;ctx.stroke();
+    }
+    // Sel ring
+    if(sel){ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.strokeStyle='#00e5ff33';ctx.lineWidth=1;ctx.stroke();}
+    // Blip
+    const r=ac.hdg*Math.PI/180;
+    ctx.save();ctx.translate(x,y);ctx.rotate(r);
+    ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(3.5,4.5);ctx.lineTo(0,2);ctx.lineTo(-3.5,4.5);ctx.closePath();
+    ctx.fillStyle=col;ctx.fill();
+    ctx.restore();
+    // Label
+    const fl=Math.round(ac.alt/100).toString().padStart(3,'0');
+    const spd2=Math.round(ac.spd/10);
+    ctx.fillStyle=col;ctx.font=sel?'bold 9px Courier New':'9px Courier New';
+    ctx.textAlign='left';
+    ctx.fillText(ac.callsign,x+9,y-4);
+    ctx.font='8px Courier New';ctx.fillStyle=col+'99';
+    ctx.fillText(`${fl} ${spd2}`,x+9,y+5);
+    // Route line (sel only)
+    if(sel && ac.routeIdx<ac.route.length-1){
+      ctx.setLineDash([3,5]);ctx.strokeStyle='#00e5ff22';ctx.lineWidth=0.8;
+      ctx.beginPath();let drawing=false;
+      ac.route.forEach(name=>{
+        const wp=WP[name];if(!wp)return;
+        const p=ll2xy(wp.lat,wp.lon);
+        const rIdx=ac.route.indexOf(name);
+        if(rIdx>=ac.routeIdx&&!drawing){ctx.moveTo(p.x,p.y);drawing=true;}
+        else if(drawing) ctx.lineTo(p.x,p.y);
+      });
+      ctx.stroke();ctx.setLineDash([]);
+    }
+  });
+
+  // Airport labels (always on)
+  Object.values(AIRPORTS).forEach(ap=>{
+    if(!inView(ap.lat,ap.lon)) return;
+    const {x,y}=ll2xy(ap.lat,ap.lon);
+    ctx.fillStyle='#00ff4166';ctx.font='bold 9px Courier New';ctx.textAlign='center';
+    ctx.fillText(ap.icao,x,y-10);
+    ctx.fillStyle='#00a02a44';ctx.font='8px Courier New';
+    ctx.fillText(ap.name,x,y-20);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// COASTLINES (Ireland + UK simplified)
+// ═══════════════════════════════════════════════════════════
+let coastCache=null,coastView=null,coastW=0,coastH=0;
+// Coastlines never move, so paint them once per view/size into an offscreen canvas
+function drawCoasts(){
+  if(!coastCache||coastView!==VIEW||coastW!==W||coastH!==H){
+    coastCache=document.createElement('canvas');
+    coastCache.width=W;coastCache.height=H;
+    paintCoasts(coastCache.getContext('2d'));
+    coastView=VIEW;coastW=W;coastH=H;
+  }
+  ctx.drawImage(coastCache,0,0);
+}
+function paintCoasts(c){
+  const poly=(pts,col)=>{
+    c.beginPath();
+    pts.forEach(([lat,lon],i)=>{
+      if(!inView(lat,lon)&&i>0) return;
+      const {x,y}=ll2xy(lat,lon);
+      i===0?c.moveTo(x,y):c.lineTo(x,y);
+    });
+    c.strokeStyle=col;c.lineWidth=0.8;c.stroke();
+  };
+  // Ireland
+  poly([[53.33,-6.13],[53.46,-6.24],[53.65,-6.22],[53.90,-6.11],[54.18,-5.88],
+    [54.35,-5.77],[54.55,-5.83],[54.72,-6.02],[54.98,-6.20],[55.13,-6.44],
+    [55.22,-6.85],[55.22,-7.25],[54.85,-7.70],[54.50,-8.10],[54.30,-8.50],
+    [54.05,-8.75],[53.80,-9.80],[53.33,-9.90],[52.85,-9.85],[52.20,-9.80],
+    [51.95,-9.55],[51.75,-9.00],[51.55,-8.60],[51.50,-8.20],[51.70,-7.95],
+    [51.55,-7.65],[51.75,-7.25],[51.90,-6.80],[52.15,-6.35],[52.20,-6.10],
+    [52.40,-6.20],[52.65,-6.30],[52.90,-6.00],[53.10,-6.05],[53.33,-6.13]],'#0d280d');
+  // Great Britain south
+  poly([[53.45,-3.05],[53.35,-3.40],[53.10,-4.20],[52.85,-4.70],[52.40,-5.00],
+    [51.90,-5.10],[51.55,-5.20],[51.30,-5.00],[51.00,-4.70],[50.70,-3.50],
+    [50.55,-1.50],[50.75,-0.10],[51.10,0.60],[51.40,1.20],[51.90,1.45],
+    [52.40,1.70],[52.90,1.60],[53.40,0.80],[53.80,0.20],[54.00,-0.20],
+    [54.30,-0.50],[54.60,-0.80],[54.90,-1.30],[55.20,-1.60],[55.50,-2.00],
+    [55.80,-2.50],[56.10,-3.00],[55.90,-3.60],[55.80,-4.00],[56.00,-4.40],
+    [55.80,-5.20],[55.40,-5.45],[54.90,-5.60],[54.60,-5.50],[54.35,-5.60],
+    [54.20,-5.95],[53.90,-5.90],[53.65,-5.75],[53.45,-3.05]],'#0d280d');
+  // France/Spain northern coast (simplified)
+  poly([[48.40,-4.60],[48.00,-4.00],[47.60,-2.80],[47.00,-2.00],
+    [46.50,-1.80],[45.80,-1.30],[45.00,-1.20],[44.00,-1.30],
+    [43.60,-1.70],[43.40,-2.20],[43.20,-3.00],[43.30,-4.50],
+    [43.50,-5.50],[43.60,-6.50],[43.45,-7.50],[43.60,-8.00],[43.45,-8.50]],'#0d280d');
+}
+
+// ═══════════════════════════════════════════════════════════
+// UI UPDATES
+// ═══════════════════════════════════════════════════════════
+function showTab(name){
+  document.querySelectorAll('.spanel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.stab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.stab').forEach(t=>{ if(t.textContent.trim().toLowerCase().startsWith(name.substring(0,4).toLowerCase())) t.classList.add('active'); });
+}
+
+function updateStrips(){
+  const el=document.getElementById('strips-wrap');
+  const toShow=fleet.filter(ac=>focusFilter==='ALL'||ac.homeAirport===focusFilter||ac.origin===focusFilter||ac.dest===focusFilter);
+  el.innerHTML='';
+  let arrCt=0,depCt=0,emrgCt=0;
+  toShow.forEach(ac=>{
+    const fl=Math.round(ac.alt/100).toString().padStart(3,'0');
+    const tfl=Math.round(ac.targetAlt/100).toString().padStart(3,'0');
+    const ph=ac.phaseLabel;
+    if(ph==='approach'||ph==='descent') arrCt++;
+    else depCt++;
+    if(ac.emergency) emrgCt++;
+    const d=document.createElement('div');
+    d.className=`strip${ac.callsign===selectedCS?' sel':''}${ac.emergency?' emrg':''}${ac.handedOff?' hoff':''}`;
+    d.innerHTML=`<div class="sc">${ac.emergency?'⚠ ':''}${ac.callsign}</div>
+<div class="sr"><span class="apt-badge">${ac.origin}</span>→<span class="apt-badge">${ac.dest}</span> ${ac.actype} · ${ac.airline}</div>
+<div class="sd">
+  <div><label>FL</label><br><span>${fl}</span></div>
+  <div><label>TFL</label><br><span>${tfl}</span></div>
+  <div><label>KT</label><br><span>${Math.round(ac.spd)}</span></div>
+  <div><label>HDG</label><br><span>${Math.round(ac.hdg).toString().padStart(3,'0')}</span></div>
+  <div><label>SQK</label><br><span>${ac.squawk}</span></div>
+</div><span class="sph ph-${ph}">${ph.toUpperCase()}</span>`;
+    d.onclick=()=>selectAC(ac.callsign);
+    el.appendChild(d);
+  });
+  document.getElementById('sb-ac').textContent=fleet.length;
+  document.getElementById('sb-arr').textContent=arrCt;
+  document.getElementById('sb-dep').textContent=depCt;
+  document.getElementById('sb-emrg').textContent=emrgCt;
+  document.getElementById('emrg').style.display=emrgCt>0?'block':'none';
+}
+
+function updateInfoPanel(){
+  const ip=document.getElementById('info-panel');
+  const wp=document.getElementById('wp-panel');
+  if(!selectedCS){
+    ip.innerHTML='<span style="color:var(--txt3);font-style:italic">Select an aircraft</span>';
+    wp.innerHTML='';return;
+  }
+  const ac=fleet.find(a=>a.callsign===selectedCS);
+  if(!ac){selectedCS=null;return;}
+  const fl=Math.round(ac.alt/100).toString().padStart(3,'0');
+  const vs2=ac.vs>=0?'+'+Math.round(ac.vs):Math.round(ac.vs);
+  ip.innerHTML=`<table style="width:100%;border-collapse:collapse">
+<tr><td class="il">Callsign</td><td class="iv">${ac.callsign}</td><td class="il">Type</td><td class="iv">${ac.actype}</td></tr>
+<tr><td class="il">Airline</td><td class="iv" colspan="3">${ac.airline}</td></tr>
+<tr><td class="il">From</td><td class="iv">${ac.origin}</td><td class="il">To</td><td class="iv">${ac.dest}</td></tr>
+<tr><td class="il">FL</td><td class="iv">FL${fl}</td><td class="il">V/S</td><td class="iv">${vs2} fpm</td></tr>
+<tr><td class="il">G/S</td><td class="iv">${Math.round(ac.spd)}kt</td><td class="il">HDG</td><td class="iv">${Math.round(ac.hdg).toString().padStart(3,'0')}°</td></tr>
+<tr><td class="il">Target FL</td><td class="iv">FL${Math.round(ac.targetAlt/100).toString().padStart(3,'0')}</td><td class="il">Pax</td><td class="iv">${ac.acInfo.pax}</td></tr>
+<tr><td class="il">Squawk</td><td class="iv">${ac.squawk}</td><td class="il">Status</td><td class="iv">${ac.emergency?'⚠ EMRG':ac.holding?'HOLD':ac.handedOff?'Handed off':'In sector'}</td></tr>
+</table>`;
+  // Waypoints
+  wp.innerHTML='';
+  ac.route.forEach((name,i)=>{
+    const wpt=WP[name];
+    let status='ahead';
+    if(i<ac.routeIdx) status='passed';
+    else if(i===ac.routeIdx) status='active';
+    let dist='';
+    if(wpt&&i>=ac.routeIdx){
+      const dx=(wpt.lon-ac.lon)*Math.cos(ac.lat*Math.PI/180)*60;
+      const dy=(wpt.lat-ac.lat)*60;
+      dist=Math.round(Math.sqrt(dx*dx+dy*dy))+'nm';
+    }
+    const div=document.createElement('div');div.className='wp';
+    div.innerHTML=`<div class="wpd ${status}"></div><span class="wn ${status==='active'?'active':''}">${name}</span><span class="wdist">${dist}</span>`;
+    wp.appendChild(div);
+  });
+}
+
+function updateStats(){
+  const el=document.getElementById('apt-stats');
+  const byApt={};
+  Object.keys(AIRPORTS).forEach(k=>byApt[k]={dep:0,arr:0,types:{}});
+  fleet.forEach(ac=>{
+    const ph=ac.phaseLabel;
+    const ha=ac.homeAirport;
+    if(!byApt[ha]) byApt[ha]={dep:0,arr:0,types:{}};
+    if(ph==='approach'||ph==='descent') byApt[ha].arr++;
+    else byApt[ha].dep++;
+    byApt[ha].types[ac.actype]=(byApt[ha].types[ac.actype]||0)+1;
+  });
+  let html='<div class="ptitle">Airport Activity</div>';
+  Object.entries(AIRPORTS).forEach(([k,ap])=>{
+    const d=byApt[k]||{dep:0,arr:0,types:{}};
+    const topType=Object.entries(d.types).sort((a,b)=>b[1]-a[1])[0];
+    html+=`<div style="border-bottom:1px solid var(--border);padding:5px 0;margin-bottom:2px">
+<div style="color:var(--glow);font-size:11px;margin-bottom:2px">${k} — ${ap.name}</div>
+<div class="stat-row"><span class="stat-l">Departures</span><span class="stat-highlight">${d.dep}</span></div>
+<div class="stat-row"><span class="stat-l">Arrivals</span><span class="stat-highlight">${d.arr}</span></div>
+<div class="stat-row"><span class="stat-l">Top type</span><span class="stat-v">${topType?topType[0]:'—'}</span></div>
+<div class="stat-row"><span class="stat-l">Runway</span><span class="stat-v">${ap.rwy}</span></div>
+</div>`;
+  });
+  // Fleet breakdown
+  const typeCt={};fleet.forEach(ac=>typeCt[ac.actype]=(typeCt[ac.actype]||0)+1);
+  html+='<div class="ptitle" style="margin-top:6px">Fleet Breakdown</div>';
+  Object.entries(typeCt).sort((a,b)=>b[1]-a[1]).forEach(([t,n])=>{
+    const pct=Math.round(n/fleet.length*100);
+    html+=`<div class="stat-row"><span class="stat-l">${t}</span><span class="stat-v">${n} <span style="color:var(--txt3)">(${pct}%)</span></span></div>`;
+  });
+  el.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SELECT
+// ═══════════════════════════════════════════════════════════
+function selectAC(cs){
+  selectedCS=selectedCS===cs?null:cs;
+  document.getElementById('sb-sel').textContent=selectedCS||'—';
+  document.getElementById('ctrl-cs').textContent=selectedCS||'none selected';
+  updateInfoPanel();
+  if(selectedCS) showTab('info');
+}
+
+// ═══════════════════════════════════════════════════════════
+// COMMS
+// ═══════════════════════════════════════════════════════════
+const commsEl=document.getElementById('comms');
+function addComm(type,from,text){
+  const e=document.createElement('div');e.className=`ce ${type}`;
+  const hh=Math.floor(SIM_TIME/3600)%24,mm=Math.floor((SIM_TIME%3600)/60),ss=Math.floor(SIM_TIME%60);
+  e.innerHTML=`<div class="ct">${hh.toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')}:${ss.toString().padStart(2,'0')}Z</div>
+<div class="cf">${from}</div><div class="cm">${text}</div>`;
+  commsEl.appendChild(e);commsEl.scrollTop=commsEl.scrollHeight;
+  if(commsEl.children.length>60) commsEl.removeChild(commsEl.firstChild);
+}
+
+// ═══════════════════════════════════════════════════════════
+// ATC INSTRUCTIONS
+// ═══════════════════════════════════════════════════════════
+function getSelAC(){
+  if(!selectedCS){addComm('sys','SYSTEM','Select an aircraft first.');return null;}
+  const ac=fleet.find(a=>a.callsign===selectedCS);
+  if(!ac){addComm('sys','SYSTEM','Aircraft not found.');return null;}
+  return ac;
+}
+function issueHdg(){
+  const ac=getSelAC();if(!ac)return;
+  const v=parseInt(document.getElementById('hi').value);
+  if(!v||v<1||v>360){addComm('sys','SYSTEM','Invalid heading (1–360).');return;}
+  const h=v.toString().padStart(3,'0');
+  addComm('atc','SHANWICK CTR',`${ac.callsign}, turn heading ${h}, traffic separation.`);
+  setTimeout(()=>{ac.targetHdg=v;ac.atcHdg=v;addComm('pilot',ac.callsign,`Heading ${h}, ${ac.callsign}.`);},1100);
+}
+function issueAlt(){
+  const ac=getSelAC();if(!ac)return;
+  const v=parseInt(document.getElementById('ai').value);
+  if(!v||v<1000||v>41000){addComm('sys','SYSTEM','Invalid altitude.');return;}
+  const fl=Math.round(v/100);
+  addComm('atc','SHANWICK CTR',`${ac.callsign}, climb/descend FL${fl.toString().padStart(3,'0')}, QNH 1013.`);
+  setTimeout(()=>{ac.targetAlt=v;addComm('pilot',ac.callsign,`FL${fl.toString().padStart(3,'0')}, ${ac.callsign}.`);},900);
+}
+function issueSpd(){
+  const ac=getSelAC();if(!ac)return;
+  const v=parseInt(document.getElementById('si').value);
+  if(!v||v<150||v>500){addComm('sys','SYSTEM','Invalid speed.');return;}
+  addComm('atc','SHANWICK CTR',`${ac.callsign}, reduce/increase speed ${v} knots.`);
+  setTimeout(()=>{ac.targetSpd=v;addComm('pilot',ac.callsign,`Speed ${v}, ${ac.callsign}.`);},800);
+}
+function doHandoff(){
+  const ac=getSelAC();if(!ac)return;
+  ac.handedOff=!ac.handedOff;
+  const sect=ac.lon>-3?'London Control 127.105':'Shannon Control 131.150';
+  addComm('atc','SHANWICK CTR',`${ac.callsign}, contact ${sect}. Good day.`);
+  setTimeout(()=>addComm('pilot',ac.callsign,`Good day, ${ac.callsign}.`),900);
+}
+function doEmrg(){
+  const ac=getSelAC();if(!ac)return;
+  ac.emergency=true;ac.squawk='7700';
+  addComm('pilot',ac.callsign,`MAYDAY MAYDAY MAYDAY, ${ac.callsign}, declaring emergency, request immediate diversion.`);
+  addComm('atc','SHANWICK CTR',`${ac.callsign}, MAYDAY acknowledged. All traffic clear. Nearest airport: ${nearestIrishAirport(ac)}. Squawk 7700.`);
+  ac.targetAlt=8000;
+}
+function doHold(){
+  const ac=getSelAC();if(!ac)return;
+  ac.holding=!ac.holding;
+  if(!ac.holding) ac.atcHdg=null; // resume own navigation
+  if(ac.holding){
+    addComm('atc','SHANWICK CTR',`${ac.callsign}, hold present position, left hand orbit. Expect further clearance in 15 minutes.`);
+    addComm('pilot',ac.callsign,`Holding present position, left orbit, ${ac.callsign}.`);
+  } else {
+    addComm('atc','SHANWICK CTR',`${ac.callsign}, cleared to continue on route, direct ${ac.route[ac.routeIdx+1]||ac.dest}.`);
+    addComm('pilot',ac.callsign,`Continuing on route, ${ac.callsign}.`);
+  }
+}
+function nearestIrishAirport(ac){
+  let best=null,bestD=Infinity;
+  Object.values(AIRPORTS).forEach(ap=>{
+    const d=Math.hypot(ap.lat-ac.lat,(ap.lon-ac.lon)*Math.cos(ac.lat*Math.PI/180));
+    if(d<bestD){bestD=d;best=ap;}
+  });
+  return best?best.icao:'EIDW';
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOOLTIP / CLICK
+// ═══════════════════════════════════════════════════════════
+const ttEl=document.getElementById('tip');
+canvas=document.getElementById('rc');
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  const mx=e.clientX-r.left,my=e.clientY-r.top;
+  let hit=null;
+  fleet.forEach(ac=>{
+    if(!inView(ac.lat,ac.lon))return;
+    const {x,y}=ll2xy(ac.lat,ac.lon);
+    if(Math.abs(mx-x)<12&&Math.abs(my-y)<12) hit=ac;
+  });
+  if(hit){
+    ttEl.style.display='block';ttEl.style.left=(mx+14)+'px';ttEl.style.top=(my-8)+'px';
+    const fl=Math.round(hit.alt/100).toString().padStart(3,'0');
+    ttEl.innerHTML=`<b style="color:var(--glow)">${hit.callsign}</b><br>${hit.airline}<br>${hit.actype} · FL${fl}<br>${Math.round(hit.spd)}kt · ${Math.round(hit.hdg).toString().padStart(3,'0')}°<br>${hit.origin}→${hit.dest}`;
+  } else ttEl.style.display='none';
+});
+canvas.addEventListener('click',e=>{
+  const r=canvas.getBoundingClientRect();
+  const mx=e.clientX-r.left,my=e.clientY-r.top;
+  let hit=null;
+  fleet.forEach(ac=>{
+    if(!inView(ac.lat,ac.lon))return;
+    const {x,y}=ll2xy(ac.lat,ac.lon);
+    if(Math.abs(mx-x)<12&&Math.abs(my-y)<12) hit=ac;
+  });
+  if(hit) selectAC(hit.callsign);
+  else{selectedCS=null;document.getElementById('sb-sel').textContent='—';document.getElementById('ctrl-cs').textContent='none selected';updateInfoPanel();}
+});
+
+// ═══════════════════════════════════════════════════════════
+// CLOCK & WIND
+// ═══════════════════════════════════════════════════════════
+function updateClock(){
+  const h=Math.floor(SIM_TIME/3600)%24,m=Math.floor((SIM_TIME%3600)/60),s=Math.floor(SIM_TIME%60);
+  document.getElementById('clock').textContent=`${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}Z`;
+}
+// Slowly vary wind
+let windTick=0;
+function varyWind(){
+  windTick++;
+  if(windTick%120===0){
+    windDir=(windDir+(Math.random()-.5)*10+360)%360;
+    windSpd=Math.max(5,Math.min(30,windSpd+(Math.random()-.5)*3));
+    document.getElementById('sb-wind').textContent=`${Math.round(windDir).toString().padStart(3,'0')}°/${Math.round(windSpd)}kt`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUTO COMMS (periodic)
+// ═══════════════════════════════════════════════════════════
+let lastAutoComm=0;
+const AUTO_COMMS_POOL=[
+  ac=>`${ac.callsign}, Shannon Control, identified FL${Math.round(ac.alt/100).toString().padStart(3,'0')}, continue on route.`,
+  ac=>`${ac.callsign}, confirm heading ${Math.round(ac.hdg).toString().padStart(3,'0')}?`,
+  ac=>`${ac.callsign}, traffic at 12 o'clock, 10 miles, FL${(Math.round(ac.alt/100)+2).toString().padStart(3,'0')}.`,
+  ac=>`${ac.callsign}, route direct ${ac.route[Math.min(ac.routeIdx+2,ac.route.length-1)]||ac.dest} approved.`,
+  ac=>`${ac.callsign}, winds at FL${Math.round(ac.alt/100).toString().padStart(3,'0')} are ${Math.round(windDir).toString().padStart(3,'0')} at ${Math.round(windSpd)} knots.`,
+];
+function doAutoComm(){
+  if(SIM_TIME-lastAutoComm<45) return;
+  lastAutoComm=SIM_TIME;
+  if(fleet.length===0) return;
+  const ac=fleet[Math.floor(Math.random()*fleet.length)];
+  const msg=AUTO_COMMS_POOL[Math.floor(Math.random()*AUTO_COMMS_POOL.length)](ac);
+  addComm('atc','SHANWICK CTR',msg);
+  setTimeout(()=>{
+    const rp=['Roger, '+ac.callsign+'.','Wilco, '+ac.callsign+'.','Affirm, '+ac.callsign+'.','Copied, '+ac.callsign+'.'];
+    addComm('pilot',ac.callsign,rp[Math.floor(Math.random()*rp.length)]);
+  },Math.random()*1500+500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// RESIZE
+// ═══════════════════════════════════════════════════════════
+function resize(){
+  const wrap=document.getElementById('radar-wrap');
+  W=canvas.width=wrap.clientWidth;H=canvas.height=wrap.clientHeight;
+  if(PAUSED&&fleet.length) draw(lastDrawTs); // resizing clears the canvas: repaint last frame
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN LOOP
+// ═══════════════════════════════════════════════════════════
+function loop(ts){
+  if(PAUSED){ rafId=0; return; }
+  if(!lastTs) lastTs=ts;
+  const dtReal=Math.min((ts-lastTs)/1000,.1);
+  lastTs=ts;
+  const dtSim=dtReal*SIM_SPEED;
+  SIM_TIME+=dtSim;
+  if(SIM_TIME>=86400) SIM_TIME-=86400;
+  TICK++;
+  fleet.forEach(ac=>ac.advance(dtSim));
+  // Remove aircraft that have reached destination
+  fleet=fleet.filter(ac=>{
+    const destWP=WP[ac.dest];
+    if(!destWP) return true;
+    const d=Math.hypot(destWP.lat-ac.lat,(destWP.lon-ac.lon)*Math.cos(ac.lat*Math.PI/180));
+    const done=ac.route.length>1&&ac.routeIdx>=ac.route.length-1;
+    if(done&&ac.alt<=1000) return false; // route finished and on the ground
+    return d>0.08||ac.alt>1000;
+  });
+  varyWind();
+  doAutoComm();
+  draw(ts);
+  if(TICK%8===0){
+    updateStrips();
+    updateInfoPanel();
+    updateClock();
+    if(TICK%40===0) updateStats();
+  }
+  rafId=requestAnimationFrame(loop);
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+ctx=canvas.getContext('2d');
+resize();
+window.addEventListener('resize',resize);
+initFleet();
+updateClock();
+updateStats();
+
+addComm('sys','SYSTEM','Irish ATC Network online. All sectors active.');
+addComm('sys','SYSTEM',`Fleet: ${fleet.length} aircraft. Airports: EIDW, EICK, EINN, EIDL, EIWF, EIKY, EINC, EIME.`);
+addComm('atc','SHANWICK CTR','All stations, Shanwick Control active on 131.150. QNH 1013.');
+
+rafId=requestAnimationFrame(loop);
+</script>
+</body>
+</html>

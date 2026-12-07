@@ -1,0 +1,285 @@
+'use strict';
+/* Ireland Atlas: one Leaflet map, toggleable layers. */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = v => { try { const u = new URL(String(v)); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
+const validCoord = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat >= 48 && lat <= 57 && lng >= -15 && lng <= -4;
+
+const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([53.4, -8.0], 7);
+L.control.zoom({ position: 'topright' }).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 18, subdomains: 'abcd'
+}).addTo(map);
+
+const pinIcon = color => L.divIcon({
+  className: '', iconSize: [14, 14], iconAnchor: [7, 7], popupAnchor: [0, -8],
+  html: `<div class="pin" style="background:${color};color:${color}"></div>`
+});
+
+/* ── Layer registry ─────────────────────────────────────────── */
+// Each layer: { id, label, color, group, load(): Promise<count>, onShow?, onHide? }
+const layers = [];
+function addLayer(def) {
+  def.group = L.layerGroup();
+  def.loaded = false;
+  layers.push(def);
+}
+
+/* Lighthouses */
+addLayer({
+  id: 'lighthouses', label: 'Lighthouses', color: '#ffd166',
+  async load() {
+    for (const h of LIGHTHOUSES) {
+      L.marker([h.lat, h.lng], { icon: pinIcon('#ffd166'), title: h.name }).addTo(this.group)
+        .bindPopup(`<b>${esc(h.name)}</b><br>Light: ${h.flashes} flash${h.flashes > 1 ? 'es' : ''} every ${h.period}s` +
+          `<br>${h.stay ? 'Overnight stays available' : 'No overnight stays'}` +
+          (h.verified ? '' : '<br><small>Characteristics not independently verified</small>'));
+    }
+    return LIGHTHOUSES.length;
+  }
+});
+
+/* Shipwrecks (INFOMAR / GSI, paged ArcGIS query) */
+const WRECK_SERVICE = 'https://gsi.geodata.gov.ie/server/rest/services/Marine/IE_GSI_MI_Shipwrecks_IE_Waters_WGS84_LAT/FeatureServer/0';
+const attr = (a, ...names) => {
+  for (const n of names) {
+    const k = Object.keys(a).find(x => x.toLowerCase().replace(/[^a-z0-9]/g, '') === n.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    if (k && a[k] != null && String(a[k]).trim() !== '') return a[k];
+  }
+  return null;
+};
+const yearOf = v => {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number' && Math.abs(v) > 1e10) { const y = new Date(v).getUTCFullYear(); return y >= 1000 && y <= new Date().getFullYear() ? y : null; }
+  const m = String(v).match(/(?:^|\D)(1[0-9]{3}|20[0-2][0-9])(?:\D|$)/);
+  return m ? +m[1] : null;
+};
+addLayer({
+  id: 'wrecks', label: 'Shipwrecks', color: '#ffe4c5',
+  async load() {
+    const feats = [];
+    for (let offset = 0; ; ) {
+      const params = new URLSearchParams({ where: '1=1', outFields: '*', returnGeometry: 'true', outSR: '4326', f: 'json', resultOffset: offset, resultRecordCount: 2000, orderByFields: 'OBJECTID' });
+      const res = await fetch(`${WRECK_SERVICE}/query?${params}`, { signal: AbortSignal.timeout(25000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message);
+      if (!Array.isArray(json.features)) throw new Error('no features');
+      feats.push(...json.features);
+      offset += json.features.length;
+      if (!json.exceededTransferLimit || !json.features.length) break;
+    }
+    let n = 0;
+    for (const f of feats) {
+      const a = f.attributes || {}, g = f.geometry || {};
+      const lat = Number(g.y ?? attr(a, 'LATITUDE', 'LAT_DD_WGS', 'Y', 'LAT'));
+      const lng = Number(g.x ?? attr(a, 'LONGITUDE', 'LONG_DD_WG', 'X', 'LON'));
+      if (!validCoord(lat, lng)) continue;
+      const name = attr(a, 'VESSELNAME', 'VESSEL_NAM', 'NAME', 'WRECKNAME') || 'Unnamed / unidentified wreck';
+      const type = attr(a, 'VESSELTYPE', 'VESSEL_TYP', 'TYPE') || 'Unknown';
+      const year = yearOf(attr(a, 'DATELOSS', 'DATE_LOSS', 'DATEOFLOSS', 'YEAR_LOSS', 'YEAR'));
+      const depth = attr(a, 'WATERDEPTH', 'WATER_DEPT', 'DEPTH');
+      L.circleMarker([lat, lng], { radius: 3.5, color: '#fff6e6', weight: 1, fillColor: '#ffe4c5', fillOpacity: .9 })
+        .bindPopup(() => `<b>${esc(name)}</b><br>${esc(type)}<br>Year lost: ${year ?? 'unknown'}` +
+          (depth ? `<br>Depth: ${esc(depth)}` : '')).addTo(this.group);
+      n++;
+    }
+    if (!n) throw new Error('no valid coordinates');
+    return n;
+  }
+});
+
+/* Railway stations: closed = Wikipedia (CC BY-SA), open = OpenStreetMap (ODbL); see build_railway_data.py */
+const RAIL_NOW = 2026;
+const rail = {
+  markers: RAILWAY.map(s => ({ s, m: L.circleMarker([s.lat, s.lng], { radius: s.source === 'osm' ? 4 : 3.5, weight: 1, fillOpacity: .9 }) })),
+  timer: null
+};
+function drawRail() {
+  const y = +$('year').value, group = layerById('railway').group;
+  $('yearLabel').textContent = y;
+  let open = 0, closed = 0, undated = 0;
+  for (const { s, m } of rail.markers) {
+    let color;
+    if (s.opened == null) {                       // opening year not sourced: only show in the present day
+      if (y < RAIL_NOW) { group.removeLayer(m); continue; }
+      undated++; color = '#9aa3ad';
+    } else if (y < s.opened) { group.removeLayer(m); continue; }
+    else if (s.closed != null && y >= s.closed) { closed++; color = '#e85c4c'; }
+    else { open++; color = '#57ffc2'; }
+    m.setStyle({ color, fillColor: color });
+    group.addLayer(m);
+  }
+  $('railCount').textContent = `${open} open · ${closed} closed` + (undated ? ` · ${undated} undated` : '');
+}
+rail.markers.forEach(({ s, m }) => m.bindPopup(() =>
+  `<b>${esc(s.name)}</b><br>${esc([s.county, s.company].filter(Boolean).join(' · '))}` +
+  `<br>Opened: ${s.opened ?? 'year not sourced'}<br>Closed: ${s.closed ?? (s.source === 'osm' ? 'open' : 'year not sourced')}` +
+  `<br><small>Source: ${s.source === 'osm' ? 'OpenStreetMap contributors' : s.source === 'sample' ? 'ILLUSTRATIVE SAMPLE, not verified (run build_railway_data.py)' : 'Wikipedia (CC BY-SA)'}</small>`));
+addLayer({
+  id: 'railway', label: 'Railway stations (current and closed)', color: '#57ffc2',
+  async load() { drawRail(); return RAILWAY.length; },
+  onShow() { $('railControls').hidden = false; drawRail(); },
+  onHide() { $('railControls').hidden = true; stopRail(); }
+});
+const stopRail = () => { clearInterval(rail.timer); rail.timer = null; $('play').textContent = '▶ Play'; };
+$('year').addEventListener('input', drawRail);
+$('play').addEventListener('click', () => {
+  if (rail.timer) return stopRail();
+  if (+$('year').value >= 2026) $('year').value = 1834;
+  $('play').textContent = '❚❚ Pause';
+  rail.timer = setInterval(() => {
+    const y = +$('year').value + 1;
+    if (y > 2026) return stopRail();
+    $('year').value = y; drawRail();
+  }, 180);
+});
+
+/* Luas stops (SDCC open data GeoJSON) */
+addLayer({
+  id: 'luas', label: 'Luas stops', color: '#2bd177',
+  async load() {
+    const res = await fetch('https://data-sdublincoco.opendata.arcgis.com/api/download/v1/items/d6ee8361e4ab49a69fb13f27f3f481b8/geojson?layers=2', { signal: AbortSignal.timeout(25000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const feats = (await res.json()).features || [];
+    let n = 0;
+    for (const f of feats) {
+      if (f.geometry?.type !== 'Point') continue;
+      const [lng, lat] = f.geometry.coordinates;
+      if (!validCoord(lat, lng)) continue;
+      const p = f.properties || {};
+      const text = Object.values(p).join(' ').toLowerCase();
+      const kind = text.includes('green') ? 'green' : text.includes('red') ? 'red' : 'unknown';
+      const color = kind === 'red' ? '#f15a50' : kind === 'green' ? '#2bd177' : '#a8b1c5';
+      const name = p.Name || p.STOP_NAME || p.name || p.Stop_Name || 'Luas stop';
+      L.circleMarker([lat, lng], { radius: 5, color, fillColor: color, fillOpacity: .8, weight: 1 })
+        .bindPopup(`<b>${esc(name)}</b><br>${kind === 'unknown' ? 'Luas' : (kind === 'red' ? 'Red' : 'Green') + ' Line'} stop`).addTo(this.group);
+      n++;
+    }
+    if (!n) throw new Error('no stop points');
+    return n;
+  }
+});
+
+/* Live ships (needs the local Irish Sea Tracker server) */
+const SHIP_KINDS = c => c === 30 ? ['Fishing', '#26956a'] : c >= 60 && c < 70 ? ['Passenger / ferry', '#1c6fd1'] : c >= 70 && c < 80 ? ['Cargo', '#d98a12']
+  : c >= 80 && c < 90 ? ['Tanker', '#c93b3b'] : c === 36 || c === 37 ? ['Sailing / leisure', '#7d5bc4'] : c >= 50 && c < 60 ? ['Tug / pilot / special', '#7d5bc4'] : ['Unknown', '#9aa3ad'];
+const ships = { markers: new Map(), timer: null };
+const shipIcon = (color, hdg) => L.divIcon({
+  className: '', iconSize: [18, 18], iconAnchor: [9, 9],
+  html: `<svg viewBox="-9 -9 18 18" width="18" height="18" style="transform:rotate(${Number(hdg) || 0}deg)"><polygon points="0,-8 5,7 0,4 -5,7" fill="${color}" stroke="#fff" stroke-width="1.2"/></svg>`
+});
+async function pollShips() {
+  const def = layerById('ships');
+  const url = safeUrl($('shipUrl').value);
+  if (!url) throw new Error('invalid URL');
+  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const list = await res.json();
+  const seen = new Set();
+  for (const v of list) {
+    if (!validCoord(v.lat, v.lon)) continue;
+    seen.add(v.mmsi);
+    const [label, color] = SHIP_KINDS(v.type);
+    const html = `<b>${esc(v.name || 'MMSI ' + v.mmsi)}</b><br>${label}<br>${esc(v.sog ?? '?')} kn, heading ${Math.round(v.hdg ?? 0)}°` + (v.dest ? `<br>To: ${esc(v.dest)}` : '');
+    let m = ships.markers.get(v.mmsi);
+    if (!m) { m = L.marker([v.lat, v.lon]).addTo(def.group).bindPopup(html); ships.markers.set(v.mmsi, m); }
+    m.setLatLng([v.lat, v.lon]).setIcon(shipIcon(color, v.hdg)).setPopupContent(html);
+  }
+  for (const [id, m] of ships.markers) if (!seen.has(id)) { def.group.removeLayer(m); ships.markers.delete(id); }
+  return seen.size;
+}
+addLayer({
+  id: 'ships', label: 'Live ships (AIS)', color: '#1c6fd1',
+  async load() { return pollShips(); },
+  poll: true,
+  onShow() {
+    $('shipControls').hidden = false;
+    clearInterval(ships.timer);
+    ships.timer = setInterval(() => refreshShips(), 10000);
+  },
+  onHide() { $('shipControls').hidden = true; clearInterval(ships.timer); ships.timer = null; }
+});
+async function refreshShips() {
+  const def = layerById('ships');
+  try { setState(def, `${await pollShips()} vessels · ${new Date().toLocaleTimeString()}`); }
+  catch (e) { setState(def, 'Tracker server unreachable (is it running?)', true); }
+}
+
+/* Dark-sky / telescope sites */
+addLayer({
+  id: 'darksky', label: 'Telescope & dark-sky sites', color: '#b48cff',
+  async load() {
+    for (const s of DARKSKY) {
+      L.marker([s.lat, s.lng], { icon: pinIcon('#b48cff'), title: s.name }).addTo(this.group)
+        .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.note)}<br><small>Approximate pin. Check safe access before visiting.</small>`);
+    }
+    return DARKSKY.length;
+  }
+});
+
+/* Data centres (shared with the Ireland Data Centre maps) */
+const DC_COLORS = { operational: '#4dd0e1', pipeline: '#ffb74d', appeal: '#ba68c8' };
+addLayer({
+  id: 'datacentres', label: 'Data centres', color: '#4dd0e1',
+  async load() {
+    if (!window.DC_SITES) throw new Error('sites.js not found');
+    for (const s of DC_SITES) {
+      const color = DC_COLORS[s.status] || '#9aa3ad';
+      L.marker([s.lat, s.lng], { icon: pinIcon(color), title: s.name }).addTo(this.group)
+        .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.county)} · ${esc(s.status)}<br>${esc(s.note)}`);
+    }
+    return DC_SITES.length;
+  }
+});
+
+/* ── UI wiring ──────────────────────────────────────────────── */
+function layerById(id) { return layers.find(l => l.id === id); }
+function setState(def, text, isError) {
+  const el = def.stateEl; if (!el) return;
+  el.textContent = text; el.style.color = isError ? '#ff8a80' : '';
+}
+
+function buildPanel() {
+  const host = $('layers');
+  for (const def of layers) {
+    const label = document.createElement('label');
+    label.className = 'layer';
+    label.innerHTML = `<input type="checkbox" aria-label="${esc(def.label)}"><span class="dot" style="background:${def.color}"></span>` +
+      `<span class="name">${esc(def.label)}<span class="state"></span></span><span class="count"></span>`;
+    host.append(label);
+    def.box = label.querySelector('input');
+    def.stateEl = label.querySelector('.state');
+    def.countEl = label.querySelector('.count');
+    def.box.addEventListener('change', () => toggle(def));
+  }
+}
+
+async function toggle(def) {
+  if (!def.box.checked) { def.group.remove(); def.onHide?.(); return; }
+  def.group.addTo(map);
+  def.onShow?.();
+  if (def.loaded) return;
+  setState(def, 'Loading…');
+  try {
+    const n = await def.load();
+    def.loaded = true;
+    def.countEl.textContent = n.toLocaleString();
+    setState(def, def.id === 'ships' ? `${n} vessels` : '');
+    if (def.poll) refreshShips();
+  } catch (e) {
+    console.error(def.id, e);
+    setState(def, def.id === 'ships' ? 'Tracker server unreachable (is it running?)' : 'Could not load: ' + e.message, true);
+  }
+}
+
+$('toggle').addEventListener('click', () => {
+  const open = $('panel').classList.toggle('open');
+  $('toggle').setAttribute('aria-expanded', open);
+});
+$('shipUrl').addEventListener('change', () => { layerById('ships').loaded = false; if (layerById('ships').box.checked) toggle(layerById('ships')); });
+
+buildPanel();
+// Start with the offline-safe layers on
+for (const id of ['lighthouses', 'darksky']) { const d = layerById(id); d.box.checked = true; toggle(d); }

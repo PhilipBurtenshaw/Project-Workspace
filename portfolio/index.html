@@ -1,0 +1,216 @@
+<title>Philip Burtenshaw Projects</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a builder's personal showcase, after brittanychiang.com
+   IDEA a weather-chart index: every project is a coloured cell on one navy map, coloured by field
+   PICTURE generated one-ink artwork per project as the project thumbnails
+   COLOUR navy #0b1433 ground; blue, teal, yellow, red as category scale; soft spotlight follows the cursor
+   TYPE Red Hat Display 800 + Red Hat Text
+   LAYOUT laptop: sticky name/nav column left, About > Experience > Projects > Archive > Contact scrolling right; phone: stacked */
+:root{color-scheme:dark;--bg:#0b1433;--bg2:#111d45;--line:#24326a;--ink:#eef1ff;--mute:#a9b3dc;--blue:#5b6ff0;--teal:#4fc1c6;--yel:#f7e463;--red:#e8452c;--pink:#f08ab8;--green:#7fd38a}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.65 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(600px at var(--mx,30%) var(--my,20%),rgba(79,193,198,.08),transparent 80%);z-index:0}
+a{color:inherit}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;background:var(--ink);color:var(--bg);padding:8px 12px;z-index:9}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:1000px){.split{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:64px}.side{position:sticky;top:0;height:100svh;padding-block:88px 56px;display:flex;flex-direction:column}}
+.side{padding-top:56px}
+h1{font-size:clamp(40px,5vw,54px);font-weight:800}
+.role{font:600 20px/1.3 "Red Hat Display",sans-serif;margin:12px 0 0}
+.intro{color:var(--mute);max-width:34ch;margin:14px 0 0}
+nav{margin-top:56px;display:flex;flex-direction:column;gap:2px}
+nav a{text-decoration:none;color:var(--mute);font:700 13px "Red Hat Display",sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 0;display:flex;align-items:center;gap:14px;width:max-content}
+nav a::before{content:"";width:32px;height:1px;background:var(--mute);transition:width .2s,background .2s}
+nav a:hover,nav a.on{color:var(--ink)}
+nav a:hover::before,nav a.on::before{width:64px;background:var(--ink)}
+.stats{display:flex;gap:28px;margin-top:auto;padding-top:32px;flex-wrap:wrap}
+.stats b{display:block;font:800 30px/1 "Red Hat Display",sans-serif}
+.stats span{font-size:14px;color:var(--mute)}
+@media(max-width:999px){nav{display:none}}
+main{padding-block:24px 72px}
+@media(min-width:1000px){main{padding-top:88px}}
+section{scroll-margin-top:24px;margin-bottom:96px}
+.sh{display:none}
+@media(max-width:999px){.sh{display:block;position:sticky;top:0;z-index:2;margin:0 calc(-1*max(5vw,16px)) 20px;padding:14px max(5vw,16px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);font:700 13px "Red Hat Display",sans-serif;letter-spacing:.06em;text-transform:uppercase}}
+.about p{color:var(--mute);margin:0 0 16px;max-width:62ch}
+.about strong{color:var(--ink);font-weight:600}
+.card{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 24px;padding:20px;margin:0 -20px;border-radius:8px;transition:background .2s,box-shadow .2s}
+@media(min-width:600px){.card{grid-template-columns:150px minmax(0,1fr)}}
+.card:hover{background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 10%,transparent)}
+.when{font-size:13px;font-weight:600;color:var(--mute);padding-top:3px;white-space:nowrap}
+.card h3{font-size:18px;font-weight:700}
+.card p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.slot{border:1px dashed var(--line);border-radius:8px;padding:20px;color:var(--mute);font-size:15px}
+.slot code{color:var(--ink)}
+.thumb{border-radius:6px;overflow:hidden;border:1px solid var(--line);height:84px;background:color-mix(in srgb,var(--c) 10%,var(--bg));order:2}
+@media(min-width:600px){.thumb{order:0;margin-top:4px}}
+.thumb svg{width:100%;height:100%;display:block}
+.cat{font-size:13px;font-weight:600;color:var(--c)}
+.links{display:flex;gap:16px;margin-top:10px;font-size:14px;font-weight:600}
+.links a{color:var(--teal);text-decoration:none}
+.links a:hover{text-decoration:underline}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tags span{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal)}
+.more{display:inline-block;margin-top:20px;font-weight:600;text-decoration:none;border-bottom:1px solid var(--teal);color:var(--ink)}
+h2{font-size:clamp(26px,3vw,32px);font-weight:800;margin-bottom:8px}
+.lede{color:var(--mute);margin:0 0 20px;max-width:60ch}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filters button{font:600 14px "Red Hat Text",sans-serif;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
+.filters button:hover{color:var(--ink);border-color:var(--mute)}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--line)}
+td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--mute)}
+td:first-child{color:var(--ink);font-weight:600}
+td .dot{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:8px}
+@media(max-width:600px){.hide-s{display:none}}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:14px}
+.idea{border:1px dashed var(--line);border-radius:8px;padding:18px}
+.idea h3{font-size:18px;font-weight:700;margin-bottom:6px}
+.idea p{margin:0;color:var(--mute);font-size:15px}
+.contact p{color:var(--mute);max-width:52ch}
+.btn{display:inline-block;margin-top:8px;padding:14px 22px;border:1px solid var(--teal);border-radius:6px;color:var(--teal);text-decoration:none;font-weight:600}
+.btn:hover{background:color-mix(in srgb,var(--teal) 12%,transparent)}
+.btn[aria-disabled=true]{opacity:.6;pointer-events:none}
+footer{color:var(--mute);font-size:14px;max-width:52ch}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<a class="skip" href="#content">Skip to content</a>
+<div class="wrap split">
+  <header class="side">
+    <h1>Philip Burtenshaw</h1>
+    <p class="role">Maps, simulators and small machines</p>
+    <p class="intro">I build interactive maps, simulators and data tools in JavaScript and Python, mostly about Ireland, the sky and things that move.</p>
+    <nav id="nav" aria-label="Sections">
+      <a href="#about" class="on">About</a>
+      <a href="#experience">Experience</a>
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="content">
+    <section id="about" class="about" aria-label="About">
+      <div class="sh">About</div>
+      <p>Hi, I'm Philip, and I like building things that explain the world around me. Most projects start with a question: <strong>when is the next eclipse visible from here, which Irish lighthouses can you sleep in, how far off is the forecast for Saggart?</strong> They end as an interactive map, a simulator or a tool.</p>
+      <p>I work mostly in <strong>vanilla JavaScript and Python</strong>: Leaflet and Canvas for maps and sims, pandas and LightGBM for data, and a <strong>Raspberry Pi</strong> when a project needs to live on a shelf. I aim for pages that load fast, work on a phone and show where their numbers come from.</p>
+      <p>Away from the keyboard you'll find me building LEGO Star Wars sets, following Formula 1 weekends or looking for a properly dark sky.</p>
+    </section>
+
+    <section id="experience" aria-label="Experience">
+      <div class="sh">Experience</div>
+      <div id="exp"></div>
+    </section>
+
+    <section id="projects" aria-label="Selected projects">
+      <div class="sh">Projects</div>
+      <div id="feat"></div>
+    </section>
+
+    <section id="next" aria-label="Building next">
+      <h2>Building next</h2>
+      <p class="lede">Ideas that grow out of what's already here.</p>
+      <div class="ideas">
+        <div class="idea"><h3>Saggart Sky Station</h3><p>A Raspberry Pi screen combining the corrected local forecast, ISS passes, the moon phase and aircraft overhead.</p></div>
+        <div class="idea"><h3>Irish Rail Live</h3><p>Live train positions and a delay heat-map by line, as a new Ireland Atlas layer.</p></div>
+        <div class="idea"><h3>Live Dublin Skies</h3><p>Real ADS-B traffic from my own receiver on the ATC radar, with a 24-hour replay.</p></div>
+      </div>
+    </section>
+
+    <section id="contact" class="contact" aria-label="Contact">
+      <h2>Get in touch</h2>
+      <p>Questions about a project, an idea for a map, or a dataset I should look at? Send me a note.</p>
+      <a class="btn" id="mail" href="#contact">Say hello</a>
+      <p id="mailtext"></p>
+    </section>
+
+    <footer>Designed after Brittany Chiang's portfolio and hand-coded in plain HTML, CSS and JavaScript. Set in Red Hat Display and Red Hat Text.</footer>
+  </main>
+</div>
+
+<script>
+{
+/* ---- Fill these in; everything else updates itself ---- */
+const CONFIG={
+  email:"philip.burtenshaw@outlook.com",
+  repo:"",             // e.g. "https://github.com/USERNAME/projects" -> Source links
+  pages:"",            // e.g. "https://USERNAME.github.io/projects"  -> Demo links
+  resume:"",           // e.g. "resume.pdf"
+  experience:[         // newest first; leave empty to show the slot
+    // {when:"2022 — Present", title:"Role", org:"Company", url:"https://...", desc:"One or two lines on what you did and what changed.", tags:["Python","Excel"]}
+  ]
+};
+const CATS={ireland:{n:"Ireland & maps",c:"var(--teal)"},aviation:{n:"Aviation",c:"var(--blue)"},space:{n:"Space & science",c:"var(--yel)"},games:{n:"Games",c:"var(--red)"},data:{n:"Data & ML",c:"var(--green)"},motor:{n:"Motorsport",c:"#ff7a3d"},tools:{n:"Tools",c:"var(--pink)"},fandom:{n:"Collections & fandom",c:"#b39cff"},hardware:{n:"Hardware",c:"#9fd4ff"}};
+const P=[
+ {t:"Ireland Atlas",k:"ireland",art:"map",f:1,path:"ireland-atlas/",demo:"ireland-atlas/index.html",d:"One map, many stories: lighthouses, shipwrecks, 190 years of railway stations, Luas stops, live ships, data centres and dark-sky sites, each a layer you switch on and off. I wrote a Python build step that turns raw station data into the railway timeline layer.",g:["Leaflet","JavaScript","Python","ArcGIS REST","Overpass"]},
+ {t:"Weather Predict",k:"data",art:"line",f:1,path:"weather-predict/",d:"Collects Met Éireann forecasts and Dublin Airport observations every hour, then trains a LightGBM model on the forecast's own errors to correct it, using a time-ordered split so the model never sees the future.",g:["Python","pandas","LightGBM","scikit-learn"]},
+ {t:"Eclipse Calendar",k:"space",art:"orbit",f:1,path:"space/eclipse-calendar.html",demo:"space/eclipse-calendar.html",d:"Type any city to see how much of every solar and lunar eclipse from 2026 to 2033 you'd see, with mini path maps and shareable links. Spot-checked against NASA's eclipse catalogue.",g:["JavaScript","SVG","Geocoding"]},
+ {t:"Atomarium",k:"space",art:"atom",f:1,path:"space/atomarium.html",demo:"space/atomarium.html",d:"An interactive periodic table with animated electron-shell models for all 118 elements, including the awkward configuration exceptions like chromium and copper, plus colour-by-property heat maps and an atom of the day.",g:["JavaScript","Canvas","Pointer events"]},
+ {t:"Irish ATC Simulator",k:"aviation",art:"radar",f:1,path:"aviation/",demo:"aviation/irish_atc_simulator.html",d:"Play radar controller over Irish airspace: give heading, altitude, speed and hold instructions to traffic around six airports, on a standalone engine that can also run headless.",g:["JavaScript","Canvas","Simulation"]},
+ {t:"Games Hub",k:"games",art:"pixel",f:1,path:"games/",demo:"games/index.html",d:"An arcade of 12 browser games, from Tetris and a minimax Connect 4 to a 3D Rubik's cube and three original sims, sharing navigation, high scores and pause.",g:["Canvas","JavaScript","localStorage","CSS 3D"]},
+ {t:"Chroma Bench",k:"tools",art:"swatch",path:"chroma-bench-color-tool.html",demo:"chroma-bench-color-tool.html",d:"Colour tool with harmonies, gradients, WCAG contrast, colour-blindness simulation and ASE export.",g:["JavaScript","Canvas","SVG"]},
+ {t:"Flight Data Simulator",k:"aviation",art:"radar",path:"aviation/flight_data_simulator.html",demo:"aviation/flight_data_simulator.html",d:"Live departures and arrivals board for Irish routes.",g:["JavaScript","Canvas"]},
+ {t:"Flight Calculator",k:"aviation",art:"radar",path:"aviation/flight-calculator.html",demo:"aviation/flight-calculator.html",d:"Six pilot calculators with live diagrams.",g:["JavaScript","SVG"]},
+ {t:"ISS Tracker",k:"space",art:"orbit",path:"space/iss-tracker.html",demo:"space/iss-tracker.html",d:"The space station live on a world map, with crew.",g:["JavaScript","Canvas","REST APIs"]},
+ {t:"Close Calls",k:"space",art:"orbit",path:"space/close-calls.html",demo:"space/close-calls.html",d:"Log-scale timeline of asteroid impacts and near misses.",g:["JavaScript","SVG"]},
+ {t:"How Electric Cars Work",k:"space",art:"line",path:"engineering/how-electric-cars-work.html",demo:"engineering/how-electric-cars-work.html",d:"Interactive EV vs petrol explainer.",g:["JavaScript","SVG","Web Audio"]},
+ {t:"Catapult Physics",k:"space",art:"line",path:"engineering/catapult_physics.html",demo:"engineering/catapult_physics.html",d:"Trebuchet sandbox with drag, bounce and collisions.",g:["JavaScript","Canvas"]},
+ {t:"Irish Shipwreck Explorer",k:"ireland",art:"map",path:"irish-shipwrecks/",demo:"irish-shipwrecks/index.html",d:"Thousands of INFOMAR wrecks with history playback.",g:["Leaflet","ArcGIS REST"]},
+ {t:"Irish Sea Live Traffic",k:"ireland",art:"map",path:"irish-sea-tracker/",d:"Live AIS ships via a small Python WebSocket server.",g:["Python","aiohttp","Leaflet"]},
+ {t:"Lighthouses of Ireland",k:"ireland",art:"map",path:"ireland-lighthouses/lighthouses.html",demo:"ireland-lighthouses/lighthouses.html",d:"Night-time animation of lighthouse flash patterns.",g:["Canvas","JavaScript"]},
+ {t:"Ireland's Data Centre Boom",k:"ireland",art:"map",path:"ireland-data-centres/",demo:"ireland-data-centres/ireland_data_centres_map_live.html",d:"Maps and charts of Irish data centres and their power use.",g:["Leaflet","Chart.js"]},
+ {t:"The Night the Lights Came On",k:"ireland",art:"map",path:"ireland-electrification/ireland_lights_v2.html",demo:"ireland-electrification/ireland_lights_v2.html",d:"Ireland lighting up during rural electrification.",g:["SVG","JavaScript"]},
+ {t:"Dublin Luas Passenger Flow",k:"ireland",art:"map",path:"luas/",demo:"luas/index.html",d:"Luas stops with CSO ridership data.",g:["Leaflet","Canvas"]},
+ {t:"Teach Sacra: Saggart Heritage",k:"ireland",art:"time",path:"saggart-heritage/",demo:"saggart-heritage/index.html",d:"Five-page local history of Saggart.",g:["HTML","CSS","JavaScript"]},
+ {t:"F1 Toolkit",k:"motor",art:"track",path:"f1/",demo:"f1/f1-mini-game.html",d:"Standings, strategy and aero tools, a race game and an AI predictor.",g:["Python","pandas","Canvas"]},
+ {t:"Galactic Atlas",k:"fandom",art:"stars",path:"star-wars/galactic-atlas-2.html",demo:"star-wars/galactic-atlas-2.html",d:"3D Star Wars galaxy with faction filters.",g:["Three.js","WebGL"]},
+ {t:"Star Wars TV Catalog",k:"fandom",art:"stars",path:"star-wars/star-wars-tv-catalog.html",demo:"star-wars/star-wars-tv-catalog.html",d:"Every series with watch orders.",g:["JavaScript"]},
+ {t:"The Clone Archive",k:"fandom",art:"studs",path:"lego-collection/",demo:"lego-collection/index.html",d:"Searchable catalogue of 89 LEGO Star Wars sets.",g:["JavaScript","JSON","Python"]},
+ {t:"Apple Corner",k:"fandom",art:"swatch",path:"apple/",demo:"apple/cold-open.html",d:"Tkinter chatbot, React upgrade quiz and Apple TV guide.",g:["Python","Tkinter","React"]},
+ {t:"My Movie Library",k:"fandom",art:"stars",path:"my-movie-library.html",demo:"my-movie-library.html",d:"Offline film and TV catalogue with ratings.",g:["HTML","JavaScript"]},
+ {t:"CodeNotes",k:"tools",art:"swatch",path:"codenotes.html",demo:"codenotes.html",d:"Snippet notebook with highlighting and search.",g:["JavaScript","localStorage"]},
+ {t:"Raspberry Pi Projects",k:"hardware",art:"ring",path:"raspberry-pi/",d:"GPS LEGO radar, ADS-B receiver and meal display.",g:["Python","Raspberry Pi","systemd"]}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const enc=p=>p.split("/").map(encodeURIComponent).join("/");
+const src=p=>CONFIG.repo&&p.path?`${CONFIG.repo.replace(/\/$/,"")}/${p.path.endsWith("/")?"tree":"blob"}/main/${enc(p.path)}`:"";
+const demo=p=>CONFIG.pages&&p.demo?`${CONFIG.pages.replace(/\/$/,"")}/${enc(p.demo)}`:"";
+const links=p=>{const a=[demo(p)&&`<a href="${esc(demo(p))}">Live demo ↗</a>`,src(p)&&`<a href="${esc(src(p))}">Source ↗</a>`].filter(Boolean);return a.length?`<div class="links">${a.join("")}</div>`:""};
+const tags=g=>`<div class="tags">${g.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`;
+function rng(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
+function seedOf(t){let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))%2147483647;return h}
+function art(p){
+  const r=rng(seedOf(p.t)),c=CATS[p.k].c,W=300,H=160;let s="";
+  if(p.art==="map"){for(let i=0;i<6;i++){const cx=W*(.4+r()*.2),cy=H*(.4+r()*.2),rx=24+i*24,ry=14+i*14;let d="";for(let a=0;a<=24;a++){const th=a/24*6.283,w=1+(r()-.5)*.18;d+=(a?"L":"M")+(cx+Math.cos(th)*rx*w).toFixed(1)+","+(cy+Math.sin(th)*ry*w).toFixed(1)}s+=`<path d="${d}Z" fill="none" stroke="${c}" stroke-opacity="${.9-i*.13}" stroke-width="2"/>`}for(let i=0;i<10;i++)s+=`<circle cx="${(r()*W).toFixed(0)}" cy="${(r()*H).toFixed(0)}" r="${(3+r()*3).toFixed(1)}" fill="${c}"/>`}
+  else if(p.art==="radar"){const cx=W/2,cy=H*.95;for(let i=1;i<=5;i++)s+=`<circle cx="${cx}" cy="${cy}" r="${i*30}" fill="none" stroke="${c}" stroke-opacity=".5" stroke-width="1.5"/>`;s+=`<path d="M${cx},${cy}L${cx-130},${cy-70}A150,150 0 0,1 ${cx-50},${cy-142}Z" fill="${c}" fill-opacity=".3"/>`;for(let i=0;i<7;i++)s+=`<rect x="${(30+r()*(W-60)).toFixed(0)}" y="${(10+r()*(H-30)).toFixed(0)}" width="8" height="8" fill="${c}"/>`}
+  else if(p.art==="orbit"||p.art==="atom"){const cx=W/2,cy=H/2,A=p.art==="atom";for(let i=0;i<(A?3:4);i++){const rot=A?i*60:-12,rx=A?110:50+i*36,ry=A?32:18+i*12;s+=`<g transform="rotate(${rot} ${cx} ${cy})"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${c}" stroke-opacity=".75" stroke-width="2"/>`;const th=r()*6.28;s+=`<circle cx="${(cx+Math.cos(th)*rx).toFixed(1)}" cy="${(cy+Math.sin(th)*ry).toFixed(1)}" r="6" fill="${c}"/></g>`}s+=`<circle cx="${cx}" cy="${cy}" r="${A?14:18}" fill="${c}"/>`}
+  else if(p.art==="line"){let pts=[];for(let i=0;i<=16;i++)pts.push([i/16*W,H*.55+Math.sin(i*.7+r())*26+(r()-.5)*14]);const d=pts.map(([x,y],i)=>(i?"L":"M")+x.toFixed(0)+","+y.toFixed(0)).join("");const b=pts.map(([x,y],i)=>(i?"L":"M")+x.toFixed(0)+","+(y-18).toFixed(0)).join("")+pts.slice().reverse().map(([x,y])=>"L"+x.toFixed(0)+","+(y+18).toFixed(0)).join("")+"Z";s+=`<path d="${b}" fill="${c}" fill-opacity=".2"/><path d="${d}" fill="none" stroke="${c}" stroke-width="3"/>`}
+  else if(p.art==="pixel"){const z=20;for(let y=0;y<H/z;y++)for(let x=0;x<W/z;x++){const v=r();if(v>.62||y>=5&&v>.25)s+=`<rect x="${x*z+1}" y="${y*z+1}" width="${z-2}" height="${z-2}" fill="${c}" fill-opacity="${(.3+v*.7).toFixed(2)}"/>`}}
+  else if(p.art==="swatch"){for(let i=0;i<8;i++)s+=`<rect x="${i*W/8}" y="0" width="${W/8+1}" height="${H}" fill="${c}" fill-opacity="${(.12+i*.11).toFixed(2)}"/>`}
+  else if(p.art==="track"){const d="M25,120 C50,20 120,30 145,80 S230,150 260,60 S295,20 280,110 Q265,150 150,140 T25,120Z";s+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="10" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-dasharray="8 8"/>`}
+  else if(p.art==="stars"){for(let i=0;i<55;i++)s+=`<circle cx="${(r()*W).toFixed(0)}" cy="${(r()*H).toFixed(0)}" r="${(r()**3*3+.8).toFixed(1)}" fill="${c}" fill-opacity="${(.4+r()*.6).toFixed(2)}"/>`}
+  else if(p.art==="studs"){for(let y=0;y<4;y++)for(let x=0;x<8;x++)s+=`<circle cx="${18+x*38}" cy="${20+y*40}" r="13" fill="${c}" fill-opacity="${(.3+r()*.6).toFixed(2)}"/>`}
+  else if(p.art==="ring"){for(let i=0;i<16;i++){const th=i/16*6.28;s+=`<circle cx="${(W/2+Math.cos(th)*55).toFixed(0)}" cy="${(H/2+Math.sin(th)*55).toFixed(0)}" r="8" fill="${c}" fill-opacity="${i<6?1-i*.13:.15}"/>`}}
+  else if(p.art==="time"){s+=`<line x1="15" y1="${H/2}" x2="${W-15}" y2="${H/2}" stroke="${c}" stroke-width="2"/>`;for(let i=0;i<10;i++){const x=15+i*(W-30)/9,h=12+r()*40;s+=`<line x1="${x}" y1="${H/2}" x2="${x}" y2="${H/2-h}" stroke="${c}" stroke-width="1.5"/><circle cx="${x}" cy="${H/2-h}" r="5" fill="${c}"/>`}}
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
+}
+const E=CONFIG.experience;
+document.getElementById("exp").innerHTML=(E.length?E.map(e=>`<div class="card"><div class="when">${esc(e.when)}</div><div><h3>${e.url?`<a href="${esc(e.url)}">`:""}${esc(e.title)} · ${esc(e.org)}${e.url?" ↗</a>":""}</h3><p>${esc(e.desc)}</p>${tags(e.tags||[])}</div></div>`).join(""):`<div class="slot">Work history goes here. Add roles to <code>CONFIG.experience</code> in this file, newest first, with dates, a line on what you did, and the tools you used.</div>`)+(CONFIG.resume?`<a class="more" href="${esc(CONFIG.resume)}">View full résumé</a>`:"");
+const FEATURED=["Ireland Atlas","Eclipse Calendar","Atomarium","Weather Predict"];
+document.getElementById("feat").innerHTML=FEATURED.map(t=>P.find(p=>p.t===t)).filter(Boolean).map(p=>`<article class="card" style="--c:${CATS[p.k].c}"><div class="thumb">${art(p)}</div><div><span class="cat">${esc(CATS[p.k].n)}</span><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p>${links(p)}${tags(p.g)}</div></article>`).join("");
+const mail=document.getElementById("mail"),mt=document.getElementById("mailtext");
+if(CONFIG.email){mail.href="mailto:"+CONFIG.email;mt.textContent=CONFIG.email}else{mail.textContent="Email address coming soon";mail.setAttribute("aria-disabled","true")}
+const nl=[...document.querySelectorAll("#nav a")];
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)nl.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+en.target.id))}),{rootMargin:"-30% 0px -65% 0px"});
+document.querySelectorAll("main section").forEach(s=>io.observe(s));
+if(matchMedia("(pointer:fine)").matches)addEventListener("pointermove",e=>{document.body.style.setProperty("--mx",e.clientX+"px");document.body.style.setProperty("--my",e.clientY+"px")});
+}
+</script>

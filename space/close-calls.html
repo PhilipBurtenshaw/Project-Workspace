@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Close calls: asteroid encounters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #E6ECF2;
+  --ink: #0F1B2E;
+  --muted: #54647B;
+  --guide: #B3C0CF;
+  --hit: #C4371F;
+  --fly: #1F4E9C;
+  --card: #F4F7FA;
+  --sel: #D5DFEA;
+  --stem: #8CA1BD;
+  --display: 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --pad: 18px;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1322;
+    --ink: #E8EEF7;
+    --muted: #8FA0B8;
+    --guide: #2B3B55;
+    --hit: #FF7A59;
+    --fly: #7FB0FF;
+    --card: #111C31;
+    --sel: #16243D;
+    --stem: #3E5883;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1322;
+  --ink: #E8EEF7;
+  --muted: #8FA0B8;
+  --guide: #2B3B55;
+  --hit: #FF7A59;
+  --fly: #7FB0FF;
+  --card: #111C31;
+  --sel: #16243D;
+  --stem: #3E5883;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); background: var(--bg); }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
+}
+main { max-width: 720px; margin: 0 auto; }
+
+.head { padding: 30px var(--pad) 4px; }
+h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(3.6rem, 18vw, 6.8rem);
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+  margin: 0 0 16px;
+}
+.lede { font-size: 1.05rem; line-height: 1.55; max-width: 34em; margin: 0; }
+
+.controls { padding: 18px var(--pad) 0; display: grid; gap: 10px; }
+.ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctl-label { font: 600 0.82rem var(--display); color: var(--muted); width: 3rem; }
+.ctl button, .pill {
+  font: 600 0.85rem var(--display);
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--guide);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ctl button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
+
+.legend {
+  padding: 14px var(--pad) 0;
+  display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center;
+  font: 400 0.8rem var(--display); color: var(--muted);
+}
+.legend .k { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; border-radius: 50%; flex: none; }
+.sw.hit { background: var(--hit); }
+.sw.fly { background: var(--fly); }
+.sw.ahead { background: var(--bg); border: 2px solid var(--fly); }
+.sw.size { background: var(--muted); }
+
+.plot { padding: 0 var(--pad); margin-top: 16px; }
+.axis {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  height: 46px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--guide);
+}
+.axis .inner { position: relative; height: 100%; }
+.tick {
+  position: absolute; top: 0; bottom: 0;
+  border-left: 1px solid var(--guide);
+  padding: 0 0 5px 5px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  font: 600 0.7rem/1.2 var(--display);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tick span { font-weight: 400; }
+.tick.left {
+  transform: translateX(-100%);
+  border-left: 0; border-right: 1px solid var(--guide);
+  padding: 0 5px 5px 0; text-align: right;
+}
+
+.list { position: relative; }
+.guide { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--guide); pointer-events: none; }
+
+.row {
+  position: absolute; left: 0; right: 0;
+  height: 54px;
+  margin: 0; padding: 0; border: 0; background: none;
+  text-align: left; cursor: pointer;
+  font-family: var(--display); color: var(--ink);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+}
+.row::before {
+  content: ''; position: absolute; top: 2px; bottom: 2px;
+  left: calc(var(--pad) * -1); right: calc(var(--pad) * -1);
+  background: transparent; transition: background 0.2s;
+}
+.row[aria-pressed="true"]::before { background: var(--sel); }
+.row.off { opacity: 0; pointer-events: none; }
+.row:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
+.l1 { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-top: 7px; }
+.name { font-weight: 700; font-size: 0.98rem; letter-spacing: -0.01em; }
+.date { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.track { position: relative; display: block; height: 24px; margin-top: 3px; }
+.stem { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--stem); }
+.dot { position: absolute; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
+.dot.hit { background: var(--hit); }
+.dot.fly { background: var(--fly); }
+.dot.ahead { background: var(--bg); border: 2px solid var(--fly); }
+.row[aria-pressed="true"] .dot { box-shadow: 0 0 0 2px var(--sel), 0 0 0 3.5px var(--ink); }
+.list.animate .dot { transition: left 1s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s); }
+.list.animate .stem { transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s); }
+
+.detail {
+  position: sticky; bottom: 0; z-index: 6;
+  margin-top: 14px;
+  background: var(--card);
+  border-top: 1.5px solid var(--ink);
+  padding: 14px var(--pad) calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.d-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.detail h2 { font: 800 1.4rem/1.1 var(--display); letter-spacing: -0.02em; margin: 0; }
+.d-date { font: 600 0.82rem var(--display); color: var(--muted); white-space: nowrap; }
+.d-status { margin: 3px 0 8px; font: 700 0.84rem var(--display); }
+.d-status.hit { color: var(--hit); }
+.d-status.fly, .d-status.ahead { color: var(--fly); }
+.stats { display: flex; gap: 20px; margin-bottom: 2px; }
+.stat b { display: block; font: 800 1.15rem/1.1 var(--display); letter-spacing: -0.02em; }
+.stat span { display: block; font: 400 0.72rem/1.25 var(--display); color: var(--muted); max-width: 9.5em; margin-top: 2px; }
+.d-note { font-size: 0.93rem; line-height: 1.5; margin: 0; }
+.d-more { margin-top: 10px; }
+.d-more[hidden] { display: none; }
+.d-toggle { font: 600 0.85rem var(--display); background: none; border: 0; padding: 8px 0 0; color: var(--fly); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.d-cmp { font-size: 0.85rem; line-height: 1.4; color: var(--muted); margin: 6px 0 0; }
+
+.orbit { padding: 38px var(--pad) 0; }
+.sec { font: 800 1.6rem/1.1 var(--display); letter-spacing: -0.03em; margin: 0 0 8px; }
+.sec-note { font-size: 0.92rem; line-height: 1.5; color: var(--muted); margin: 0; max-width: 36em; }
+.orbit svg { display: block; width: 100%; max-width: 460px; margin: 12px auto 0; }
+.o-ring { fill: none; stroke: var(--guide); stroke-width: 1; }
+.o-ring.dash { stroke-dasharray: 3 4; }
+.o-earth { fill: var(--ink); }
+.o-moon { fill: var(--muted); }
+.o-lbl { font: 600 10px var(--display); fill: var(--muted); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.o-lbl.strong { fill: var(--ink); }
+.o-path { fill: none; stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: 4 3; }
+.o-path.ghost { stroke: var(--hit); opacity: 0.8; }
+.o-ghost { fill: none; stroke: var(--hit); stroke-width: 2; stroke-dasharray: 3 2; }
+.o-dot.hit { fill: var(--hit); }
+.o-dot.fly { fill: var(--fly); }
+.o-dot.ahead { fill: var(--bg); stroke: var(--fly); stroke-width: 2; }
+.o-sel { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.o-g { cursor: pointer; outline: none; }
+.o-g:focus-visible .o-area { stroke: var(--fly); stroke-width: 2; }
+.whatif { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--guide); }
+.whatif label { display: block; font: 700 0.98rem/1.3 var(--display); margin-bottom: 10px; }
+.whatif input[type="range"] { width: 100%; accent-color: var(--fly); margin: 4px 0; }
+.wi-out { font: 800 1.25rem/1.1 var(--display); letter-spacing: -0.02em; margin: 8px 0 6px; }
+.wi-text { font-size: 0.95rem; line-height: 1.5; margin: 0 0 12px; }
+.pill:disabled { opacity: 0.4; cursor: default; }
+.foot { padding: 24px var(--pad) 44px; font-size: 0.85rem; line-height: 1.55; color: var(--muted); }
+.foot p { margin: 0 0 10px; max-width: 40em; }
+.foot a { color: var(--fly); }
+
+@media (prefers-reduced-motion: reduce) {
+  .row, .row::before, .list.animate .dot, .list.animate .stem { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <h1>Close calls</h1>
+    <p class="lede">Asteroids that hit Earth or came near it, plus two still to come. Each row is one asteroid: the further right its dot, the further away it stayed. Tap a row for the story.</p>
+  </header>
+
+  <section class="controls" aria-label="Filter and order">
+    <div class="ctl" role="group" aria-label="Show"><span class="ctl-label">Show</span>
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="hit" aria-pressed="false">Hit Earth</button>
+      <button type="button" data-filter="fly" aria-pressed="false">Passed by</button>
+      <button type="button" data-filter="ahead" aria-pressed="false">Still ahead</button>
+    </div>
+    <div class="ctl" role="group" aria-label="Order"><span class="ctl-label">Order</span>
+      <button type="button" data-sort="closest" aria-pressed="true">Closest</button>
+      <button type="button" data-sort="date" aria-pressed="false">Date</button>
+      <button type="button" data-sort="size" aria-pressed="false">Size</button>
+    </div>
+  </section>
+
+  <div class="legend" aria-hidden="true">
+    <span class="k"><i class="sw hit" style="width:10px;height:10px"></i>Hit Earth</span>
+    <span class="k"><i class="sw fly" style="width:10px;height:10px"></i>Passed by</span>
+    <span class="k"><i class="sw ahead" style="width:10px;height:10px"></i>Still ahead</span>
+  </div>
+  <div class="legend" id="sizeLegend" aria-hidden="true"><span>Dot size shows width:</span></div>
+
+  <section class="plot" aria-label="Encounters ranked by miss distance">
+    <div class="axis"><div class="inner" id="axis"></div></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section class="orbit" aria-label="Top-down view to scale">
+    <h2 class="sec">To scale</h2>
+    <p class="sec-note">A top-down view with Earth at the center. Each dot sits at its real closest distance. The direction it came from is invented, so treat the dashed path as a sketch.</p>
+    <div class="ctl" role="group" aria-label="Scale" style="margin-top:14px"><span class="ctl-label">Scale</span>
+      <button type="button" data-zoom="near" aria-pressed="true">Near Earth</button>
+      <button type="button" data-zoom="moon" aria-pressed="false">Out to the Moon</button>
+    </div>
+    <svg id="orbit" viewBox="0 0 340 340" role="group" aria-label="Asteroid miss distances, seen from above"></svg>
+    <p class="sec-note" id="orbitNote"></p>
+    <div class="whatif">
+      <label for="wi" id="wiLabel"></label>
+      <input id="wi" type="range" min="0" max="1000" step="1" value="0">
+      <p class="wi-out" id="wiOut"></p>
+      <p class="wi-text" id="wiText"></p>
+      <button type="button" class="pill" id="wiReset">Reset to real distance</button>
+    </div>
+  </section>
+
+  <section class="detail" id="detail" aria-live="polite"></section>
+
+  <footer class="foot">
+    <p>A hand-picked selection of well-documented encounters, not a live feed. Figures are rounded from public NASA/JPL and observatory records, sizes are estimates, and distances are measured from the center of Earth.</p>
+    <p>To follow the objects that could actually hit us, see NASA's <a href="https://cneos.jpl.nasa.gov/sentry/" target="_blank" rel="noopener">Sentry impact monitoring system</a>.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var EARTH_R = 6371, GEO = 42164, MOON = 384400;
+  var MIN = 5500, MAX = 800000, ROW = 54;
+
+  var DATA = [
+    { id: 'tc3', name: '2008 TC3', date: '2008-10-07', km: EARTH_R, size: 4, sizeText: '4 m', kind: 'hit', seen: true,
+      note: 'The first asteroid ever found before it hit Earth. Spotted about 19 hours ahead, it broke up over the Nubian Desert in Sudan, and pieces were later recovered.' },
+    { id: 'aa14', name: '2014 AA', date: '2014-01-02', km: EARTH_R, size: 3, sizeText: '3 m', kind: 'hit', seen: true,
+      note: 'Found only hours before, on New Year\u2019s Day. It came down over the Atlantic, where almost nobody could see it.' },
+    { id: 'la18', name: '2018 LA', date: '2018-06-02', km: EARTH_R, size: 3, sizeText: '3 m', kind: 'hit', seen: true,
+      note: 'Found about eight hours ahead. It blazed over Botswana, and meteorite fragments were later collected.' },
+    { id: 'eb5', name: '2022 EB5', date: '2022-03-11', km: EARTH_R, size: 2, sizeText: '2 m', kind: 'hit', seen: true,
+      note: 'Found about two hours before it burned up over the North Atlantic.' },
+    { id: 'wj1', name: '2022 WJ1', date: '2022-11-19', km: EARTH_R, size: 1, sizeText: '1 m', kind: 'hit', seen: true,
+      note: 'Found about three hours ahead. It burned up over southern Ontario, Canada.' },
+    { id: 'bx1', name: '2024 BX1', date: '2024-01-21', km: EARTH_R, size: 1, sizeText: '1 m', kind: 'hit', seen: true,
+      note: 'Found about three hours ahead. It lit up the sky near Berlin, and pieces were recovered.' },
+    { id: 'rw1', name: '2024 RW1', date: '2024-09-04', km: EARTH_R, size: 1, sizeText: '1 m', kind: 'hit', seen: true,
+      note: 'Found about eight hours ahead. It streaked over the Philippines and burned up.' },
+    { id: 'chely', name: 'Chelyabinsk meteor', date: '2013-02-15', km: EARTH_R, size: 20, sizeText: '20 m', kind: 'hit', seen: false,
+      note: 'The one nobody saw coming. It exploded over Russia, and the shock wave broke windows across the city and injured more than 1,000 people.' },
+
+    { id: 'vt4', name: '2020 VT4', date: '2020-11-13', km: 6750, size: 7, sizeText: '5\u201310 m', kind: 'fly',
+      note: 'The closest known flyby that still missed Earth: about 400 km above the South Pacific, roughly the height of the space station. It was only spotted after it passed.' },
+    { id: 'qg', name: '2020 QG', date: '2020-08-16', km: 9320, size: 4, sizeText: '3\u20136 m', kind: 'fly',
+      note: 'Spotted about six hours after it passed, roughly 2,950 km up. Earth\u2019s gravity noticeably bent its path.' },
+    { id: 'bu', name: '2023 BU', date: '2023-01-27', km: 9970, size: 5, sizeText: '4\u20138 m', kind: 'fly',
+      note: 'Passed about 3,600 km above the southern tip of South America. Earth\u2019s gravity pulled it into a new orbit.' },
+    { id: 'cq1', name: '2011 CQ1', date: '2011-02-04', km: 11850, size: 1, sizeText: '1 m', kind: 'fly',
+      note: 'About a meter across, it passed roughly 5,500 km up, well inside the ring of geostationary satellites.' },
+    { id: 'md', name: '2011 MD', date: '2011-06-27', km: 18700, size: 10, sizeText: '10 m', kind: 'fly',
+      note: 'Roughly 10 m across, it passed about 12,000 km above the surface.' },
+    { id: 'duende', name: '2012 DA14', date: '2013-02-15', km: 34100, size: 30, sizeText: '30 m', kind: 'fly',
+      note: 'Predicted a year in advance, nicknamed Duende. The same day, a separate and unseen rock hit Russia (see Chelyabinsk). The two were unrelated.' },
+    { id: 'ok', name: '2019 OK', date: '2019-07-25', km: 73000, size: 100, sizeText: '60\u2013130 m', kind: 'fly',
+      note: 'Found only days before it passed inside the Moon\u2019s orbit. Size estimates run from about 60 to 130 m.' },
+    { id: 'yu55', name: '2005 YU55', date: '2011-11-08', km: 324600, size: 400, sizeText: '400 m', kind: 'fly',
+      note: 'Big enough for radar to image it as it swept inside the Moon\u2019s orbit.' },
+    { id: 'tb145', name: '2015 TB145', date: '2015-10-31', km: 486000, size: 600, sizeText: '600 m', kind: 'fly',
+      note: 'Passed on Halloween 2015. Roughly 600 m across, it was spotted only about three weeks earlier.' },
+
+    { id: 'an10', name: '1999 AN10', date: '2027-08-07', km: 385000, size: 1000, sizeText: '1 km', kind: 'fly',
+      note: 'Will pass at roughly the Moon\u2019s distance. About a kilometer across, with no impact expected.' },
+    { id: 'apophis', name: '99942 Apophis', date: '2029-04-13', km: 38400, size: 340, sizeText: '340 m', kind: 'fly',
+      note: 'A 340 m asteroid will pass closer than geostationary satellites. NASA has ruled out an impact for at least the next 100 years. People in parts of Europe, Africa and Asia should see it without a telescope.' }
+  ];
+
+  var today = new Date().toISOString().slice(0, 10);
+  DATA.forEach(function (d) {
+    d.state = d.kind === 'hit' ? 'hit' : (d.date > today ? 'ahead' : 'fly');
+  });
+
+  var LMIN = Math.log10(MIN), LSPAN = Math.log10(MAX) - LMIN;
+  function pct(km) { return (Math.log10(km) - LMIN) / LSPAN * 100; }
+  function radius(size) { return 2.6 + 2.1 * Math.log10(size); }
+  function sig3(n) { return Number(n.toPrecision(3)).toLocaleString('en-US'); }
+  function fmtDate(s) {
+    return new Date(s + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  var state = { filter: 'all', sort: 'closest', selected: 'apophis', zoom: 'near', wi: 0, vis: {}, open: false };
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var listEl = document.getElementById('list');
+  var axisEl = document.getElementById('axis');
+  var detailEl = document.getElementById('detail');
+  var byId = {};
+
+  // Reference lines: axis ticks and guides through the list
+  [
+    { km: EARTH_R, label: 'Surface', sub: '6,371 km', left: false },
+    { km: GEO, label: 'Geostationary', sub: '42,164 km', left: false },
+    { km: MOON, label: 'Moon', sub: '384,400 km', left: true }
+  ].forEach(function (t) {
+    var tick = document.createElement('div');
+    tick.className = 'tick' + (t.left ? ' left' : '');
+    tick.style.left = pct(t.km) + '%';
+    tick.innerHTML = t.label + '<span>' + t.sub + '</span>';
+    axisEl.appendChild(tick);
+    var g = document.createElement('div');
+    g.className = 'guide';
+    g.style.left = pct(t.km) + '%';
+    listEl.appendChild(g);
+  });
+
+  // Size legend
+  var legend = document.getElementById('sizeLegend');
+  [3, 30, 300].forEach(function (s) {
+    var k = document.createElement('span');
+    k.className = 'k';
+    var d = radius(s) * 2;
+    k.innerHTML = '<i class="sw size" style="width:' + d + 'px;height:' + d + 'px"></i>' + s + ' m';
+    legend.appendChild(k);
+  });
+
+  // Rows
+  var surfaceX = pct(EARTH_R);
+  DATA.forEach(function (d, i) {
+    var x = pct(d.km);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'row';
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', d.name + ', ' + fmtDate(d.date) + ', ' + (d.state === 'hit' ? 'hit Earth' : d.state === 'ahead' ? 'still ahead' : 'passed by'));
+    var r = radius(d.size), dia = r * 2;
+    b.innerHTML =
+      '<span class="l1"><span class="name">' + d.name + '</span><span class="date">' + fmtDate(d.date) + '</span></span>' +
+      '<span class="track"><i class="stem"></i><i class="dot ' + d.state + '" style="width:' + dia + 'px;height:' + dia + 'px"></i></span>';
+    b.style.setProperty('--d', (i * 0.03) + 's');
+    var stem = b.querySelector('.stem'), dot = b.querySelector('.dot');
+    stem.style.left = surfaceX + '%';
+    stem.style.width = '0%';
+    dot.style.left = surfaceX + '%';
+    b._final = { x: x, w: Math.max(0, x - surfaceX) };
+    b._stem = stem; b._dot = dot;
+    b.addEventListener('click', function () { select(d.id); });
+    listEl.appendChild(b);
+    byId[d.id] = b;
+  });
+
+  function applyFinal() {
+    DATA.forEach(function (d) {
+      var b = byId[d.id];
+      b._stem.style.width = b._final.w + '%';
+      b._dot.style.left = b._final.x + '%';
+    });
+  }
+  if (reduce) {
+    applyFinal();
+  } else {
+    listEl.classList.add('animate');
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        applyFinal();
+        setTimeout(function () { listEl.classList.remove('animate'); }, 1800);
+      });
+    });
+  }
+
+  function compare(d) {
+    if (d.state === 'hit') return '';
+    if (d.km < GEO) return 'Closer than geostationary satellites, which orbit at 42,164 km.';
+    if (d.km < MOON * 0.95) return 'Inside the Moon\u2019s orbit.';
+    if (d.km <= MOON * 1.05) return 'About as far away as the Moon.';
+    return 'Beyond the Moon\u2019s orbit.';
+  }
+  function stat(v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; }
+
+  function renderDetail() {
+    var d = DATA.filter(function (x) { return x.id === state.selected; })[0];
+    if (!d) { detailEl.innerHTML = '<p class="d-note">Tap a row to see the story.</p>'; return; }
+    var label = { hit: 'Hit Earth', fly: 'Passed by', ahead: 'Still ahead' }[d.state];
+    var stats;
+    if (d.state === 'hit') {
+      stats = stat(d.sizeText, 'across (estimate)') + stat(d.seen ? 'Yes' : 'No', 'spotted before impact');
+    } else {
+      var p = d.km / MOON * 100;
+      stats = stat(sig3(d.km - EARTH_R) + ' km', 'above the surface') +
+        (p < 100 ? stat(Number(p.toPrecision(2)) + '%', 'of the way to the Moon')
+                 : stat((d.km / MOON).toFixed(2) + '\u00d7', 'the Moon\u2019s distance')) +
+        stat(d.sizeText, 'across (estimate)');
+    }
+    var cmp = compare(d);
+    detailEl.innerHTML =
+      '<div class="d-top"><h2>' + d.name + '</h2><span class="d-date">' + fmtDate(d.date) + '</span></div>' +
+      '<p class="d-status ' + d.state + '">' + label + '</p>' +
+      '<div class="stats">' + stats + '</div>' +
+      '<div class="d-more"' + (state.open ? '' : ' hidden') + ' id="dMore"><p class="d-note">' + d.note + '</p>' +
+      (cmp ? '<p class="d-cmp">' + cmp + '</p>' : '') + '</div>' +
+      '<button type="button" class="d-toggle" aria-expanded="' + state.open + '" aria-controls="dMore">' + (state.open ? 'Hide the story' : 'Read the story') + '</button>';
+  }
+
+  function render() {
+    var vis = DATA.filter(function (d) { return state.filter === 'all' || d.state === state.filter; });
+    vis.sort(function (a, b) {
+      if (state.sort === 'size') return b.size - a.size || (a.date < b.date ? -1 : 1);
+      if (state.sort === 'date') return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
+      return a.km - b.km || (a.date < b.date ? -1 : 1);
+    });
+    var pos = {};
+    vis.forEach(function (d, i) { pos[d.id] = i; });
+    DATA.forEach(function (d) {
+      var b = byId[d.id];
+      var on = pos[d.id] !== undefined;
+      var i = on ? pos[d.id] : vis.length;
+      b.style.transform = 'translateY(' + (i * ROW) + 'px)';
+      b.classList.toggle('off', !on);
+      b.disabled = !on;
+      b.tabIndex = on ? 0 : -1;
+      b.setAttribute('aria-pressed', String(d.id === state.selected));
+    });
+    listEl.style.height = (vis.length * ROW) + 'px';
+    state.vis = pos;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-filter') === state.filter));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-sort') === state.sort));
+    });
+    renderDetail();
+    renderOrbit();
+    syncWhatIf();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (btn) {
+    btn.addEventListener('click', function () { state.filter = btn.getAttribute('data-filter'); render(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (btn) {
+    btn.addEventListener('click', function () { state.sort = btn.getAttribute('data-sort'); render(); });
+  });
+
+  // ---- selection, what-if and orbit view ----
+  function sel() { return DATA.filter(function (x) { return x.id === state.selected; })[0]; }
+  function actualAlt(d) { return d.state === 'hit' ? 0 : Math.max(0, d.km - EARTH_R); }
+  function select(id) { state.selected = id; state.wi = actualAlt(sel()); render(); }
+
+  var WLO = 1, WHI = Math.log10(500000);
+  function altFromS(v) { v = +v; return v <= 0 ? 0 : Math.pow(10, WLO + v / 1000 * (WHI - WLO)); }
+  function sFromAlt(a) { return a <= 0 ? 0 : Math.round((Math.log10(Math.max(a, 10)) - WLO) / (WHI - WLO) * 1000); }
+
+  var wiEl = document.getElementById('wi');
+  var wiLabel = document.getElementById('wiLabel');
+  var wiOut = document.getElementById('wiOut');
+  var wiText = document.getElementById('wiText');
+  var wiReset = document.getElementById('wiReset');
+  var svgEl = document.getElementById('orbit');
+  var noteEl = document.getElementById('orbitNote');
+
+  function whereText(alt) {
+    if (alt < 100) return 'Inside the atmosphere, so this would no longer be a flyby.';
+    if (alt < 2000) return 'In low orbit, where the space station (about 420 km up) and most satellites fly.';
+    if (alt < 35786) return 'Above low orbit and below the geostationary ring (35,786 km up), among navigation satellites.';
+    if (alt < MOON * 0.95 - EARTH_R) return 'Beyond the satellites, inside the Moon\u2019s orbit.';
+    return 'About the Moon\u2019s distance or farther.';
+  }
+  function factor(x) { return x >= 10 ? String(Math.round(x)) : x.toFixed(1); }
+
+  function updateWhatIfText() {
+    var d = sel(), a = state.wi, act = actualAlt(d);
+    wiOut.textContent = a <= 0 ? 'At the surface' : sig3(a) + ' km above the surface';
+    var same = Math.abs(a - act) <= Math.max(0.03 * act, 5);
+    var cmp;
+    if (same) {
+      cmp = d.state === 'hit' ? 'That is what really happened: it hit.' : 'That is the real distance.';
+    } else if (a < act) {
+      cmp = 'That is ' + factor(act / Math.max(a, 1)) + '\u00d7 closer than it really passed.';
+    } else if (d.state === 'hit') {
+      cmp = a < 100 ? 'Still a hit.' : 'It would have missed Earth.';
+    } else {
+      cmp = 'That is ' + factor(a / Math.max(act, 1)) + '\u00d7 farther than it really passed.';
+    }
+    wiText.textContent = whereText(a) + ' ' + cmp;
+    wiReset.disabled = same;
+    wiEl.setAttribute('aria-valuetext', wiOut.textContent);
+  }
+  function syncWhatIf() {
+    wiLabel.textContent = 'What if ' + sel().name + ' had passed somewhere else?';
+    wiEl.value = sFromAlt(state.wi);
+    updateWhatIfText();
+  }
+
+  function ang(d) { return -Math.PI / 2 + DATA.indexOf(d) * 2.39996323; }
+  function f1(n) { return n.toFixed(1); }
+
+  function renderOrbit() {
+    var C = 170, R = 154;
+    var vmax = state.zoom === 'near' ? 80000 : 500000, k = R / vmax;
+    var hadFocus = svgEl.contains(document.activeElement);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-zoom]'), function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-zoom') === state.zoom));
+    });
+
+    var geoR = GEO * k, moonR = MOON * k, er = Math.max(EARTH_R * k, 1.8);
+    var s = '<defs><clipPath id="oc"><circle cx="' + C + '" cy="' + C + '" r="' + (R + 6) + '"/></clipPath></defs>';
+
+    if (geoR <= R) s += '<circle class="o-ring" cx="' + C + '" cy="' + C + '" r="' + f1(geoR) + '"/>';
+    if (moonR <= R + 2) {
+      s += '<circle class="o-ring dash" cx="' + C + '" cy="' + C + '" r="' + f1(moonR) + '"/>';
+      var ma = 0.44, mx = C + Math.cos(ma) * moonR, my = C + Math.sin(ma) * moonR;
+      s += '<circle class="o-moon" cx="' + f1(mx) + '" cy="' + f1(my) + '" r="4"/>';
+      s += '<text class="o-lbl" x="' + f1(mx + 8) + '" y="' + f1(my + 4) + '">Moon</text>';
+      s += '<text class="o-lbl" x="' + C + '" y="' + f1(C - moonR - 6) + '" text-anchor="middle">The Moon\u2019s orbit</text>';
+    }
+    if (state.zoom === 'near') {
+      s += '<text class="o-lbl" x="' + C + '" y="' + f1(C + geoR + 12) + '" text-anchor="middle">Geostationary ring</text>';
+    }
+
+    var d = sel(), th = ang(d), cs = Math.cos(th), sn = Math.sin(th);
+    var selVisible = state.vis[d.id] !== undefined;
+    s += '<g clip-path="url(#oc)">';
+    if (selVisible) {
+      if (d.state === 'hit') {
+        s += '<line class="o-path" x1="' + f1(C + cs * R) + '" y1="' + f1(C + sn * R) + '" x2="' + C + '" y2="' + C + '"/>';
+      } else if (d.km * k <= R) {
+        var r0 = d.km * k, px = C + cs * r0, py = C + sn * r0;
+        s += '<line class="o-path" x1="' + f1(px + sn * 320) + '" y1="' + f1(py - cs * 320) + '" x2="' + f1(px - sn * 320) + '" y2="' + f1(py + cs * 320) + '"/>';
+      }
+    }
+    var actual = actualAlt(d);
+    var ghostShown = false, ghostOff = false;
+    if (selVisible && Math.abs(state.wi - actual) > Math.max(0.03 * actual, 5)) {
+      var gr = (EARTH_R + state.wi) * k;
+      if (gr <= R) {
+        var gx = C + cs * gr, gy = C + sn * gr;
+        s += '<line class="o-path ghost" x1="' + f1(gx + sn * 320) + '" y1="' + f1(gy - cs * 320) + '" x2="' + f1(gx - sn * 320) + '" y2="' + f1(gy + cs * 320) + '"/>';
+        ghostShown = { x: gx, y: gy };
+      } else { ghostOff = true; }
+    }
+    s += '</g>';
+
+    s += '<circle class="o-earth" cx="' + C + '" cy="' + C + '" r="' + f1(er) + '"/>';
+    if (state.zoom === 'near') s += '<text class="o-lbl strong" x="' + C + '" y="' + f1(C + er + 12) + '" text-anchor="middle">Earth</text>';
+
+    var hidden = 0, selPos = null;
+    DATA.forEach(function (o) {
+      if (state.vis[o.id] === undefined) return;
+      var r = (o.state === 'hit' ? EARTH_R : o.km) * k;
+      if (r > R + 1) { hidden++; return; }
+      var a = ang(o), x = C + Math.cos(a) * r, y = C + Math.sin(a) * r;
+      var dr = Math.max(3, radius(o.size) * 0.8);
+      s += '<g class="o-g" data-id="' + o.id + '" tabindex="0" role="button" aria-label="' + o.name + '">' +
+        '<title>' + o.name + '</title>' +
+        '<circle class="o-area" cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(dr + 7) + '" fill="none" pointer-events="all"/>' +
+        '<circle class="o-dot ' + o.state + '" cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(dr) + '"/>' +
+        (o.id === state.selected ? '<circle class="o-sel" cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(dr + 4) + '"/>' : '') +
+        '</g>';
+      if (o.id === state.selected) selPos = { x: x, y: y, dr: dr };
+    });
+
+    if (ghostShown) {
+      s += '<circle class="o-ghost" cx="' + f1(ghostShown.x) + '" cy="' + f1(ghostShown.y) + '" r="6"/>';
+      s += '<text class="o-lbl" x="' + f1(Math.min(300, Math.max(40, ghostShown.x))) + '" y="' + f1(ghostShown.y + (sn >= 0 ? 20 : -12)) + '" text-anchor="middle" style="fill:var(--hit)">what if</text>';
+    }
+    if (selPos) {
+      var ly = selPos.y + (sn >= 0 ? -(selPos.dr + 9) : selPos.dr + 16);
+      s += '<text class="o-lbl strong" x="' + f1(Math.min(300, Math.max(40, selPos.x))) + '" y="' + f1(ly) + '" text-anchor="middle">' + d.name + '</text>';
+    }
+    svgEl.innerHTML = s;
+    if (hadFocus) {
+      var fe = svgEl.querySelector('[data-id="' + state.selected + '"]');
+      if (fe && fe.focus) fe.focus();
+    }
+
+    var msg = [];
+    if (hidden > 0) msg.push(hidden + (hidden === 1 ? ' asteroid is' : ' asteroids are') + ' farther out than this view reaches. Switch to \u201cOut to the Moon\u201d to see ' + (hidden === 1 ? 'it' : 'them') + '.');
+    if (ghostOff) msg.push('Your what-if distance is beyond this view.');
+    noteEl.textContent = msg.join(' ');
+  }
+
+  svgEl.addEventListener('click', function (e) {
+    var g = e.target.closest ? e.target.closest('[data-id]') : null;
+    if (g) select(g.getAttribute('data-id'));
+  });
+  svgEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var g = e.target.closest ? e.target.closest('[data-id]') : null;
+    if (g) { e.preventDefault(); select(g.getAttribute('data-id')); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-zoom]'), function (btn) {
+    btn.addEventListener('click', function () { state.zoom = btn.getAttribute('data-zoom'); renderOrbit(); });
+  });
+  wiEl.addEventListener('input', function () {
+    state.wi = altFromS(wiEl.value);
+    updateWhatIfText();
+    renderOrbit();
+  });
+  wiReset.addEventListener('click', function () {
+    state.wi = actualAlt(sel());
+    syncWhatIf();
+    renderOrbit();
+  });
+
+  detailEl.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.d-toggle')) { state.open = !state.open; renderDetail(); }
+  });
+
+  state.wi = actualAlt(sel());
+  render();
+})();
+</script>
+</body>
+</html>

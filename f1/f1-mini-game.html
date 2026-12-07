@@ -1,0 +1,468 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Formula 1 Mini Game</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;1,700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: race console. HUD strip on top, track canvas centre, timing tower beside it on wide screens, touch controls underneath on phones. Single committed dark look (pit-wall screen). */
+:root{
+  --bg:#0d0f12;
+  --panel:#15181d;
+  --line:#272c34;
+  --fg:#eceff3;
+  --muted:#8a929e;
+  --accent:#ff2e1f;
+  --go:#2bd46a;
+  --display:'Titillium Web','Segoe UI',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{
+  color:var(--fg);font-family:var(--display);font-size:15px;
+  padding-block:16px 28px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.app{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px}
+h1{margin:0;font-size:clamp(24px,4.4vw,36px);font-weight:700;font-style:italic;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;line-height:1}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.stat{background:var(--panel);padding:10px 14px;min-width:0}
+.stat b{display:block;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stat i{display:block;font-style:normal;font-family:var(--mono);font-weight:500;font-size:clamp(18px,3.4vw,26px);font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+.race{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px;align-items:start}
+.stage{position:relative;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#1a3326}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2}
+.lights{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px 12px;background:rgba(10,11,13,.82);border-radius:6px;opacity:0;transition:opacity .2s}
+.lights.on{opacity:1}
+.lights u{width:clamp(14px,3vw,24px);aspect-ratio:1;border-radius:50%;background:#2a1213;display:block;border:1px solid #3a1c1d}
+.lights u.lit{background:var(--accent);border-color:#ff7a70;box-shadow:0 0 14px rgba(255,46,31,.8)}
+.lights.go u{background:var(--go);border-color:#7dffaa;box-shadow:0 0 14px rgba(43,212,106,.8)}
+.toast{position:absolute;left:12px;bottom:12px;padding:6px 10px;background:rgba(10,11,13,.85);border-left:3px solid var(--accent);font-family:var(--mono);font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+.card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,9,11,.74)}
+.card[hidden]{display:none}
+.card>div{max-width:380px;width:100%;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:26px;font-weight:700;font-style:italic;text-transform:uppercase;line-height:1.05;text-wrap:balance}
+.card p{margin:0;color:var(--muted);line-height:1.45}
+.laps{font-family:var(--mono);font-size:13px;display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.laps span{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:3px}
+button.go{appearance:none;border:0;border-radius:3px;background:var(--accent);color:#fff;font:700 17px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:12px 18px;cursor:pointer}
+button.go:hover{background:#ff4a3c}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hint{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tower{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tower h3{margin:0;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.tower ol{list-style:none;margin:0;padding:0}
+.tower li{display:grid;grid-template-columns:22px 6px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-weight:600}
+.tower li:last-child{border-bottom:0}
+.tower li.me{background:rgba(255,46,31,.12)}
+.tower li em{font-style:normal;font-family:var(--mono);color:var(--muted);font-size:12px;font-weight:400}
+.tower li s{display:block;width:6px;height:20px;border-radius:1px;text-decoration:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{appearance:none;border:1px solid var(--line);background:#0f1215;color:var(--muted);font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:3px;cursor:pointer}
+.chips button[aria-pressed="true"]{border-color:var(--accent);color:var(--fg)}
+.lbl{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.mute{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 12px var(--display);letter-spacing:.1em;text-transform:uppercase;padding:7px 12px;border-radius:3px;cursor:pointer}
+.stat i.low{color:var(--accent)}
+.pads{display:none;justify-content:space-between;gap:12px;touch-action:none}
+.pads div{display:flex;gap:10px}
+.pads button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;font:700 15px var(--display);letter-spacing:.08em;text-transform:uppercase;width:78px;height:64px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pads button.on{background:#262b33;border-color:var(--accent)}
+.pads button.gas{border-color:#1d5a37}
+@media (pointer:coarse){.pads{display:flex}.hint.kb{display:none}}
+@media (max-width:760px){.race{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.lights,.toast{transition:none}}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div class="app">
+  <header>
+    <h1>Formula 1 <span>Mini Game</span></h1>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="sub">5 laps &middot; 4 cars &middot; pit for tyres</div><button class="mute" id="muteBtn" type="button" aria-pressed="false">Sound on</button></div>
+  </header>
+
+  <section class="hud" aria-label="Race data">
+    <div class="stat"><b>Lap</b><i id="hLap">1/3</i></div>
+    <div class="stat"><b>Position</b><i id="hPos">P3</i></div>
+    <div class="stat"><b>Lap time</b><i id="hTime">0:00.000</i></div>
+    <div class="stat"><b>Best lap</b><i id="hBest">--</i></div>
+    <div class="stat"><b>Tyres</b><i id="hTyre">100%</i></div>
+    <div class="stat"><b>Speed</b><i id="hSpd">0 km/h</i></div>
+  </section>
+
+  <div class="race">
+    <div class="stage">
+      <canvas id="c" aria-label="Race track"></canvas>
+      <div class="lights" id="lights" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u></div>
+      <div class="toast" id="toast"></div>
+      <div class="card" id="card">
+        <div>
+          <h2 id="cTitle">Lights out in four.</h2>
+          <p id="cText">Five laps against three rivals. Stay on the asphalt, the grass halves your speed. Tyres wear with hard cornering: stop in the pit box beside the start line for fresh ones.</p>
+          <div class="laps" id="cLaps" hidden></div>
+          <span class="lbl">Circuit</span>
+          <div class="chips" id="chips"></div>
+          <button class="go" id="goBtn" type="button">Start race</button>
+          <span class="hint kb">Arrows or WASD to drive &middot; Enter to start</span>
+        </div>
+      </div>
+    </div>
+    <aside class="tower" aria-label="Timing tower">
+      <h3>Timing tower</h3>
+      <ol id="tower"></ol>
+    </aside>
+  </div>
+
+  <div class="pads" id="pads">
+    <div><button type="button" data-k="left">Left</button><button type="button" data-k="right">Right</button></div>
+    <div><button type="button" data-k="down">Brake</button><button type="button" class="gas" data-k="up">Gas</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var W=900,H=600,LAPS=5,TW=74,MAXV=330,ACC=230,BRK=420,PO=0;
+  var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=W*dpr;cv.height=H*dpr;
+
+  var TRACKS=[
+    {name:'Lakeside GP',tw:74,ctrl:[[150,120],[450,80],[760,130],[820,260],[650,330],[730,455],[520,530],[340,470],[250,360],[110,410],[60,260]]},
+    {name:'Veloce Oval',tw:78,ctrl:[[130,300],[190,140],[450,95],[720,120],[815,230],[700,300],[815,390],[720,500],[450,515],[190,480]]},
+    {name:'Old Town Street',tw:62,ctrl:[[110,110],[340,90],[430,210],[560,110],[780,110],[830,280],[700,340],[770,480],[540,520],[430,410],[300,520],[110,490],[170,340],[70,250]]}
+  ];
+  var trackIx=0;
+  try{var ts=parseInt(localStorage.getItem('f1mini-track'),10);if(ts>=0&&ts<TRACKS.length)trackIx=ts;}catch(e){}
+  var PX,PY,TA,CV,N,PITA,PITN,BX,BY;
+  var trk=document.createElement('canvas');trk.width=W*dpr;trk.height=H*dpr;
+
+  function cr(a,b,c,d,t){
+    var t2=t*t,t3=t2*t;
+    function f(i){return 0.5*((2*b[i])+(-a[i]+c[i])*t+(2*a[i]-5*b[i]+4*c[i]-d[i])*t2+(-a[i]+3*b[i]-3*c[i]+d[i])*t3);}
+    return [f(0),f(1)];
+  }
+  function angd(x,y){var d=x-y;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;}
+
+  function buildTrack(k){
+    var T=TRACKS[k],ctrl=T.ctrl,n=ctrl.length,i,s;
+    TW=T.tw;PO=TW/2+24;
+    PX=[];PY=[];TA=[];CV=[];
+    for(i=0;i<n;i++){
+      var a=ctrl[(i-1+n)%n],b=ctrl[i],c=ctrl[(i+1)%n],d=ctrl[(i+2)%n];
+      for(s=0;s<28;s++){var p=cr(a,b,c,d,s/28);PX.push(p[0]);PY.push(p[1]);}
+    }
+    N=PX.length;
+    for(i=0;i<N;i++)TA.push(Math.atan2(PY[(i+1)%N]-PY[i],PX[(i+1)%N]-PX[i]));
+    for(i=0;i<N;i++)CV.push(Math.abs(angd(TA[(i+10)%N],TA[i])));
+    PITA=N-26;PITN=48;
+    var bi=4;BX=PX[bi]-Math.sin(TA[bi])*PO;BY=PY[bi]+Math.cos(TA[bi])*PO;
+
+    var t=trk.getContext('2d');t.setTransform(dpr,0,0,dpr,0,0);
+    t.fillStyle='#1c3a2a';t.fillRect(0,0,W,H);
+    for(var y=0;y<H;y+=40){t.fillStyle=(y/40)%2?'rgba(255,255,255,0.025)':'rgba(0,0,0,0.05)';t.fillRect(0,y,W,40);}
+    function path(){t.beginPath();t.moveTo(PX[0],PY[0]);for(var q=1;q<N;q++)t.lineTo(PX[q],PY[q]);t.closePath();}
+    t.lineJoin='round';t.lineCap='butt';
+    // pit lane
+    t.beginPath();
+    for(i=0;i<=PITN;i++){var j=(PITA+i)%N,px=PX[j]-Math.sin(TA[j])*PO,py=PY[j]+Math.cos(TA[j])*PO;if(i===0)t.moveTo(px,py);else t.lineTo(px,py);}
+    t.lineWidth=26;t.strokeStyle='#3a3e46';t.setLineDash([]);t.stroke();
+    t.save();t.translate(BX,BY);t.rotate(TA[bi]);
+    t.fillStyle='rgba(255,210,63,0.9)';t.fillRect(-16,-10,32,20);
+    t.fillStyle='#14161a';t.font='700 11px sans-serif';t.textAlign='center';t.textBaseline='middle';t.fillText('PIT',0,0);
+    t.restore();
+    path();t.lineWidth=TW+16;t.strokeStyle='#d8352b';t.setLineDash([]);t.stroke();
+    path();t.lineWidth=TW+16;t.strokeStyle='#f1f1ee';t.setLineDash([14,14]);t.stroke();
+    path();t.lineWidth=TW;t.strokeStyle='#2b2e34';t.setLineDash([]);t.stroke();
+    path();t.lineWidth=2;t.strokeStyle='rgba(255,255,255,0.22)';t.setLineDash([10,16]);t.stroke();
+    t.setLineDash([]);
+    t.save();t.translate(PX[0],PY[0]);t.rotate(TA[0]);
+    for(var r=0;r<2;r++)for(var q=0;q<10;q++){t.fillStyle=(r+q)%2?'#f4f4f4':'#101114';t.fillRect(r*6-6,-TW/2+q*(TW/10),6,TW/10);}
+    t.restore();
+  }
+  buildTrack(trackIx);
+
+  /* ---- cars ---- */
+  var defs=[
+    {name:'Vega',color:'#2f8cff',pace:292},
+    {name:'Kestrel',color:'#ffd23f',pace:278},
+    {name:'You',color:'#ff2e1f',human:true},
+    {name:'Norte',color:'#35d6c3',pace:266}
+  ];
+  var cars=[];
+  var keys={up:false,down:false,left:false,right:false};
+  var state='ready',tRace=0,lastGo=0,lapStart=0,laps=[],best=null,humanCar=null;
+  function loadBest(){best=null;try{var sv=localStorage.getItem('f1mini-best-'+trackIx);if(sv)best=parseFloat(sv);}catch(e){}}
+  loadBest();
+  var tyre=100,pitT=0,warned=false;
+
+  function reset(){
+    cars=defs.map(function(df,k){
+      var idx=(N-4-4*k+N)%N,off=(k%2?1:-1)*16;
+      var x=PX[idx]-Math.sin(TA[idx])*off,y=PY[idx]+Math.cos(TA[idx])*off;
+      return {name:df.name,color:df.color,human:!!df.human,pace:df.pace||0,x:x,y:y,ang:TA[idx],speed:0,idx:idx,prog:-(4+4*k),off:false,lapsDone:0,finished:false,ft:0};
+    });
+    humanCar=cars.filter(function(c){return c.human;})[0];
+    laps=[];tRace=0;lapStart=0;tyre=100;pitT=0;warned=false;
+  }
+  reset();
+
+  function order(){
+    return cars.slice().sort(function(a,b){
+      if(a.finished&&b.finished)return a.ft-b.ft;
+      if(a.finished)return -1;if(b.finished)return 1;
+      return b.prog-a.prog;
+    });
+  }
+
+  function fmt(t){
+    if(t==null||isNaN(t))return '--';
+    var m=Math.floor(t/60),s=t-m*60;
+    return m+':'+(s<10?'0':'')+s.toFixed(3);
+  }
+
+  function locate(c){
+    var bi=c.idx,bd=1e9,k,j,dx,dy,dd;
+    for(k=-22;k<=22;k++){
+      j=(c.idx+k+N)%N;dx=c.x-PX[j];dy=c.y-PY[j];dd=dx*dx+dy*dy;
+      if(dd<bd){bd=dd;bi=j;}
+    }
+    var delta=bi-c.idx;
+    if(delta<-N/2)delta+=N;if(delta>N/2)delta-=N;
+    c.prog+=delta;c.idx=bi;
+    c.off=Math.sqrt(bd)>TW/2+7;
+    if(c.off&&c.human){
+      var dd2=(c.idx-PITA+N)%N;
+      if(dd2<=PITN){var qx=PX[c.idx]-Math.sin(TA[c.idx])*PO,qy=PY[c.idx]+Math.cos(TA[c.idx])*PO;
+        if(Math.hypot(c.x-qx,c.y-qy)<17)c.off=false;}
+    }
+  }
+
+  function step(c,dt){
+    var steer=0,tv;
+    if(c.human){
+      if(keys.up)c.speed+=ACC*dt;
+      if(keys.down)c.speed-=BRK*dt;
+      if(!keys.up&&!keys.down)c.speed-=90*dt;
+      steer=(keys.right?1:0)-(keys.left?1:0);
+    }else{
+      var ti=(c.idx+9)%N,want=Math.atan2(PY[ti]-c.y,PX[ti]-c.x);
+      steer=Math.max(-1,Math.min(1,angd(want,c.ang)*3));
+      tv=c.pace*Math.max(0.5,1-0.7*CV[c.idx]);
+      if(c.off)tv=Math.min(tv,140);
+      if(c.speed<tv)c.speed+=ACC*0.85*dt;else c.speed-=BRK*0.55*dt;
+    }
+    var g=1;
+    if(c.human){g=0.5+0.5*tyre/100;
+      if(state==='racing'){var sf=c.speed/MAXV;tyre=Math.max(0,tyre-dt*(0.4+sf*0.5+Math.abs(steer)*sf*1.6));}
+      if(tyre<35&&!warned&&state==='racing'){warned=true;toast('Tyres worn. Pit box is beside the start line.');}
+    }
+    var mx=c.off?150:MAXV*(c.human?(0.78+0.22*tyre/100):1);
+    if(c.speed>mx)c.speed-=(c.speed-mx)*3*dt;
+    if(c.speed<0)c.speed=0;
+    c.ang+=steer*2.7*g*Math.min(1,c.speed/110)*(1.15-0.5*c.speed/MAXV)*dt;
+    c.x+=Math.cos(c.ang)*c.speed*dt;c.y+=Math.sin(c.ang)*c.speed*dt;
+    c.x=Math.max(8,Math.min(W-8,c.x));c.y=Math.max(8,Math.min(H-8,c.y));
+    var before=c.lapsDone;
+    locate(c);
+    if(c.human&&state==='racing'){
+      if(tyre<96&&Math.hypot(c.x-BX,c.y-BY)<24&&c.speed<45){
+        pitT+=dt;if(pitT>=2){tyre=100;pitT=0;warned=false;toast('Fresh tyres. Go.');}
+        else toast('Changing tyres...');
+      }else pitT=0;
+    }
+    c.lapsDone=Math.max(0,Math.floor(c.prog/N));
+    if(c.human&&c.prog>=0&&lapStart<0.0001&&before===0&&c.lapsDone===0&&!c._started){c._started=true;lapStart=tRace;}
+    if(c.lapsDone>before){
+      if(c.human){
+        var lt=tRace-lapStart;laps.push(lt);lapStart=tRace;
+        var isBest=(best==null||lt<best);
+        if(isBest){best=lt;try{localStorage.setItem('f1mini-best-'+trackIx,String(lt));}catch(e){}}
+        toast('Lap '+laps.length+'  '+fmt(lt)+(isBest?'  best':''));
+      }
+      if(c.lapsDone>=LAPS&&!c.finished){c.finished=true;c.ft=tRace;}
+    }
+  }
+
+  function collide(){
+    for(var a=0;a<cars.length;a++)for(var b=a+1;b<cars.length;b++){
+      var p=cars[a],q=cars[b],dx=q.x-p.x,dy=q.y-p.y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<20&&d>0.01){
+        var push=(20-d)/2,nx=dx/d,ny=dy/d;
+        p.x-=nx*push;p.y-=ny*push;q.x+=nx*push;q.y+=ny*push;
+        p.speed*=0.985;q.speed*=0.985;
+      }
+    }
+  }
+
+  /* ---- drawing ---- */
+  function drawCar(c){
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.ang);
+    ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(-12,-5,26,13);
+    ctx.fillStyle='#16181c';ctx.fillRect(-13,-6,4,12);ctx.fillRect(-9,-7,5,3);ctx.fillRect(-9,4,5,3);ctx.fillRect(5,-7,5,3);ctx.fillRect(5,4,5,3);
+    ctx.fillStyle=c.color;ctx.fillRect(-10,-3,20,6);
+    ctx.fillStyle='#e9ecef';ctx.fillRect(10,-6,3,12);
+    ctx.fillStyle='#0f1114';ctx.beginPath();ctx.arc(-1,0,2.4,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    if(c.human){
+      ctx.save();ctx.translate(c.x,c.y-17);ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(-5,-3);ctx.lineTo(5,-3);ctx.closePath();ctx.fill();ctx.restore();
+    }
+  }
+  function draw(){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.drawImage(trk,0,0,W,H);
+    var ord=order();
+    for(var k=ord.length-1;k>=0;k--)drawCar(ord[k]);
+  }
+
+  /* ---- HUD ---- */
+  var el=function(id){return document.getElementById(id);};
+  var toastT=0;
+  function toast(msg){var t=el('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on');},2200);}
+  var lastTower=0;
+  function hud(now){
+    var h=humanCar,ord=order(),pos=ord.indexOf(h)+1;
+    el('hLap').textContent=Math.min(LAPS,h.lapsDone+1)+'/'+LAPS;
+    el('hPos').textContent='P'+pos;
+    el('hTime').textContent=state==='racing'&&lapStart>=0?fmt(Math.max(0,tRace-lapStart)):'0:00.000';
+    el('hBest').textContent=fmt(best);
+    var ty=el('hTyre');ty.textContent=Math.round(tyre)+'%';ty.className=tyre<35?'low':'';
+    el('hSpd').textContent=Math.round(h.speed*0.9)+' km/h';
+    if(now-lastTower>150){
+      lastTower=now;
+      el('tower').innerHTML=ord.map(function(c,k){
+        var info=c.finished?'FIN':'L'+Math.min(LAPS,c.lapsDone+1);
+        return '<li class="'+(c.human?'me':'')+'"><span>'+(k+1)+'</span><s style="background:'+c.color+'"></s><span>'+c.name+'</span><em>'+info+'</em></li>';
+      }).join('');
+    }
+  }
+
+
+  /* ---- sound ---- */
+  var AC=null,master=null,o1=null,o2=null,flt=null,muted=false;
+  try{muted=localStorage.getItem('f1mini-muted')==='1';}catch(e){}
+  function audioInit(){
+    if(AC){if(AC.state==='suspended')AC.resume();return;}
+    try{
+      AC=new (window.AudioContext||window.webkitAudioContext)();
+      master=AC.createGain();master.gain.value=muted?0:0.5;master.connect(AC.destination);
+      flt=AC.createBiquadFilter();flt.type='lowpass';flt.frequency.value=900;
+      var eg=AC.createGain();eg.gain.value=0.16;
+      o1=AC.createOscillator();o1.type='sawtooth';
+      o2=AC.createOscillator();o2.type='square';o2.detune.value=7;
+      o1.connect(flt);o2.connect(flt);flt.connect(eg);eg.connect(master);
+      o1.start();o2.start();
+    }catch(e){AC=null;}
+  }
+  function beep(f,d){
+    if(!AC||muted)return;
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type='square';o.frequency.value=f;g.gain.value=0.12;
+    o.connect(g);g.connect(master);o.start();
+    g.gain.setTargetAtTime(0,AC.currentTime+d*0.7,0.03);o.stop(AC.currentTime+d+0.1);
+  }
+  function engine(){
+    if(!AC||!o1)return;
+    var sp=humanCar.speed,gear=Math.min(6,Math.floor(sp/55)),fr=(sp-gear*55)/55;
+    var f=70+fr*140+gear*22;
+    var t=AC.currentTime;
+    o1.frequency.setTargetAtTime(f,t,0.05);o2.frequency.setTargetAtTime(f*0.5,t,0.05);
+    flt.frequency.setTargetAtTime(500+(keys.up?900:300)+sp*2,t,0.08);
+  }
+  function setMute(m){
+    muted=m;
+    try{localStorage.setItem('f1mini-muted',m?'1':'0');}catch(e){}
+    if(master)master.gain.value=m?0:0.5;
+    var b=document.getElementById('muteBtn');b.textContent=m?'Sound off':'Sound on';b.setAttribute('aria-pressed',m?'true':'false');
+  }
+
+  /* ---- race flow ---- */
+  var lastLit=0,lights=el('lights'),lampEls=lights.querySelectorAll('u'),cdT=0,goAt=0;
+  function startRace(){
+    audioInit();reset();state='countdown';cdT=0;lastLit=0;goAt=4.0+0.6+Math.random()*0.9;
+    el('card').hidden=true;lights.className='lights on';
+    for(var k=0;k<lampEls.length;k++)lampEls[k].className='';
+    humanCar._started=false;lapStart=-1;
+  }
+  function finish(){
+    state='finished';
+    var ord=order(),pos=ord.indexOf(humanCar)+1;
+    el('cTitle').textContent=pos===1?'Race win.':'P'+pos+' at the flag.';
+    el('cText').textContent=pos===1?'You led them home. Can you go quicker?':'Best lap so far: '+fmt(best)+'. Beat the field next time.';
+    var box=el('cLaps');box.hidden=false;
+    box.innerHTML=laps.map(function(t,k){return '<span><span>Lap '+(k+1)+'</span><span>'+fmt(t)+'</span></span>';}).join('');
+    el('goBtn').textContent='Race again';
+    el('card').hidden=false;lights.className='lights';
+  }
+
+  var prev=0;
+  function frame(now){
+    var dt=Math.min(0.05,(now-prev)/1000||0.016);prev=now;
+    if(state==='countdown'){
+      cdT+=dt;
+      var lit=Math.min(5,Math.floor(cdT/0.8));if(lit>lastLit){beep(440,0.18);lastLit=lit;}
+      for(var k=0;k<lampEls.length;k++)lampEls[k].className=k<lit?'lit':'';
+      if(cdT>=goAt){
+        state='racing';tRace=0;lapStart=-1;beep(880,0.4);
+        lights.className='lights on go';
+        setTimeout(function(){if(state!=='countdown')lights.className='lights';},900);
+      }
+    }else if(state==='racing'||state==='finished'){
+      if(state==='racing'){tRace+=dt;if(lapStart<0)lapStart=0;}
+      for(var j=0;j<cars.length;j++)step(cars[j],dt);
+      collide();
+      if(state==='racing'&&humanCar.finished)finish();
+    }
+    draw();hud(now);engine();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---- input ---- */
+  var map={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+  window.addEventListener('keydown',function(e){
+    if(map[e.code]){keys[map[e.code]]=true;e.preventDefault();}
+    else if((e.code==='Enter'||e.code==='Space')&&(state==='ready'||state==='finished')){e.preventDefault();startRace();}
+  });
+  window.addEventListener('keyup',function(e){if(map[e.code]){keys[map[e.code]]=false;e.preventDefault();}});
+  window.addEventListener('blur',function(){keys.up=keys.down=keys.left=keys.right=false;});
+  el('goBtn').addEventListener('click',startRace);
+  Array.prototype.forEach.call(document.querySelectorAll('.pads button'),function(btn){
+    var k=btn.getAttribute('data-k');
+    function on(e){e.preventDefault();keys[k]=true;btn.classList.add('on');}
+    function off(e){e.preventDefault();keys[k]=false;btn.classList.remove('on');}
+    btn.addEventListener('pointerdown',on);
+    btn.addEventListener('pointerup',off);
+    btn.addEventListener('pointercancel',off);
+    btn.addEventListener('pointerleave',off);
+    btn.addEventListener('contextmenu',function(e){e.preventDefault();});
+  });
+
+
+  var chips=el('chips');
+  function renderChips(){
+    chips.innerHTML='';
+    TRACKS.forEach(function(T,k){
+      var b=document.createElement('button');b.type='button';b.textContent=T.name;
+      b.setAttribute('aria-pressed',k===trackIx?'true':'false');
+      b.addEventListener('click',function(){
+        trackIx=k;try{localStorage.setItem('f1mini-track',String(k));}catch(e){}
+        buildTrack(k);loadBest();reset();renderChips();
+      });
+      chips.appendChild(b);
+    });
+  }
+  renderChips();
+  setMute(muted);
+  el('muteBtn').addEventListener('click',function(){audioInit();setMute(!muted);});
+
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

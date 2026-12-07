@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TETRIS</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0510;
+    --panel: #120a1e;
+    --border: #2e1e42;
+    --accent: #ff6ec7;
+    --accent2: #6ec7ff;
+    --text: #f0e8ff;
+    --dim: #6a5a8a;
+    --glow: 0 0 14px #ff6ec788;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    background-image: radial-gradient(ellipse at 50% 0%, #1e0f30 0%, #0a0510 60%);
+  }
+
+  header { text-align: center; margin-bottom: 24px; }
+
+  h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(20px, 4vw, 32px);
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 12px #ff6ec766);
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+
+  .subtitle { color: var(--dim); font-size: 13px; letter-spacing: 0.2em; }
+
+  .game-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .hud {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hud-block { text-align: center; }
+  .hud-label { font-size: 9px; color: var(--dim); letter-spacing: 0.15em; display: block; margin-bottom: 3px; }
+  .hud-value {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    color: var(--accent);
+    text-shadow: 0 0 8px var(--accent);
+  }
+
+  .preview-row {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .preview-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .next-list-horizontal {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    box-shadow: 0 0 26px #ff6ec718, inset 0 0 40px #00000090;
+    overflow: hidden;
+    background: #050308;
+    touch-action: none;
+    max-width: 100%;
+    line-height: 0;
+  }
+
+  canvas#board-canvas {
+    display: block;
+    background: #050308;
+    max-width: 100%;
+  }
+
+  @media (pointer: coarse) {
+    canvas#board-canvas {
+      height: min(55vh, 520px);
+      width: auto;
+    }
+  }
+
+  .panel-label {
+    font-size: 9px;
+    color: var(--dim);
+    letter-spacing: 0.15em;
+  }
+
+  canvas.mini-canvas {
+    display: block;
+    margin: 0 auto;
+    background: #050308;
+    border-radius: 2px;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: #050308ee;
+    backdrop-filter: blur(2px);
+    text-align: center;
+    padding: 20px;
+  }
+
+  .overlay.hidden { display: none; }
+
+  .overlay-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(13px, 3vw, 20px);
+    color: var(--accent);
+    text-shadow: var(--glow);
+    line-height: 1.7;
+  }
+
+  .overlay-sub {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+    line-height: 1.8;
+  }
+
+  .btn-start {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    padding: 14px 26px;
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: all 0.2s;
+  }
+
+  .btn-start:hover {
+    background: var(--accent);
+    color: #0a0510;
+    box-shadow: var(--glow);
+  }
+
+  /* Touch controls */
+  .touch-controls {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    align-items: center;
+    margin-top: 4px;
+  }
+
+  @media (pointer: coarse) {
+    body { padding: 14px 12px 190px; }
+    header { margin-bottom: 12px; }
+    .touch-controls {
+      display: flex;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -8px 20px #00000080;
+      margin-top: 0;
+    }
+  }
+
+  .tc-row { display: flex; gap: 8px; justify-content: center; }
+
+  .tbtn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    width: 56px;
+    height: 40px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    transition: background 0.1s;
+  }
+
+  .tbtn:active { background: var(--accent); color: #0a0510; }
+  .tbtn.wide { width: 118px; font-size: 9px; letter-spacing: 0.04em; }
+
+  .game-nav {
+    margin-top: 36px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .nav-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 10px 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    border-radius: 3px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TETRIS</h1>
+  <p class="subtitle">stack · clear · survive</p>
+</header>
+
+<div class="game-area">
+  <div class="hud">
+    <div class="hud-block">
+      <span class="hud-label">SCORE</span>
+      <span class="hud-value" id="score">0</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">HIGH</span>
+      <span class="hud-value" id="high">0</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">LEVEL</span>
+      <span class="hud-value" id="level">1</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">LINES</span>
+      <span class="hud-value" id="lines">0</span>
+    </div>
+  </div>
+
+  <div class="preview-row">
+    <div class="preview-box">
+      <div class="panel-label">HOLD</div>
+      <canvas class="mini-canvas" id="hold-canvas" width="48" height="48"></canvas>
+    </div>
+    <div class="preview-box">
+      <div class="panel-label">NEXT</div>
+      <div class="next-list-horizontal">
+        <canvas class="mini-canvas" id="next-canvas-0" width="48" height="48"></canvas>
+        <canvas class="mini-canvas" id="next-canvas-1" width="38" height="38"></canvas>
+        <canvas class="mini-canvas" id="next-canvas-2" width="38" height="38"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="board-canvas" width="260" height="520"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-title" id="overlay-title">TETRIS</div>
+      <div class="overlay-sub">◀ ▶ move · ▼ soft drop<br>▲ rotate · SPACE hard drop<br>C hold</div>
+      <button class="btn-start" id="start-btn" onclick="startGame()">START GAME</button>
+    </div>
+  </div>
+
+  <div class="touch-controls">
+    <div class="tc-row">
+      <button class="tbtn" id="t-left">◀</button>
+      <button class="tbtn" id="t-rotate">⟳</button>
+      <button class="tbtn" id="t-right">▶</button>
+    </div>
+    <div class="tc-row">
+      <button class="tbtn wide" id="t-down">SOFT DROP</button>
+      <button class="tbtn wide" id="t-hard">HARD DROP</button>
+    </div>
+    <div class="tc-row">
+      <button class="tbtn wide" id="t-hold">HOLD</button>
+    </div>
+  </div>
+</div>
+
+<nav class="game-nav">
+  <a class="nav-btn" href="hangman-standalone.html">◀ HANGMAN</a>
+  <a class="nav-btn" href="snake.html">◀ SNAKE</a>
+  <a class="nav-btn" href="connect4.html">◀ CONNECT 4</a>
+  <a class="nav-btn" href="breakout.html">◀ BREAKOUT</a>
+</nav>
+
+<script src="shared.js"></script>
+<script>
+const COLS = 10, ROWS = 20, CELL = 26;
+const canvas = document.getElementById('board-canvas');
+const ctx = canvas.getContext('2d');
+const holdCanvas = document.getElementById('hold-canvas');
+const holdCtx = holdCanvas.getContext('2d');
+const nextCanvases = [0, 1, 2].map(i => document.getElementById('next-canvas-' + i));
+const nextCtxs = nextCanvases.map(c => c.getContext('2d'));
+
+// ---------- Piece definitions (4x4 bounding box, 4 rotation states) ----------
+const PIECES = {
+  I: { color: '#4dd9ff', rotations: [
+    [[0,1],[1,1],[2,1],[3,1]],
+    [[2,0],[2,1],[2,2],[2,3]],
+    [[0,2],[1,2],[2,2],[3,2]],
+    [[1,0],[1,1],[1,2],[1,3]],
+  ]},
+  O: { color: '#ffe066', rotations: [
+    [[1,0],[2,0],[1,1],[2,1]],
+    [[1,0],[2,0],[1,1],[2,1]],
+    [[1,0],[2,0],[1,1],[2,1]],
+    [[1,0],[2,0],[1,1],[2,1]],
+  ]},
+  T: { color: '#c77dff', rotations: [
+    [[1,0],[0,1],[1,1],[2,1]],
+    [[1,0],[1,1],[2,1],[1,2]],
+    [[0,1],[1,1],[2,1],[1,2]],
+    [[1,0],[0,1],[1,1],[1,2]],
+  ]},
+  S: { color: '#5cff8f', rotations: [
+    [[1,0],[2,0],[0,1],[1,1]],
+    [[1,0],[1,1],[2,1],[2,2]],
+    [[1,1],[2,1],[0,2],[1,2]],
+    [[0,0],[0,1],[1,1],[1,2]],
+  ]},
+  Z: { color: '#ff5c5c', rotations: [
+    [[0,0],[1,0],[1,1],[2,1]],
+    [[2,0],[1,1],[2,1],[1,2]],
+    [[0,1],[1,1],[1,2],[2,2]],
+    [[1,0],[0,1],[1,1],[0,2]],
+  ]},
+  J: { color: '#5c8fff', rotations: [
+    [[0,0],[0,1],[1,1],[2,1]],
+    [[1,0],[2,0],[1,1],[1,2]],
+    [[0,1],[1,1],[2,1],[2,2]],
+    [[1,0],[1,1],[0,2],[1,2]],
+  ]},
+  L: { color: '#ff9d3f', rotations: [
+    [[2,0],[0,1],[1,1],[2,1]],
+    [[1,0],[1,1],[1,2],[2,2]],
+    [[0,1],[1,1],[2,1],[0,2]],
+    [[0,0],[1,0],[1,1],[1,2]],
+  ]},
+};
+const PIECE_NAMES = Object.keys(PIECES);
+const KICKS = [0, -1, 1, -2, 2];
+
+let board;
+let current, currentX, currentY, currentRot;
+let queue = [];
+let holdType = null, holdUsed = false;
+let score = 0, high = GameHub.best('tetris'), level = 1, linesCleared = 0;
+let running = false, gameOver = false;
+let dropTimer = 0, dropInterval = 900;
+let lastTime = 0;
+let keys = {};
+let dasTimer = { left: 0, right: 0, down: 0 };
+const DAS_DELAY = 160, DAS_REPEAT = 45;
+
+function newBag() {
+  const bag = [...PIECE_NAMES];
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+  return bag;
+}
+
+function ensureQueue() {
+  while (queue.length < 5) queue.push(...newBag());
+}
+
+function spawnPiece() {
+  ensureQueue();
+  const type = queue.shift();
+  ensureQueue();
+  current = type;
+  currentRot = 0;
+  currentX = 3;
+  currentY = type === 'I' ? -1 : -1;
+  if (collides(currentX, currentY, currentRot)) {
+    endGame();
+  }
+  holdUsed = false;
+  renderPreviews();
+}
+
+function cellsFor(type, rot) {
+  return PIECES[type].rotations[rot];
+}
+
+function collides(px, py, rot, type) {
+  const t = type || current;
+  const cells = cellsFor(t, rot);
+  for (const [cx, cy] of cells) {
+    const x = px + cx, y = py + cy;
+    if (x < 0 || x >= COLS || y >= ROWS) return true;
+    if (y >= 0 && board[y][x]) return true;
+  }
+  return false;
+}
+
+function lockPiece() {
+  const cells = cellsFor(current, currentRot);
+  cells.forEach(([cx, cy]) => {
+    const x = currentX + cx, y = currentY + cy;
+    if (y >= 0) board[y][x] = PIECES[current].color;
+  });
+  clearLines();
+  spawnPiece();
+}
+
+function clearLines() {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(cell => cell)) {
+      board.splice(r, 1);
+      board.unshift(Array(COLS).fill(null));
+      cleared++;
+      r++;
+    }
+  }
+  if (cleared > 0) {
+    const points = [0, 100, 300, 500, 800][cleared] * level;
+    score += points;
+    linesCleared += cleared;
+    level = Math.floor(linesCleared / 10) + 1;
+    dropInterval = Math.max(900 - (level - 1) * 70, 100);
+    updateHUD();
+  }
+}
+
+function startGame() {
+  board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  score = 0; level = 1; linesCleared = 0; dropInterval = 900;
+  queue = []; holdType = null; holdUsed = false;
+  gameOver = false;
+  spawnPiece();
+  updateHUD();
+  document.getElementById('overlay').classList.add('hidden');
+  running = true;
+  dropTimer = 0;
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function endGame() {
+  running = false;
+  gameOver = true;
+  const res = GameHub.recordScore('tetris', score);
+  if (res.best > high) high = res.best;
+  document.getElementById('high').textContent = high;
+  const overlay = document.getElementById('overlay');
+  document.getElementById('overlay-title').textContent = `GAME OVER · ${score}`;
+  const newBest = res.isNew && score > 0;
+  document.querySelector('.overlay-sub').textContent = newBest ? 'NEW BEST! the stack reached the top' : 'the stack reached the top';
+  document.getElementById('start-btn').textContent = 'PLAY AGAIN';
+  overlay.classList.remove('hidden');
+}
+
+function updateHUD() {
+  document.getElementById('score').textContent = score;
+  if (score > high) high = score;
+  document.getElementById('high').textContent = high;
+  document.getElementById('level').textContent = level;
+  document.getElementById('lines').textContent = linesCleared;
+}
+
+function tryRotate(dir) {
+  const newRot = (currentRot + dir + 4) % 4;
+  for (const kick of KICKS) {
+    if (!collides(currentX + kick, currentY, newRot)) {
+      currentX += kick;
+      currentRot = newRot;
+      return;
+    }
+  }
+}
+
+function moveHorizontal(dir) {
+  if (!collides(currentX + dir, currentY, currentRot)) currentX += dir;
+}
+
+function softDrop(manual = true) {
+  if (!collides(currentX, currentY + 1, currentRot)) {
+    currentY++;
+    if (manual) { score += 1; updateHUD(); }
+    dropTimer = 0;
+    return true;
+  }
+  return false;
+}
+
+function hardDrop() {
+  let dist = 0;
+  while (!collides(currentX, currentY + 1, currentRot)) { currentY++; dist++; }
+  score += dist * 2;
+  updateHUD();
+  lockPiece();
+  dropTimer = 0;
+}
+
+function holdSwap() {
+  if (holdUsed) return;
+  holdUsed = true;
+  if (holdType === null) {
+    holdType = current;
+    spawnPiece();
+    holdUsed = true; // spawnPiece() resets the flag; re-lock hold for this piece
+  } else {
+    const tmp = holdType;
+    holdType = current;
+    current = tmp;
+    currentRot = 0;
+    currentX = 3;
+    currentY = -1;
+    if (collides(currentX, currentY, currentRot)) endGame();
+  }
+  renderPreviews();
+}
+
+function ghostY() {
+  let gy = currentY;
+  while (!collides(currentX, gy + 1, currentRot)) gy++;
+  return gy;
+}
+
+function loop(t) {
+  if (!running || GameHub.paused) return;
+  const dt = Math.min(t - lastTime, 50);
+  lastTime = t;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function handleDas(key, dir, dt) {
+  if (keys[key]) {
+    dasTimer[dir] += dt;
+    if (dasTimer[dir] === dt || dasTimer[dir] > DAS_DELAY) {
+      if (dasTimer[dir] > DAS_DELAY) dasTimer[dir] -= DAS_REPEAT;
+      moveHorizontal(dir === 'left' ? -1 : 1);
+    }
+  } else {
+    dasTimer[dir] = 0;
+  }
+}
+
+function update(dt) {
+  handleDas('ArrowLeft', 'left', dt);
+  handleDas('ArrowRight', 'right', dt);
+
+  if (keys['ArrowDown']) {
+    dasTimer.down += dt;
+    if (dasTimer.down === dt || dasTimer.down > 60) {
+      dasTimer.down = dasTimer.down > 60 ? 0 : dasTimer.down;
+      softDrop();
+    }
+  } else {
+    dasTimer.down = 0;
+  }
+
+  dropTimer += dt;
+  if (dropTimer >= dropInterval) {
+    dropTimer = 0;
+    if (!softDrop(false)) {
+      lockPiece();
+    }
+  }
+}
+
+function drawCell(c, x, y, size, color) {
+  c.save();
+  c.fillStyle = color;
+  c.shadowColor = color;
+  c.shadowBlur = 4;
+  c.fillRect(x + 1, y + 1, size - 2, size - 2);
+  c.restore();
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#050308';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grid lines
+  ctx.strokeStyle = '#1a1128';
+  ctx.lineWidth = 1;
+  for (let c = 0; c <= COLS; c++) {
+    ctx.beginPath(); ctx.moveTo(c * CELL, 0); ctx.lineTo(c * CELL, ROWS * CELL); ctx.stroke();
+  }
+  for (let r = 0; r <= ROWS; r++) {
+    ctx.beginPath(); ctx.moveTo(0, r * CELL); ctx.lineTo(COLS * CELL, r * CELL); ctx.stroke();
+  }
+
+  // Locked blocks
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c]) drawCell(ctx, c * CELL, r * CELL, CELL, board[r][c]);
+    }
+  }
+
+  if (running || gameOver) {
+    // Ghost piece — outline only, so it's never mistaken for the real piece
+    const gy = ghostY();
+    const cells = cellsFor(current, currentRot);
+    ctx.save();
+    ctx.strokeStyle = PIECES[current].color;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 2;
+    cells.forEach(([cx, cy]) => {
+      const x = currentX + cx, y = gy + cy;
+      if (y >= 0) ctx.strokeRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4);
+    });
+    ctx.restore();
+
+    // Active piece
+    cells.forEach(([cx, cy]) => {
+      const x = currentX + cx, y = currentY + cy;
+      if (y >= 0) drawCell(ctx, x * CELL, y * CELL, CELL, PIECES[current].color);
+    });
+  }
+}
+
+function renderMini(c, canvasEl, type) {
+  c.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  c.fillStyle = '#050308';
+  c.fillRect(0, 0, canvasEl.width, canvasEl.height);
+  if (!type) return;
+  const cellSize = canvasEl.width / 4;
+  const cells = PIECES[type].rotations[0];
+  let minX = 4, maxX = 0, minY = 4, maxY = 0;
+  cells.forEach(([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
+  const offX = (4 - (maxX - minX + 1)) / 2 - minX;
+  const offY = (4 - (maxY - minY + 1)) / 2 - minY;
+  cells.forEach(([x, y]) => {
+    drawCell(c, (x + offX) * cellSize, (y + offY) * cellSize, cellSize, PIECES[type].color);
+  });
+}
+
+function renderPreviews() {
+  renderMini(holdCtx, holdCanvas, holdType);
+  for (let i = 0; i < 3; i++) {
+    renderMini(nextCtxs[i], nextCanvases[i], queue[i]);
+  }
+}
+
+// Previews are redrawn from spawnPiece()/holdSwap() instead of a polling timer
+
+// ---------- Input ----------
+document.addEventListener('keydown', e => {
+  if (!running || GameHub.paused) return;
+  if (['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(e.key)) e.preventDefault();
+  if (keys[e.key]) return; // ignore auto-repeat from OS
+  keys[e.key] = true;
+  if (e.key === 'ArrowUp' || e.key === 'x' || e.key === 'X') tryRotate(1);
+  if (e.key === 'z' || e.key === 'Z') tryRotate(-1);
+  if (e.key === ' ') hardDrop();
+  if (e.key === 'c' || e.key === 'C' || e.key === 'Shift') holdSwap();
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+window.addEventListener('blur', () => { keys = {}; });
+
+function bindHold(el, fn, isKey) {
+  el.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (!running || GameHub.paused) return;
+    if (isKey) { keys[isKey] = true; }
+    fn();
+  }, { passive: false });
+  if (isKey) {
+    el.addEventListener('touchend', () => { keys[isKey] = false; });
+    el.addEventListener('touchcancel', () => { keys[isKey] = false; });
+  }
+}
+bindHold(document.getElementById('t-left'), () => {}, 'ArrowLeft');
+bindHold(document.getElementById('t-right'), () => {}, 'ArrowRight');
+bindHold(document.getElementById('t-down'), () => {}, 'ArrowDown');
+bindHold(document.getElementById('t-rotate'), () => tryRotate(1));
+bindHold(document.getElementById('t-hard'), () => hardDrop());
+bindHold(document.getElementById('t-hold'), () => holdSwap());
+
+GameHub.pausable({
+  isRunning: () => running,
+  pause: () => { keys = {}; },
+  resume: () => { lastTime = performance.now(); requestAnimationFrame(loop); }
+});
+
+// Initial draw
+ctx.fillStyle = '#050308';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+renderPreviews();
+</script>
+</body>
+</html>

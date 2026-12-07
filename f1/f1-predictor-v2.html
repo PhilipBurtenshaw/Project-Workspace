@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 Race Predictor — with Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Titillium Web', sans-serif;
+  background: #0D0D0D;
+  color: #fff;
+  padding: 24px 20px 40px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ── Top bar ── */
+.top-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+.f1-logo { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: #888; }
+.divider-v { width: 1px; height: 16px; background: #333; }
+.season-label { font-size: 13px; color: #555; }
+
+/* ── Next race card ── */
+.next-race-card {
+  background: #111;
+  border: 1px solid #1f1f1f;
+  border-radius: 4px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.next-race-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: #E8002D;
+}
+.race-eyebrow { font-size: 11px; color: #555; letter-spacing: .1em; margin-bottom: 6px; }
+.race-name    { font-size: 26px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.race-meta    { font-size: 13px; color: #666; margin-top: 4px; }
+.race-meta span { color: #999; }
+
+/* ── Two-column layout ── */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+@media (max-width: 520px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+
+/* ── Section titles ── */
+.section-title {
+  font-size: 11px;
+  color: #444;
+  letter-spacing: .1em;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #1a1a1a;
+}
+
+/* ── Standings tower ── */
+.timing-tower { background: #111; border: 1px solid #1a1a1a; border-radius: 4px; overflow: hidden; }
+.timing-row {
+  display: grid;
+  grid-template-columns: 26px 1fr 48px;
+  align-items: center;
+  padding: 7px 12px;
+  border-bottom: 1px solid #181818;
+  gap: 6px;
+}
+.timing-row:last-child { border-bottom: none; }
+.timing-row.leader    { background: #1a0a0a; }
+.pos { font-size: 11px; color: #444; font-weight: 700; text-align: right; }
+.timing-row.leader .pos { color: #E8002D; }
+.driver-name { font-weight: 600; font-size: 12px; }
+.driver-team { font-size: 10px; color: #555; margin-top: 1px; }
+.pts         { font-size: 12px; font-weight: 700; text-align: right; color: #ccc; }
+.pts-bar     { height: 2px; background: #1e1e1e; border-radius: 1px; margin-top: 5px; }
+.pts-fill    { height: 2px; background: #E8002D; border-radius: 1px; }
+
+/* ── Form panel ── */
+.form-section { background: #111; border: 1px solid #1a1a1a; border-radius: 4px; overflow: hidden; }
+.form-race {
+  padding: 8px 12px;
+  border-bottom: 1px solid #181818;
+}
+.form-race:last-child { border-bottom: none; }
+.form-race-name { font-size: 11px; color: #666; margin-bottom: 5px; }
+.form-podium    { display: flex; gap: 4px; flex-wrap: wrap; }
+.form-pos       { font-size: 11px; padding: 2px 6px; border-radius: 2px; }
+.form-pos.p1    { background: #2a2000; color: #FFD700; }
+.form-pos.p2    { background: #1a1a1a; color: #C0C0C0; }
+.form-pos.p3    { background: #1f1508; color: #CD7F32; }
+.form-pos.other { background: #1a1a1a; color: #555; }
+
+/* ── Predict button ── */
+.predict-btn {
+  width: 100%;
+  background: #E8002D;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 14px;
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  cursor: pointer;
+  margin-bottom: 20px;
+  transition: background .15s;
+}
+.predict-btn:hover    { background: #c50026; }
+.predict-btn:disabled { background: #3a0010; color: #7a2030; cursor: not-allowed; }
+
+/* ── Prediction panel ── */
+.prediction-panel {
+  background: #111;
+  border: 1px solid #1f1f1f;
+  border-radius: 4px;
+  padding: 20px 24px;
+  display: none;
+}
+.prediction-panel.visible { display: block; }
+.pred-eyebrow { font-size: 11px; color: #E8002D; letter-spacing: .1em; margin-bottom: 12px; }
+.pred-text    { font-size: 14px; line-height: 1.8; color: #ccc; }
+
+/* ── Podium ── */
+.podium-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+.podium-box { background: #1a1a1a; border-radius: 4px; padding: 10px 8px; text-align: center; }
+.podium-p   { font-size: 20px; font-weight: 700; color: #333; margin-bottom: 4px; }
+.podium-p.p1 { color: #FFD700; }
+.podium-p.p2 { color: #C0C0C0; }
+.podium-p.p3 { color: #CD7F32; }
+.podium-name { font-size: 11px; color: #888; font-weight: 600; }
+.status-bar  { font-size: 11px; color: #444; margin-top: 12px; text-align: right; }
+.loading-row { text-align: center; padding: 20px; color: #444; font-size: 12px; }
+
+/* ── Streaming cursor ── */
+.cursor {
+  display: inline-block;
+  width: 2px; height: 14px;
+  background: #E8002D;
+  margin-left: 2px;
+  animation: blink .7s step-end infinite;
+  vertical-align: middle;
+}
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <span class="f1-logo">FORMULA 1</span>
+  <div class="divider-v"></div>
+  <span class="season-label" id="seasonLabel">Loading…</span>
+</div>
+
+<div class="next-race-card">
+  <div class="race-eyebrow">Next race</div>
+  <div class="race-name" id="raceName">Loading…</div>
+  <div class="race-meta" id="raceMeta"></div>
+</div>
+
+<div class="two-col">
+  <div>
+    <div class="section-title">Driver standings</div>
+    <div class="timing-tower" id="timingTower">
+      <div class="loading-row">Fetching standings…</div>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Recent race form</div>
+    <div class="form-section" id="formPanel">
+      <div class="loading-row">Fetching results…</div>
+    </div>
+  </div>
+</div>
+
+<button class="predict-btn" id="predictBtn" disabled>Predict this race</button>
+
+<div class="prediction-panel" id="predictionPanel">
+  <div class="pred-eyebrow">AI race prediction</div>
+  <div class="pred-text" id="predText"></div>
+  <div class="podium-preview" id="podiumPreview" style="display:none">
+    <div class="podium-box"><div class="podium-p p2">2</div><div class="podium-name" id="p2name">—</div></div>
+    <div class="podium-box"><div class="podium-p p1">1</div><div class="podium-name" id="p1name">—</div></div>
+    <div class="podium-box"><div class="podium-p p3">3</div><div class="podium-name" id="p3name">—</div></div>
+  </div>
+  <div class="status-bar" id="statusBar"></div>
+</div>
+
+<script>
+const JOLPICA   = 'https://api.jolpi.ca/ergast/f1';
+const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
+
+// NOTE: For local use only. Never expose an API key in a public-facing site.
+// Set your Anthropic API key here when running locally:
+const ANTHROPIC_API_KEY = 'YOUR_ANTHROPIC_API_KEY';
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let standingsData = [], recentRaces = [], nextRace = null, maxPts = 1;
+
+async function loadData() {
+  try {
+    // Load standings and schedule in parallel
+    const [stRes, schRes] = await Promise.all([
+      fetch(`${JOLPICA}/current/driverStandings.json`),
+      fetch(`${JOLPICA}/current.json`)
+    ]);
+    if (!stRes.ok || !schRes.ok) throw new Error('F1 data API error');
+    const stJson  = await stRes.json();
+    const schJson = await schRes.json();
+
+    const lists = stJson.MRData.StandingsTable.StandingsLists;
+    standingsData = lists.length ? lists[0].DriverStandings : [];
+    maxPts = standingsData.length ? parseFloat(standingsData[0].points) : 1;
+
+    const races = schJson.MRData.RaceTable.Races;
+    const today = new Date().toISOString().slice(0, 10);
+    nextRace = races.find(r => r.date >= today) || races[races.length - 1];
+
+    // Find the most recent completed round number
+    const lastRes = await fetch(`${JOLPICA}/current/last/results.json`);
+    if (!lastRes.ok) throw new Error('F1 data API error');
+    const lastJson = await lastRes.json();
+    const lastRound = parseInt(lastJson.MRData.RaceTable.Races[0]?.round || '0');
+
+    // Fetch the last 3 completed races sequentially
+    const raceResults = [];
+    for (let offset = 0; offset < 3; offset++) {
+      const round = lastRound - offset;
+      if (round < 1) break;
+      const res  = await fetch(`${JOLPICA}/current/${round}/results.json`);
+      if (!res.ok) break;
+      const json = await res.json();
+      const raceData = json.MRData.RaceTable.Races[0];
+      if (raceData) raceResults.push(raceData);
+    }
+    recentRaces = raceResults;
+
+    document.getElementById('seasonLabel').textContent =
+      `${schJson.MRData.RaceTable.season} Season`;
+
+    renderRace();
+    renderStandings();
+    renderForm();
+    document.getElementById('predictBtn').disabled = false;
+
+  } catch (e) {
+    document.getElementById('timingTower').innerHTML =
+      `<div class="loading-row" style="color:#E8002D">Could not load F1 data.</div>`;
+    document.getElementById('formPanel').innerHTML =
+      `<div class="loading-row" style="color:#E8002D">—</div>`;
+  }
+}
+
+function renderRace() {
+  if (!nextRace) return;
+  document.getElementById('raceName').textContent = nextRace.raceName;
+  const d = new Date(nextRace.date + 'T' + (nextRace.time || '12:00:00Z'));
+  const fmt = d.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' });
+  document.getElementById('raceMeta').innerHTML =
+    `<span>${esc(nextRace.Circuit.circuitName)}</span> &nbsp;·&nbsp;
+     <span>${esc(nextRace.Circuit.Location.country)}</span> &nbsp;·&nbsp;
+     <span>${fmt}</span>`;
+}
+
+function renderStandings() {
+  const tower = document.getElementById('timingTower');
+  tower.innerHTML = '';
+  standingsData.slice(0, 8).forEach((entry, i) => {
+    const pts  = parseFloat(entry.points);
+    const barW = Math.round((pts / maxPts) * 100);
+    const row  = document.createElement('div');
+    row.className = 'timing-row' + (i === 0 ? ' leader' : '');
+    row.innerHTML = `
+      <div class="pos">${entry.position}</div>
+      <div>
+        <div class="driver-name">${esc(entry.Driver.givenName[0])}. ${esc(entry.Driver.familyName)}</div>
+        <div class="driver-team">${esc(entry.Constructors[0].name)}</div>
+        <div class="pts-bar"><div class="pts-fill" style="width:${barW}%"></div></div>
+      </div>
+      <div class="pts">${esc(entry.points)}</div>`;
+    tower.appendChild(row);
+  });
+}
+
+function renderForm() {
+  const panel = document.getElementById('formPanel');
+  panel.innerHTML = '';
+  if (!recentRaces.length) {
+    panel.innerHTML = '<div class="loading-row">No recent results.</div>';
+    return;
+  }
+  recentRaces.forEach(race => {
+    const top5 = race.Results.slice(0, 5);
+    const div  = document.createElement('div');
+    div.className = 'form-race';
+    const podiumHtml = top5.map((r, i) => {
+      const cls  = i === 0 ? 'p1' : i === 1 ? 'p2' : i === 2 ? 'p3' : 'other';
+      return `<span class="form-pos ${cls}">P${i + 1} ${esc(r.Driver.familyName)}</span>`;
+    }).join('');
+    div.innerHTML = `
+      <div class="form-race-name">${esc(race.raceName)} · Rd ${esc(race.round)}</div>
+      <div class="form-podium">${podiumHtml}</div>`;
+    panel.appendChild(div);
+  });
+}
+
+function buildFormSummary() {
+  return recentRaces.map(race => {
+    const top3 = race.Results.slice(0, 3).map((r, i) =>
+      `P${i + 1}: ${r.Driver.givenName} ${r.Driver.familyName} (${r.Constructor.name})`
+    ).join(', ');
+    return `${race.raceName} (Rd ${race.round}): ${top3}`;
+  }).join('\n');
+}
+
+async function predict() {
+  const btn       = document.getElementById('predictBtn');
+  const panel     = document.getElementById('predictionPanel');
+  const predText  = document.getElementById('predText');
+  const statusBar = document.getElementById('statusBar');
+
+  btn.disabled = true;
+  btn.textContent = 'Analysing…';
+  panel.className = 'prediction-panel visible';
+  predText.innerHTML = '<span class="cursor"></span>';
+  document.getElementById('podiumPreview').style.display = 'none';
+  statusBar.textContent = '';
+
+  const top6 = standingsData.slice(0, 6).map(e =>
+    `${e.position}. ${e.Driver.givenName} ${e.Driver.familyName} (${e.Constructors[0].name}) — ${e.points} pts`
+  ).join('\n');
+
+  const prompt = `You are an expert F1 analyst with deep knowledge of circuits, team strategies, and driver form.
+
+SEASON: ${document.getElementById('seasonLabel').textContent}
+
+NEXT RACE: ${nextRace.raceName}
+Circuit: ${nextRace.Circuit.circuitName}, ${nextRace.Circuit.Location.country}
+Date: ${nextRace.date}
+
+CURRENT CHAMPIONSHIP STANDINGS (top 6):
+${top6}
+
+LAST 3 RACE RESULTS (most recent first):
+${buildFormSummary()}
+
+Using the championship standings AND the recent race results to assess current form, provide:
+
+1. Predicted podium — P1, P2, P3 with the driver's full name and a one-sentence reason for each
+2. The constructor battle — which team looks strongest right now based on recent results
+3. One wildcard — a driver outside the top 3 who could upset the prediction and why
+4. Championship impact — how this predicted result shifts the title fight
+
+Be direct, specific, and analytical. Reference actual recent performance patterns, not just standings. Under 300 words.`;
+
+  try {
+    if (!ANTHROPIC_API_KEY || ANTHROPIC_API_KEY === 'YOUR_ANTHROPIC_API_KEY') throw new Error('Set ANTHROPIC_API_KEY in the script first');
+    const resp = await fetch(ANTHROPIC, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        stream: true,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!resp.ok) throw new Error(`API error ${resp.status}`);
+
+    const reader  = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let fullText  = '';
+    let buf = '';
+    const fmtText = t => esc(t).replace(/\n/g, '<br>');
+    predText.innerHTML = '<span class="cursor"></span>';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split('\n');
+      buf = parts.pop();
+      const lines = parts.filter(l => l.startsWith('data: '));
+      for (const line of lines) {
+        const data = line.slice(6);
+        if (data === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(data);
+          if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
+            fullText += parsed.delta.text;
+            predText.innerHTML = fmtText(fullText) + '<span class="cursor"></span>';
+          }
+        } catch {}
+      }
+    }
+
+    predText.innerHTML = fmtText(fullText);
+
+    // Extract podium names from the AI response to populate the podium graphic
+    const p1m = fullText.match(/P1[:\s\*]+([A-Z][a-z]+ [A-Z][a-z]+)/);
+    const p2m = fullText.match(/P2[:\s\*]+([A-Z][a-z]+ [A-Z][a-z]+)/);
+    const p3m = fullText.match(/P3[:\s\*]+([A-Z][a-z]+ [A-Z][a-z]+)/);
+    if (p1m || p2m || p3m) {
+      document.getElementById('p1name').textContent = p1m ? p1m[1].split(' ')[1] : '—';
+      document.getElementById('p2name').textContent = p2m ? p2m[1].split(' ')[1] : '—';
+      document.getElementById('p3name').textContent = p3m ? p3m[1].split(' ')[1] : '—';
+      document.getElementById('podiumPreview').style.display = 'grid';
+    }
+
+    statusBar.textContent =
+      `Form-based prediction · ${new Date().toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}`;
+    btn.textContent = 'Re-predict';
+    btn.disabled = false;
+
+  } catch (e) {
+    predText.innerHTML = `<span style="color:#E8002D">Prediction failed: ${esc(e.message)}</span>`;
+    btn.textContent = 'Try again';
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('predictBtn').addEventListener('click', predict);
+loadData();
+</script>
+</body>
+</html>

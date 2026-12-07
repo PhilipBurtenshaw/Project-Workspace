@@ -1,0 +1,35 @@
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#1a2440;--text:#e8eefc;--muted:#9fb0d0;--border:#2b3a5e;--accent:#6cb6ff}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+.app{display:flex;height:100%}
+#panel{width:320px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);padding:16px;overflow:auto;z-index:1100}
+#map{flex:1;min-width:0;background:#0b1020}
+h1{font-size:22px;margin:0 0 4px}
+header p{margin:0 0 14px;color:var(--muted)}
+.muted{color:var(--muted);font-size:12px}
+code{background:var(--panel2);padding:1px 5px;border-radius:4px}
+.layer{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:6px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.layer input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.layer .dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.layer .name{flex:1}
+.layer .count{font-size:12px;color:var(--muted)}
+.layer .state{display:block;font-size:11px;color:var(--muted)}
+section{margin:14px 0;padding:12px;background:var(--panel2);border:1px solid var(--border);border-radius:10px}
+section label{display:block;margin-bottom:6px}
+section input[type=range],section input[type=url]{width:100%}
+section input[type=url]{padding:7px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px}
+.row{display:flex;align-items:center;gap:10px;margin-top:8px}
+button{background:#1d3a66;color:var(--text);border:1px solid #3b5d94;padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
+button:hover{background:#25497f}
+footer{margin-top:14px}
+#toggle{display:none;position:absolute;z-index:1200;top:10px;left:10px}
+.leaflet-popup-content{color:#10182c;font:13px/1.5 system-ui,sans-serif}
+.leaflet-popup-content b{font-size:14px}
+.pin{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 8px currentColor}
+@media (max-width:760px){
+  #toggle{display:block}
+  #panel{position:absolute;inset:0 auto 0 0;width:min(320px,88vw);transform:translateX(-100%);transition:transform .2s}
+  #panel.open{transform:none}
+}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

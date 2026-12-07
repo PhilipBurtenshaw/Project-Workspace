@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ireland Data Centre Map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" / integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css" / integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css" / integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous">
+<style>
+  :root{
+    --ink:#1c2321;
+    --paper:#f6f4ee;
+    --line:#d8d3c4;
+    --operational:#2f6f5e;
+    --pipeline:#b5622a;
+    --appeal:#a63b3b;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    font-family: 'Iowan Old Style','Georgia',serif;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  #app{ display:flex; flex-direction:column; height:100vh; }
+  header{
+    padding:14px 18px 10px;
+    border-bottom:1px solid var(--line);
+    background:var(--paper);
+    flex-shrink:0;
+  }
+  header h1{ margin:0 0 2px; font-size:1.15rem; font-weight:600; }
+  header p{
+    margin:0; font-size:0.78rem; color:#5b5b52;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  #controls{
+    display:flex; gap:8px; align-items:center;
+    padding:10px 18px; border-bottom:1px solid var(--line);
+    background:var(--paper); flex-shrink:0; flex-wrap:wrap;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  .view-toggle{
+    display:flex; border:1.5px solid var(--line); border-radius:8px;
+    overflow:hidden; flex-shrink:0;
+  }
+  .view-btn{
+    padding:8px 14px; border:none; background:white;
+    font-size:0.82rem; font-family:inherit; color:#555; cursor:pointer; min-height:36px;
+  }
+  .view-btn.active{ background:var(--ink); color:white; }
+  #searchBox{
+    flex:1; min-width:120px; padding:6px 10px;
+    border:1px solid var(--line); border-radius:6px;
+    font-size:0.82rem; font-family:inherit; background:white;
+  }
+  .filter-chip{
+    padding:5px 10px; border-radius:14px; border:1.5px solid var(--line);
+    background:white; font-size:0.72rem; cursor:pointer;
+    display:flex; align-items:center; gap:5px; white-space:nowrap;
+    color:#555; transition:all 0.15s;
+  }
+  .filter-chip.active{ background:var(--ink); border-color:var(--ink); color:white; }
+  .filter-chip .dot{ width:8px; height:8px; }
+  #stats{ font-size:0.72rem; color:#5b5b52; width:100%; margin-top:2px; }
+  #main{ flex:1; position:relative; min-height:0; }
+  #map{ width:100%; height:100%; }
+  #listView{
+    display:none; height:100%; overflow-y:auto; padding:12px 18px 40px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background:var(--paper);
+  }
+  #listView.open{ display:block; }
+  #map.hidden{ display:none; }
+  .dot{
+    width:12px; height:12px; border-radius:50%;
+    flex-shrink:0; border:2px solid white; box-shadow:0 0 0 1px rgba(0,0,0,0.15);
+  }
+  .dot.operational{ background:var(--operational); }
+  .dot.pipeline{ background:var(--pipeline); }
+  .dot.appeal{ background:var(--appeal); }
+  .county-group{ margin-bottom:18px; }
+  .county-heading{
+    font-family:'Iowan Old Style','Georgia',serif; font-size:1rem; font-weight:600;
+    margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:baseline;
+  }
+  .county-count{ font-size:0.72rem; color:#8a8578; font-weight:400; font-family: -apple-system, sans-serif; }
+  .site-row{
+    display:flex; align-items:center; gap:10px; padding:9px 4px;
+    border-bottom:1px solid #ece8db; cursor:pointer;
+  }
+  .site-row:active{ background:#efece0; }
+  .site-row .dot{ width:9px; height:9px; }
+  .site-row-text{ flex:1; min-width:0; }
+  .site-row-name{ font-size:0.85rem; color:var(--ink); font-weight:600; }
+  .site-row-status{ font-size:0.7rem; color:#8a8578; }
+  .site-row-chevron{ color:#c4bfae; font-size:0.9rem; }
+  .empty-state{ text-align:center; color:#8a8578; font-size:0.85rem; padding:40px 20px; }
+  .leaflet-popup-content-wrapper{ border-radius:4px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+  .leaflet-popup-content{ margin:13px 19px; }
+  .popup-photo{
+    display:block; width:calc(100% + 38px); height:120px; object-fit:cover;
+    border-radius:4px 4px 0 0; margin:-13px -19px 8px;
+  }
+  .popup-title{ font-family:'Iowan Old Style','Georgia',serif; font-weight:600; font-size:0.95rem; margin-bottom:3px; }
+  .popup-status{
+    display:inline-block; font-size:0.68rem; text-transform:uppercase; letter-spacing:0.04em;
+    padding:1px 7px; border-radius:10px; margin-bottom:6px; color:white;
+  }
+  .popup-status.operational{ background:var(--operational); }
+  .popup-status.pipeline{ background:var(--pipeline); }
+  .popup-status.appeal{ background:var(--appeal); }
+  .popup-rating{ font-size:0.78rem; color:var(--pipeline); font-weight:600; margin-bottom:6px; }
+  .popup-rating-count{ color:#7a7a70; font-weight:400; }
+  .popup-note{ font-size:0.8rem; color:#333; line-height:1.4; }
+  .popup-link{
+    display:inline-block; margin-top:8px; font-size:0.78rem;
+    color:var(--operational); text-decoration:none; font-weight:600;
+  }
+  .popup-link:hover{ text-decoration:underline; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Ireland's Data Centres</h1>
+    <p>Operational clusters and pipeline (planning-granted) projects — sample of publicly identified sites, Oct 2026</p>
+  </header>
+  <div id="controls">
+    <div class="view-toggle">
+      <button class="view-btn active" data-view="map">Map</button>
+      <button class="view-btn" data-view="list">List</button>
+    </div>
+    <input type="text" id="searchBox" aria-label="Search data centres by name" placeholder="Search by name...">
+    <div class="filter-chip active" data-filter="operational"><span class="dot operational"></span>Operational</div>
+    <div class="filter-chip active" data-filter="pipeline"><span class="dot pipeline"></span>Pipeline</div>
+    <div class="filter-chip active" data-filter="appeal"><span class="dot appeal"></span>Under appeal</div>
+    <div id="stats"></div>
+  </div>
+  <div id="main">
+    <div id="map"></div>
+    <div id="listView"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js" integrity="sha384-SIh+qcEBNMda8tT+rx66aCBuWtVYMVzRABqhK4eeQh4pjDHoRdVx8nYU4LQ5eGzI" crossorigin="anonymous"></script>
+<script src="sites.js"></script>
+<script>
+  const sites = window.DC_SITES;
+
+  const labels = {
+    operational: 'Operational',
+    pipeline: 'Pipeline — planning granted',
+    appeal: 'Pipeline — granted, under appeal'
+  };
+  const colors = { operational: '#2f6f5e', pipeline: '#b5622a', appeal: '#a63b3b' };
+
+  // ---- Map setup ----
+  const map = L.map('map', { zoomControl: true }).setView([53.35, -7.2], 7);
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(map);
+
+  const clusterGroup = L.markerClusterGroup({ maxClusterRadius: 50 });
+  const markerBySite = new Map();
+
+  function popupHtml(site){
+    const ratingHtml = site.rating
+      ? `<div class="popup-rating">★ ${site.rating.toFixed(1)} <span class="popup-rating-count">(${site.ratingCount} reviews)</span></div>`
+      : '';
+    const websiteHtml = site.website
+      ? `<a href="${safeUrl(site.website)}" target="_blank" rel="noopener" class="popup-link">Visit website →</a>`
+      : '';
+    return `<div class="popup-title">${esc(site.name)}</div>` +
+      `<span class="popup-status ${site.status}">${labels[site.status]}</span>` +
+      ratingHtml +
+      `<div class="popup-note">${esc(site.note)}</div>` +
+      websiteHtml;
+  }
+
+  sites.forEach(site => {
+    const marker = L.circleMarker([site.lat, site.lng], {
+      radius: 8,
+      fillColor: colors[site.status],
+      color: '#ffffff',
+      weight: 2,
+      fillOpacity: 0.9
+    });
+    marker.bindPopup(popupHtml(site), { maxWidth: 260 });
+    markerBySite.set(site.name, marker);
+  });
+
+  function rebuildClusterGroup(visibleList){
+    clusterGroup.clearLayers();
+    visibleList.forEach(site => {
+      clusterGroup.addLayer(markerBySite.get(site.name));
+    });
+    if(!map.hasLayer(clusterGroup)) map.addLayer(clusterGroup);
+  }
+
+  // ---- Filter + search state ----
+  const activeFilters = new Set(['operational','pipeline','appeal']);
+  let searchTerm = '';
+  let viewMode = 'map';
+
+  function visibleSites(){
+    return sites.filter(s => activeFilters.has(s.status) && (!searchTerm || s.name.toLowerCase().includes(searchTerm)));
+  }
+
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function safeUrl(u){return /^https?:\/\//i.test(u)?esc(u):'#'}
+  function updateStats(){
+    const counts = { operational: 0, pipeline: 0, appeal: 0 };
+    sites.forEach(s => counts[s.status]++);
+    document.getElementById('stats').textContent =
+      `${counts.operational} operational · ${counts.pipeline} pipeline (granted) · ${counts.appeal} granted-under-appeal — ${sites.length} sites total`;
+  }
+  updateStats();
+
+  function render(){
+    const vis = visibleSites();
+    if(viewMode === 'map'){
+      rebuildClusterGroup(vis);
+    } else {
+      renderList(vis);
+    }
+  }
+
+  function renderList(vis){
+    const container = document.getElementById('listView');
+    if(vis.length === 0){
+      container.innerHTML = `<div class="empty-state">No sites match your search or filters.</div>`;
+      return;
+    }
+    const byCounty = {};
+    vis.forEach(s => {
+      if(!byCounty[s.county]) byCounty[s.county] = [];
+      byCounty[s.county].push(s);
+    });
+    const counties = Object.keys(byCounty).sort();
+    container.innerHTML = counties.map(county => {
+      const rows = byCounty[county].map(site => `
+        <div class="site-row" data-name="${esc(site.name)}">
+          <span class="dot ${site.status}"></span>
+          <div class="site-row-text">
+            <div class="site-row-name">${esc(site.name)}</div>
+            <div class="site-row-status">${labels[site.status]}</div>
+          </div>
+          <span class="site-row-chevron">›</span>
+        </div>
+      `).join('');
+      return `
+        <div class="county-group">
+          <div class="county-heading">Co. ${esc(county)} <span class="county-count">${byCounty[county].length} site${byCounty[county].length > 1 ? 's' : ''}</span></div>
+          ${rows}
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('.site-row').forEach(row => {
+      row.addEventListener('click', () => {
+        viewMode = 'map';
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === 'map'));
+        document.getElementById('listView').classList.remove('open');
+        document.getElementById('map').classList.remove('hidden');
+        map.invalidateSize();
+        render();
+        const site = sites.find(s => s.name === row.dataset.name);
+        map.setView([site.lat, site.lng], 13);
+        setTimeout(() => markerBySite.get(site.name).openPopup(), 300);
+      });
+    });
+  }
+
+  // ---- View toggle ----
+  document.querySelectorAll('.view-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      viewMode = btn.dataset.view;
+      const isList = viewMode === 'list';
+      document.getElementById('listView').classList.toggle('open', isList);
+      document.getElementById('map').classList.toggle('hidden', isList);
+      if(!isList) map.invalidateSize();
+      render();
+    });
+  });
+
+  // ---- Filter chips ----
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const f = chip.dataset.filter;
+      if(activeFilters.has(f)){ activeFilters.delete(f); chip.classList.remove('active'); }
+      else { activeFilters.add(f); chip.classList.add('active'); }
+      render();
+    });
+  });
+
+  // ---- Search ----
+  document.getElementById('searchBox').addEventListener('input', e => {
+    searchTerm = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>

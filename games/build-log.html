@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BUILD LOG</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #060812;
+    --panel: #0c1024;
+    --border: #1f2a52;
+    --accent: #33d0ff;
+    --accent-ink: #04141c;
+    --done: #6aff9c;
+    --danger: #ff5577;
+    --idea: #ffd166;
+    --text: #e4ecff;
+    --dim: #7885ab;
+    --glow: 0 0 14px #33d0ff88;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(ellipse at 50% 0%, #0e1530 0%, #060812 60%);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 64px;
+  }
+
+  main { width: 100%; max-width: 460px; }
+
+  header { text-align: center; margin-bottom: 18px; }
+  h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(20px, 6vw, 30px);
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+  .subtitle { color: var(--dim); font-size: 12px; letter-spacing: 0.18em; }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hud-block { text-align: center; flex: 1; min-width: 70px; }
+  .hud-label { font-size: 9px; color: var(--dim); letter-spacing: 0.15em; display: block; margin-bottom: 4px; }
+  .hud-value { font-family: 'Press Start 2P', monospace; font-size: 15px; color: var(--accent); }
+
+  .xpbar-wrap { padding: 0 14px 12px; background: var(--panel); border: 1px solid var(--border); border-top: none; border-radius: 0 0 4px 4px; margin: -14px 0 14px; }
+  .xpbar { height: 10px; background: #0d1430; border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+  .xpbar i { display: block; height: 100%; background: var(--accent); box-shadow: var(--glow); transition: width .35s ease; }
+  .xpbar-label { font-size: 9px; color: var(--dim); letter-spacing: 0.1em; margin-top: 5px; display: flex; justify-content: space-between; }
+
+  .tabbar { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabbar .chip { flex: 1; text-align: center; }
+
+  .enh-group { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 12px; padding: 14px; }
+  .enh-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; gap: 8px; }
+  .enh-name { font-family: 'Press Start 2P', monospace; font-size: 12px; letter-spacing: 0.02em; }
+  .enh-count { font-size: 10px; color: var(--dim); letter-spacing: 0.05em; white-space: nowrap; }
+
+  .filters { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 0.06em;
+    background: var(--panel); border: 1px solid var(--border); color: var(--dim);
+    border-radius: 4px; padding: 8px 12px; text-transform: uppercase;
+  }
+  .chip[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+
+  .btn {
+    font-family: 'Press Start 2P', monospace; font-size: 11px; letter-spacing: 0.06em;
+    background: var(--accent); color: var(--accent-ink); border: none; border-radius: 4px;
+    padding: 13px 16px; min-height: 46px; text-transform: uppercase;
+  }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); box-shadow: none; }
+  .btn.danger.armed { background: var(--danger); color: #1a0508; border-color: var(--danger); }
+  .btn.wide { width: 100%; margin-bottom: 14px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 12px; }
+
+  .newform { padding: 16px; display: grid; gap: 12px; }
+  label.f { display: grid; gap: 5px; font-size: 10px; color: var(--dim); letter-spacing: 0.12em; text-transform: uppercase; }
+  input[type=text], select, textarea {
+    width: 100%; background: #0d1430; border: 1px solid var(--border); border-radius: 4px;
+    padding: 10px 12px; min-height: 44px; font-size: 15px; color: var(--text); font-family: 'Share Tech Mono', monospace;
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+
+  .phead { width: 100%; text-align: left; background: none; border: 0; padding: 14px 14px 12px; display: grid; gap: 9px; }
+  .pline { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+  .pname { font-family: 'Press Start 2P', monospace; font-size: 16px; line-height: 1.5; letter-spacing: 0.01em; color: var(--text); }
+  .pmeta { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); letter-spacing: 0.03em; }
+  .pill {
+    flex: none; font-size: 9px; font-family: 'Press Start 2P', monospace; letter-spacing: 0.05em;
+    padding: 5px 8px; border-radius: 3px; color: var(--dim); border: 1px solid var(--border); text-transform: uppercase;
+  }
+  .pill.building { color: var(--accent); border-color: var(--accent); }
+  .pill.shipped { color: var(--done); border-color: var(--done); }
+  .pill.idea { color: var(--idea); border-color: var(--idea); }
+  .pill.paused { color: var(--dim); }
+
+  .bar.segs { display: flex; gap: 3px; }
+  .bar.segs i { flex: 1; height: 8px; border-radius: 2px; background: #0d1430; border: 1px solid var(--border); }
+  .bar.segs i.d { background: var(--done); border-color: var(--done); }
+  .bar.segs i.n { border-color: var(--accent); }
+  .bar.solid { height: 8px; background: #0d1430; border: 1px solid var(--border); border-radius: 2px; overflow: hidden; }
+  .bar.solid i { display: block; height: 100%; background: var(--done); }
+  .bar.empty { height: 8px; border: 1px dashed var(--border); border-radius: 2px; }
+
+  .pbody { border-top: 1px solid var(--border); padding: 10px 14px 16px; }
+  .tasks { list-style: none; }
+  .task { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+  .task:last-child { border-bottom: 0; }
+  .chk {
+    flex: none; width: 44px; height: 44px; border-radius: 4px; border: 2px solid var(--border);
+    background: #0d1430; display: grid; place-items: center; padding: 0;
+  }
+  .chk svg { width: 18px; height: 18px; stroke: var(--accent-ink); opacity: 0; }
+  .task.done .chk { background: var(--done); border-color: var(--done); }
+  .task.done .chk svg { opacity: 1; }
+  .task.done .ttext { color: var(--dim); text-decoration: line-through; }
+  .ttext { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+  .nexttag {
+    flex: none; font-size: 8px; font-family: 'Press Start 2P', monospace; letter-spacing: 0.05em;
+    color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 3px 6px; text-transform: uppercase;
+  }
+  .x { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--dim); font-size: 20px; line-height: 1; border-radius: 4px; }
+
+  .addtask { display: flex; gap: 8px; margin: 10px 0 14px; }
+  .addtask input { flex: 1; }
+  .foot { display: grid; gap: 10px; margin-top: 12px; }
+
+  .empty-state { text-align: center; padding: 40px 16px; color: var(--dim); font-size: 13px; }
+  .empty-state h2 { font-family: 'Press Start 2P', monospace; font-size: 15px; color: var(--text); margin-bottom: 10px; line-height: 1.5; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    font-family: 'Press Start 2P', monospace; font-size: 10px; letter-spacing: 0.06em;
+    background: var(--accent); color: var(--accent-ink); padding: 12px 18px; border-radius: 4px;
+    box-shadow: var(--glow); transition: opacity .2s ease, transform .2s ease; text-transform: uppercase;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .xpbar i, #toast, .chk { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>BUILD LOG</h1>
+  <div class="subtitle" id="sync">LOADING</div>
+</header>
+<div id="app" aria-live="polite"></div>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+(function () {
+  var STATUSES = [
+    { id: 'building', label: 'Building' },
+    { id: 'idea', label: 'Idea' },
+    { id: 'paused', label: 'Paused' },
+    { id: 'shipped', label: 'Shipped' }
+  ];
+  var LS_KEY = 'buildlog:v1';
+  var DOC_PATH = 'tracker/state';
+
+  function seedProjects() {
+    var shipped = [
+      ['Snake', 'HTML/CSS/JS canvas', [
+        'Persistent high score (localStorage)',
+        'Obstacle / wall mode for extra challenge',
+        'Sound effects and music toggle',
+        'Alternate skins or color themes'
+      ]],
+      ['Tetris', 'HTML/CSS/JS canvas', [
+        'Persistent high score across sessions',
+        'Sound effects and background music',
+        'Combo and T-spin scoring bonuses',
+        'Marathon vs Sprint mode select'
+      ]],
+      ['Breakout', 'HTML/CSS/JS canvas', [
+        'Persistent high score',
+        'More level layouts with a level select screen',
+        'Sound effects',
+        'Boss level with a moving brick pattern'
+      ]],
+      ['Connect 4', 'HTML/CSS/JS', [
+        'Adjustable AI difficulty (easy/medium/hard)',
+        'Undo last move',
+        'Animated piece-drop trail',
+        'Rematch counter / match history'
+      ]],
+      ['Wordle', 'HTML/CSS/JS + word list', [
+        'Persistent stats across sessions (localStorage)',
+        'Share results as an emoji grid',
+        'Hard mode toggle',
+        'Daily word mode seeded by date'
+      ]],
+      ['Hangman', 'HTML/CSS/JS, standalone + server word bank', [
+        'Hint system (reveal a letter for a point penalty)',
+        'Persistent stats and win streak',
+        'Difficulty selector by word length',
+        'Merge standalone and server word banks into one shared list'
+      ]],
+      ['Pocket Pal', 'HTML/CSS/JS', [
+        'Minigames that boost stats',
+        'Achievements / badges',
+        'Multiple save slots',
+        'Day/night cycle affecting mood'
+      ]]
+    ];
+    return shipped.map(function (row, i) {
+      return {
+        id: uid(),
+        name: row[0],
+        stack: row[1],
+        status: 'shipped',
+        tasks: [
+          { id: uid(), text: 'Build core mechanics', done: true },
+          { id: uid(), text: 'Style and polish UI', done: true },
+          { id: uid(), text: 'Ship it', done: true }
+        ],
+        enhancements: row[2].map(function (text) { return { id: uid(), text: text, done: false }; }),
+        notes: '',
+        updated: Date.now() - i
+      };
+    });
+  }
+
+  var state = { projects: [] };
+  var ui = { view: 'projects', filter: 'all', open: null, adding: false, loaded: false, confirmDel: null, focus: null, sync: 'LOADING' };
+  var db = null, dirty = false, saving = false, failed = false, saveTimer = null;
+
+  var app = document.getElementById('app');
+  var toastEl = document.getElementById('toast');
+  var syncEl = document.getElementById('sync');
+
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function canon(o) {
+    if (Array.isArray(o)) return '[' + o.map(canon).join(',') + ']';
+    if (o && typeof o === 'object') {
+      return '{' + Object.keys(o).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(o[k]); }).join(',') + '}';
+    }
+    return JSON.stringify(o);
+  }
+  function findProject(id) { return state.projects.filter(function (p) { return p.id === id; })[0]; }
+  function statusLabel(id) { return (STATUSES.filter(function (s) { return s.id === id; })[0] || STATUSES[0]).label; }
+
+  function stats() {
+    var done = 0, shipped = 0, enhDone = 0, enhTotal = 0;
+    state.projects.forEach(function (p) {
+      done += p.tasks.filter(function (t) { return t.done; }).length;
+      if (p.status === 'shipped') shipped++;
+      var enh = p.enhancements || [];
+      enhTotal += enh.length;
+      enhDone += enh.filter(function (t) { return t.done; }).length;
+    });
+    var xp = done * 10 + shipped * 50 + enhDone * 5;
+    return { xp: xp, level: Math.floor(xp / 100) + 1, into: xp % 100, enhDone: enhDone, enhTotal: enhTotal };
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1600);
+  }
+
+  /* ---------- persistence ---------- */
+  function setSync(text) {
+    ui.sync = text;
+    if (syncEl) syncEl.textContent = text.toUpperCase();
+  }
+  function scheduleSave() {
+    dirty = true;
+    failed = false;
+    setSync('Saving');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 500);
+  }
+  async function flush() {
+    if (saving || !dirty) return;
+    saving = true;
+    dirty = false;
+    var json = JSON.stringify(state);
+    try {
+      if (db) {
+        await db.doc(DOC_PATH).set(JSON.parse(json));
+        setSync('Synced');
+      } else {
+        localStorage.setItem(LS_KEY, json);
+        setSync('Saved on device');
+      }
+    } catch (e) {
+      failed = true;
+      dirty = true;
+      setSync('Save failed - retry');
+    }
+    saving = false;
+    if (dirty && !failed) flush();
+  }
+  function applyIncoming(data) {
+    var incoming = { projects: [] };
+    var hadData = !!(data && Array.isArray(data.projects));
+    if (hadData) {
+      incoming.projects = JSON.parse(JSON.stringify(data.projects)).map(function (p) {
+        p.tasks = Array.isArray(p.tasks) ? p.tasks : [];
+        p.enhancements = Array.isArray(p.enhancements) ? p.enhancements : [];
+        return p;
+      });
+    }
+    var first = !ui.loaded;
+    ui.loaded = true;
+    if (first && !hadData) {
+      incoming.projects = seedProjects();
+      scheduleSave();
+    }
+    if (first || canon(incoming) !== canon(state)) {
+      state = incoming;
+      render();
+    }
+    if (first) setSync('Synced');
+  }
+
+  /* ---------- rendering ---------- */
+  function checkSvg() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  }
+
+  function taskRow(p, t, nextId) {
+    return '<li class="task' + (t.done ? ' done' : '') + '">' +
+      '<button class="chk" data-a="toggle" data-p="' + esc(p.id) + '\" data-t="' + esc(t.id) + '\" aria-pressed="' + t.done + '" aria-label="' + (t.done ? 'Mark not done: ' : 'Mark done: ') + esc(t.text) + '">' + checkSvg() + '</button>' +
+      '<span class="ttext">' + esc(t.text) + '</span>' +
+      (t.id === nextId ? '<span class="nexttag">Next</span>' : '') +
+      '<button class="x" data-a="deltask" data-p="' + esc(p.id) + '\" data-t="' + esc(t.id) + '\" aria-label="Delete task">&times;</button>' +
+      '</li>';
+  }
+
+  function enhRow(p, e) {
+    return '<li class="task' + (e.done ? ' done' : '') + '">' +
+      '<button class="chk" data-a="toggle-enh" data-p="' + esc(p.id) + '\" data-e="' + esc(e.id) + '\" aria-pressed="' + e.done + '" aria-label="' + (e.done ? 'Mark not done: ' : 'Mark done: ') + esc(e.text) + '">' + checkSvg() + '</button>' +
+      '<span class="ttext">' + esc(e.text) + '</span>' +
+      '<button class="x" data-a="delenh" data-p="' + esc(p.id) + '\" data-e="' + esc(e.id) + '\" aria-label="Delete enhancement">&times;</button>' +
+      '</li>';
+  }
+
+  function enhGroup(p) {
+    var enh = p.enhancements || [];
+    var done = enh.filter(function (e) { return e.done; }).length;
+    var html = '<section class="enh-group">' +
+      '<div class="enh-head"><span class="enh-name">' + esc(p.name).toUpperCase() + '</span>' +
+      '<span class="enh-count">' + done + '/' + enh.length + ' DONE</span></div>';
+    if (enh.length) html += '<ul class="tasks">' + enh.map(function (e) { return enhRow(p, e); }).join('') + '</ul>';
+    html += '<form class="addtask" data-form="enhancement" data-p="' + esc(p.id) + '\">' +
+      '<input type="text" name="text" data-focus="enh-' + esc(p.id) + '\" placeholder="Add an enhancement idea" autocomplete="off" maxlength="200" aria-label="New enhancement for ' + esc(p.name) + '">' +
+      '<button class="btn" type="submit">Add</button></form>';
+    return html + '</section>';
+  }
+
+  function card(p) {
+    var open = ui.open === p.id;
+    var total = p.tasks.length;
+    var done = p.tasks.filter(function (t) { return t.done; }).length;
+    var next = p.tasks.filter(function (t) { return !t.done; })[0];
+    var nextId = next ? next.id : null;
+    var bar;
+    if (total === 0) bar = '<div class="bar empty"></div>';
+    else if (total > 24) bar = '<div class="bar solid"><i style="width:' + (done / total * 100) + '%"></i></div>';
+    else bar = '<div class="bar segs">' + p.tasks.map(function (t) {
+      return '<i class="' + (t.done ? 'd' : (t.id === nextId ? 'n' : '')) + '"></i>';
+    }).join('') + '</div>';
+
+    var meta = '<span>' + (p.stack ? esc(p.stack).toUpperCase() : 'NO STACK SET') + '</span><span>' +
+      (total ? done + '/' + total + ' TASKS' : 'NO TASKS') + '</span>';
+
+    var html = '<section class="card">' +
+      '<button class="phead" data-a="open" data-p="' + esc(p.id) + '\" aria-expanded="' + open + '">' +
+      '<div class="pline"><span class="pname">' + esc(p.name).toUpperCase() + '</span><span class="pill ' + esc(p.status) + '">' + statusLabel(p.status) + '</span></div>' +
+      bar + '<div class="pmeta">' + meta + '</div></button>';
+
+    if (open) {
+      html += '<div class="pbody">';
+      if (total) html += '<ul class="tasks">' + p.tasks.map(function (t) { return taskRow(p, t, nextId); }).join('') + '</ul>';
+      html += '<form class="addtask" data-form="task" data-p="' + esc(p.id) + '\">' +
+        '<input type="text" name="text" data-focus="task-' + esc(p.id) + '\" placeholder="Add a task" autocomplete="off" maxlength="200" aria-label="New task">' +
+        '<button class="btn" type="submit">Add</button></form>';
+      html += '<label class="f">Notes<textarea data-a="notes" data-p="' + esc(p.id) + '\" placeholder="Links, decisions, where you left off">' + esc(p.notes || '') + '</textarea></label>';
+      html += '<div class="foot">';
+      html += '<label class="f">Status<select data-a="status" data-p="' + esc(p.id) + '\">' +
+        STATUSES.map(function (s) { return '<option value="' + s.id + '"' + (s.id === p.status ? ' selected' : '') + '>' + s.label + '</option>'; }).join('') +
+        '</select></label>';
+      if (total > 0 && done === total && p.status !== 'shipped') {
+        html += '<button class="btn" data-a="ship" data-p="' + esc(p.id) + '\">Ship it - +50 XP</button>';
+      }
+      html += '<button class="btn danger' + (ui.confirmDel === p.id ? ' armed' : '') + '" data-a="delproject" data-p="' + esc(p.id) + '\">' +
+        (ui.confirmDel === p.id ? 'Tap again to confirm delete' : 'Delete project') + '</button>';
+      html += '</div></div>';
+    }
+    return html + '</section>';
+  }
+
+  function render() {
+    var s = stats();
+    var counts = { all: state.projects.length };
+    STATUSES.forEach(function (st) {
+      counts[st.id] = state.projects.filter(function (p) { return p.status === st.id; }).length;
+    });
+    var list = state.projects.filter(function (p) { return ui.filter === 'all' || p.status === ui.filter; });
+
+    var html = '<div class="hud">' +
+      '<div class="hud-block"><span class="hud-label">LEVEL</span><span class="hud-value">' + s.level + '</span></div>' +
+      '<div class="hud-block"><span class="hud-label">XP</span><span class="hud-value">' + s.xp + '</span></div>' +
+      '<div class="hud-block"><span class="hud-label">SHIPPED</span><span class="hud-value">' + counts.shipped + '</span></div>' +
+      '<div class="hud-block"><span class="hud-label">ACTIVE</span><span class="hud-value">' + counts.building + '</span></div>' +
+      '</div>';
+    html += '<div class="xpbar-wrap"><div class="xpbar"><i style="width:' + s.into + '%"></i></div>' +
+      '<div class="xpbar-label"><span>LVL ' + s.level + '</span><span>' + (100 - s.into) + ' XP TO LVL ' + (s.level + 1) + '</span></div></div>';
+
+    html += '<nav class="tabbar" aria-label="View">' +
+      '<button class="chip" data-a="view" data-v="projects" aria-pressed="' + (ui.view === 'projects') + '">Projects</button>' +
+      '<button class="chip" data-a="view" data-v="enhancements" aria-pressed="' + (ui.view === 'enhancements') + '">Enhancements ' + s.enhDone + '/' + s.enhTotal + '</button>' +
+      '</nav>';
+
+    if (!ui.loaded) {
+      html += '<p class="empty-state">LOADING PROJECTS...</p>';
+    } else if (ui.view === 'enhancements') {
+      var withEnh = state.projects.filter(function (p) { return (p.enhancements || []).length; });
+      if (withEnh.length) html += withEnh.map(enhGroup).join('');
+      else html += '<div class="empty-state"><h2>NO ENHANCEMENTS YET</h2><p>Open a project and note an idea for later, or add one to any game here.</p></div>';
+    } else {
+      html += '<nav class="filters" aria-label="Filter projects">' +
+        [{ id: 'all', label: 'All' }].concat(STATUSES).map(function (f) {
+          return '<button class="chip" data-a="filter" data-v="' + f.id + '" aria-pressed="' + (ui.filter === f.id) + '">' + f.label + ' ' + counts[f.id] + '</button>';
+        }).join('') + '</nav>';
+
+      if (ui.adding) {
+        html += '<form class="card newform" data-form="project">' +
+          '<label class="f">Project name<input type="text" name="name" data-focus="new-name" required maxlength="80" autocomplete="off"></label>' +
+          '<label class="f">Stack<input type="text" name="stack" maxlength="60" placeholder="React, Python, Godot" autocomplete="off"></label>' +
+          '<label class="f">Status<select name="status">' +
+          STATUSES.map(function (st) { return '<option value="' + st.id + '"' + (st.id === 'building' ? ' selected' : '') + '>' + st.label + '</option>'; }).join('') +
+          '</select></label>' +
+          '<div class="row"><button class="btn ghost" type="button" data-a="cancel-add">Cancel</button><button class="btn" type="submit">Add</button></div></form>';
+      } else {
+        html += '<button class="btn wide" data-a="new">+ New project</button>';
+      }
+
+      if (list.length) html += list.map(card).join('');
+      else if (!state.projects.length) html += '<div class="empty-state"><h2>LOG IS EMPTY</h2><p>Add a project, break it into tasks, and earn 10 XP for each one you clear.</p></div>';
+      else html += '<div class="empty-state"><p>NO ' + esc(statusLabel(ui.filter).toUpperCase()) + ' PROJECTS</p></div>';
+    }
+
+    app.innerHTML = html;
+
+    if (ui.focus) {
+      var el = app.querySelector('[data-focus="' + ui.focus + '"]');
+      if (el) el.focus();
+      ui.focus = null;
+    }
+  }
+
+  function commit() { render(); scheduleSave(); }
+
+  /* ---------- events ---------- */
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-a]');
+    if (!el) return;
+    var a = el.dataset.a;
+    var p = el.dataset.p ? findProject(el.dataset.p) : null;
+
+    if (a === 'view') { ui.view = el.dataset.v; render(); }
+    else if (a === 'filter') { ui.filter = el.dataset.v; render(); }
+    else if (a === 'new') { ui.adding = true; ui.focus = 'new-name'; render(); }
+    else if (a === 'toggle-enh' && p) {
+      var eItem = (p.enhancements || []).filter(function (x) { return x.id === el.dataset.e; })[0];
+      if (!eItem) return;
+      var beforeE = stats().level;
+      eItem.done = !eItem.done;
+      p.updated = Date.now();
+      var afterE = stats().level;
+      if (eItem.done) toast(afterE > beforeE ? 'LEVEL ' + afterE : '+5 XP');
+      commit();
+    }
+    else if (a === 'delenh' && p) {
+      p.enhancements = (p.enhancements || []).filter(function (x) { return x.id !== el.dataset.e; });
+      commit();
+    }
+    else if (a === 'cancel-add') { ui.adding = false; render(); }
+    else if (a === 'open' && p) {
+      ui.open = ui.open === p.id ? null : p.id;
+      ui.confirmDel = null;
+      render();
+    }
+    else if (a === 'toggle' && p) {
+      var t = p.tasks.filter(function (x) { return x.id === el.dataset.t; })[0];
+      if (!t) return;
+      var before = stats().level;
+      t.done = !t.done;
+      p.updated = Date.now();
+      var after = stats().level;
+      if (t.done) toast(after > before ? 'LEVEL ' + after : '+10 XP');
+      commit();
+    }
+    else if (a === 'deltask' && p) {
+      p.tasks = p.tasks.filter(function (x) { return x.id !== el.dataset.t; });
+      commit();
+    }
+    else if (a === 'ship' && p) {
+      var lv = stats().level;
+      p.status = 'shipped';
+      var nl = stats().level;
+      toast(nl > lv ? 'SHIPPED - LEVEL ' + nl : 'SHIPPED +50 XP');
+      commit();
+    }
+    else if (a === 'delproject' && p) {
+      if (ui.confirmDel === p.id) {
+        state.projects = state.projects.filter(function (x) { return x.id !== p.id; });
+        ui.open = null; ui.confirmDel = null;
+        commit();
+      } else {
+        ui.confirmDel = p.id;
+        render();
+        setTimeout(function () { if (ui.confirmDel === p.id) { ui.confirmDel = null; render(); } }, 4000);
+      }
+    }
+  });
+
+  app.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.dataset && el.dataset.a === 'status') {
+      var p = findProject(el.dataset.p);
+      if (!p) return;
+      var lv = stats().level;
+      p.status = el.value;
+      var nl = stats().level;
+      if (p.status === 'shipped') toast(nl > lv ? 'SHIPPED - LEVEL ' + nl : 'SHIPPED +50 XP');
+      commit();
+    }
+  });
+
+  app.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.dataset && el.dataset.a === 'notes') {
+      var p = findProject(el.dataset.p);
+      if (!p) return;
+      p.notes = el.value;
+      p.updated = Date.now();
+      scheduleSave();
+    }
+  });
+
+  app.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target;
+    var kind = f.dataset.form;
+    var fd = new FormData(f);
+    if (kind === 'project') {
+      var name = String(fd.get('name') || '').trim();
+      if (!name) return;
+      var np = { id: uid(), name: name, stack: String(fd.get('stack') || '').trim(), status: String(fd.get('status') || 'building'), tasks: [], enhancements: [], notes: '', updated: Date.now() };
+      state.projects.unshift(np);
+      ui.adding = false;
+      ui.open = np.id;
+      ui.filter = 'all';
+      ui.focus = 'task-' + np.id;
+      commit();
+    } else if (kind === 'task') {
+      var p = findProject(f.dataset.p);
+      var text = String(fd.get('text') || '').trim();
+      if (!p || !text) return;
+      p.tasks.push({ id: uid(), text: text, done: false });
+      p.updated = Date.now();
+      ui.focus = 'task-' + p.id;
+      commit();
+    } else if (kind === 'enhancement') {
+      var pe = findProject(f.dataset.p);
+      var etext = String(fd.get('text') || '').trim();
+      if (!pe || !etext) return;
+      pe.enhancements = pe.enhancements || [];
+      pe.enhancements.push({ id: uid(), text: etext, done: false });
+      pe.updated = Date.now();
+      ui.focus = 'enh-' + pe.id;
+      commit();
+    }
+  });
+
+  /* ---------- start ---------- */
+  render();
+  (async function init() {
+    var d = null;
+    try { d = window.claude ? await window.claude.use('db') : null; } catch (e) { d = null; }
+    if (d) {
+      db = d;
+      db.doc(DOC_PATH).onSnapshot(function (snap) {
+        if (dirty || saving) { return; }
+        applyIncoming(snap.exists ? snap.data() : null);
+      }, function () {
+        db = null;
+        ui.loaded = true;
+        setSync('Offline');
+        render();
+      });
+    } else {
+      try {
+        var raw = localStorage.getItem(LS_KEY);
+        applyIncoming(raw ? JSON.parse(raw) : null);
+      } catch (e) { applyIncoming(null); }
+      setSync('Saved on device');
+    }
+  })();
+})();
+</script>
+</body>
+</html>

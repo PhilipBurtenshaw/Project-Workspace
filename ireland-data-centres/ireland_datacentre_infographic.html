@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ireland's Data Centre Electricity Boom — 2015-2030</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --border: #262a33; --text: #e8e8ea;
+    --muted: #9a9aa2; --muted2: #6a6a72; --white: #fff;
+    --blue: #6fa8dc; --green: #3fbf8a; --amber: #e8b45c; --coral: #e8845c; --grey: #c7c7ce;
+    --track-bg: #0f1115;
+  }
+  body.light {
+    --bg: #f4f4f2; --panel: #ffffff; --border: #e2e2e0; --text: #1c1c1e;
+    --muted: #55555c; --muted2: #7a7a80; --white: #111;
+    --track-bg: #f4f4f2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; transition: background .2s, color .2s; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 40px 24px 60px; }
+
+  .topbar { display:flex; justify-content:flex-end; margin-bottom: 8px; }
+  .mode-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); font-size: 12px; padding: 7px 14px; border-radius: 20px; cursor: pointer; }
+  .mode-btn:hover { border-color: var(--blue); }
+
+  header { text-align: center; margin-bottom: 36px; }
+  header .eyebrow { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--blue); font-weight: 600; }
+  header h1 { font-size: 32px; font-weight: 700; margin: 10px 0 8px; color: var(--white); }
+  header p { font-size: 15px; color: var(--muted); max-width: 580px; margin: 0 auto; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 32px 0; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px 14px; text-align: center; }
+  .kpi .num { font-size: 25px; font-weight: 700; color: var(--green); }
+  .kpi .num.blue { color: var(--blue); } .kpi .num.amber { color: var(--amber); } .kpi .num.coral { color: var(--coral); }
+  .kpi .label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .section { margin: 46px 0; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+  .section-head h2 { font-size: 19px; font-weight: 700; color: var(--white); }
+  .section-head .tag { font-size: 12px; color: var(--blue); background: rgba(111,168,220,0.12); padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px 20px 12px; }
+  .chart-box { position: relative; width: 100%; height: 280px; }
+  .note { font-size: 12px; color: var(--muted2); margin-top: 12px; line-height: 1.6; }
+
+  .toggle-group { display: flex; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 3px; }
+  .toggle-btn { border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 5px 12px; border-radius: 16px; cursor: pointer; font-weight: 600; }
+  .toggle-btn.active { background: var(--blue); color: #0f1115; }
+
+  .callout-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .callout { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .callout .big { font-size: 24px; font-weight: 700; color: var(--coral); }
+  .callout .small { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 680px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .split, .callout-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 24px; }
+  }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .legend-row span { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .mix-bars { display: flex; flex-direction: column; gap: 14px; }
+  .mix-row .mix-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  .mix-track { height: 22px; background: var(--track-bg); border-radius: 6px; overflow: hidden; display: flex; border: 1px solid var(--border); }
+
+  .country-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+  .country-row .cname { width: 100px; flex-shrink: 0; color: var(--muted); }
+  .country-row .cbar-track { flex: 1; background: var(--track-bg); border: 1px solid var(--border); border-radius: 6px; height: 16px; overflow: hidden; }
+  .country-row .cbar { height: 100%; background: var(--blue); }
+  .country-row .cval { width: 42px; text-align: right; font-weight: 600; color: var(--text); }
+  .country-row.highlight .cbar { background: var(--coral); }
+  .country-row.highlight .cname, .country-row.highlight .cval { color: var(--coral); font-weight: 700; }
+
+  footer { margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted2); line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar"><button class="mode-btn" id="modeBtn">☀ Light mode</button></div>
+
+  <header>
+    <div class="eyebrow">Ireland · 2015 – 2030</div>
+    <h1>The rise of the data centre grid</h1>
+    <p>How data centres went from a rounding error to nearly a quarter of Ireland's electricity — and where the trend is headed next.</p>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="num">23%</div><div class="label">of national electricity used by data centres, 2025</div></div>
+    <div class="kpi"><div class="num blue">30%</div><div class="label">EirGrid's projected share by 2030</div></div>
+    <div class="kpi"><div class="num amber">34.8c</div><div class="label">avg household price per kWh, 2025 (17.5c in 2010)</div></div>
+    <div class="kpi"><div class="num coral">4-5×</div><div class="label">Ireland's data-centre share vs. the next EU country</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Data centre share of electricity, with 2030 outlook</h2>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="btnPct">% share</button>
+        <button class="toggle-btn" id="btnAbs">Absolute GWh</button>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-box"><canvas id="dcChart" role="img" aria-label="Line chart: data centre electricity use in Ireland, 2015 to 2030 (projected from 2025)"></canvas></div>
+      <p class="note">Solid line = confirmed CSO data, 2015–2025. Dashed line = EirGrid's central forecast, rising to roughly 30% of national demand by 2030 as AI-driven capacity comes online — even with a Dublin connection freeze in place since 2021.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>What households pay per unit</h2>
+      <span class="tag">SEAI, c/kWh, all taxes included</span>
+    </div>
+    <div class="callout-grid">
+      <div class="chart-card">
+        <div class="chart-box"><canvas id="priceChart" role="img" aria-label="Line chart: Irish electricity price in cents per kWh, 2010 to 2025"></canvas></div>
+      </div>
+      <div class="callout">
+        <div class="big">+€480/yr</div>
+        <div class="small">Irish households now pay roughly €480 more per year than the EU average — Ireland has the highest household electricity price in Europe (Eurostat, H2 2025).</div>
+        <div class="big" style="margin-top:14px;">+€360</div>
+        <div class="small">Estimated amount data-centre-driven demand added to the average bill between 2015 and 2023 (Friends of the Earth analysis).</div>
+      </div>
+    </div>
+    <p class="note">Prices were broadly flat through the 2010s, spiked sharply in 2022–23 during the European energy crisis, eased in 2024, then climbed again in 2025.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Renewable share of electricity generation</h2>
+      <span class="tag">SEAI RES-E, approx.</span>
+    </div>
+    <div class="chart-card">
+      <div class="chart-box"><canvas id="resChart" role="img" aria-label="Line chart: renewable share of Irish electricity, 2010 to 2025"></canvas></div>
+      <p class="note">Renewables — overwhelmingly wind — nearly tripled their share since 2010, but growth has plateaued around 38–41% since 2019. That means gas still has to cover most new data-centre demand, especially on low-wind days.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>Generation mix: 2010 vs 2025</h2></div>
+    <div class="chart-card">
+      <div class="mix-bars">
+        <div class="mix-row"><div class="mix-label"><span>2010 (approx.)</span></div>
+          <div class="mix-track">
+            <div style="width:60%; background:var(--blue);" title="Gas 60%"></div>
+            <div style="width:18%; background:var(--grey);" title="Coal/peat 18%"></div>
+            <div style="width:10%; background:var(--green);" title="Wind 10%"></div>
+            <div style="width:7%; background:var(--coral);" title="Oil 7%"></div>
+            <div style="width:5%; background:var(--amber);" title="Other/hydro 5%"></div>
+          </div>
+        </div>
+        <div class="mix-row"><div class="mix-label"><span>2025</span></div>
+          <div class="mix-track">
+            <div style="width:40%; background:var(--blue);" title="Gas 40%"></div>
+            <div style="width:17%; background:var(--grey);" title="Net imports 17%"></div>
+            <div style="width:33%; background:var(--green);" title="Wind 33%"></div>
+            <div style="width:3%; background:var(--coral);" title="Solar 3%"></div>
+            <div style="width:7%; background:var(--amber);" title="Hydro/other 7%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend-row" style="margin-top:16px;">
+        <span><span class="swatch" style="background:var(--blue);"></span>Gas</span>
+        <span><span class="swatch" style="background:var(--grey);"></span>Coal/peat (2010) · Imports (2025)</span>
+        <span><span class="swatch" style="background:var(--green);"></span>Wind</span>
+        <span><span class="swatch" style="background:var(--coral);"></span>Oil (2010) · Solar (2025)</span>
+        <span><span class="swatch" style="background:var(--amber);"></span>Hydro / other</span>
+      </div>
+      <p class="note">Coal and peat generation, common in 2010, have been almost entirely retired. Solar barely existed in 2010; by 2025 it's small but fast-growing. Gas remains the largest single source and the main balancing fuel when wind is low.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Ireland vs. the rest of Europe</h2>
+      <span class="tag">Data centre share of national electricity, ~2023-25</span>
+    </div>
+    <div class="chart-card">
+      <div class="country-row highlight"><div class="cname">Ireland</div><div class="cbar-track"><div class="cbar" style="width:100%;"></div></div><div class="cval">23%</div></div>
+      <div class="country-row"><div class="cname">Netherlands</div><div class="cbar-track"><div class="cbar" style="width:26%;"></div></div><div class="cval">6%</div></div>
+      <div class="country-row"><div class="cname">Luxembourg</div><div class="cbar-track"><div class="cbar" style="width:21%;"></div></div><div class="cval">5%</div></div>
+      <div class="country-row"><div class="cname">Denmark</div><div class="cbar-track"><div class="cbar" style="width:13%;"></div></div><div class="cval">3%</div></div>
+      <div class="country-row"><div class="cname">Germany</div><div class="cbar-track"><div class="cbar" style="width:17%;"></div></div><div class="cval">4%</div></div>
+      <div class="country-row"><div class="cname">UK</div><div class="cbar-track"><div class="cbar" style="width:17%;"></div></div><div class="cval">4%</div></div>
+      <div class="country-row"><div class="cname">France</div><div class="cbar-track"><div class="cbar" style="width:9%;"></div></div><div class="cval">2%</div></div>
+      <p class="note">Ireland's national share is 4-5× the next highest EU country. Locally the gap is even starker: data centres consumed an estimated ~80% of Dublin city's own electricity in 2023, versus 33-42% in hubs like Amsterdam, London or Frankfurt (Ember, 2025).</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>Why it's concentrated — and contentious</h2></div>
+    <div class="callout-grid">
+      <div class="callout">
+        <div class="big" style="color:var(--blue);">~80%</div>
+        <div class="small">Share of Dublin city's own electricity estimated to go to data centres (2023) — most of Ireland's ~89 facilities cluster in the Greater Dublin Area, close to subsea cables and existing grid infrastructure.</div>
+      </div>
+      <div class="callout">
+        <div class="big" style="color:var(--amber);">2021→2028</div>
+        <div class="small">CRU/EirGrid froze new standard data-centre grid connections in Dublin from 2021; a Large Energy Users connection policy has since replaced it, but constraints in the region are expected to persist through 2028.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Sources: CSO Data Centres Metered Electricity Consumption releases (2020–2026); SEAI Energy Statistics in Ireland (prices, RES-E); Eurostat; EirGrid All-Island Generation Capacity Statements & demand forecasts (2025/26); CRU Large Energy Users Connection Policy papers; Ember, "Grids for data centres in Europe" (2025); Friends of the Earth Ireland cost analysis; RTÉ/Irish Times/Trinity News reporting on CSO releases, 2025-26.
+    Notes: pre-2015 data-centre figures, 2010 generation mix, EU comparison percentages and the Dublin 80% estimate are approximate, drawn from secondary analysis rather than a single official series, and may be revised. 2026-2030 data-centre share is EirGrid's central forecast, not a certainty.
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
+<script>
+const isLight = () => document.body.classList.contains('light');
+function chartColors() {
+  return isLight()
+    ? { text: '#55555c', grid: '#e2e2e0' }
+    : { text: '#9a9aa2', grid: '#262a33' };
+}
+
+let dcChart, priceChart, resChart;
+
+const dcYears = ['2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025','2026','2027','2028','2029','2030'];
+const dcPct      = [5,6,7,8,9,11,14,18,21,22,23,null,null,null,null,null];
+const dcPctProj  = [null,null,null,null,null,null,null,null,null,null,23,25,27,28,29,30];
+const dcGWh      = [1236,1477,1755,2172,2478,3019,4001,5252,6335,6973,7663,null,null,null,null,null];
+const dcGWhProj  = [null,null,null,null,null,null,null,null,null,null,7663,8600,9600,10700,11800,13000];
+
+function buildDcChart(mode) {
+  const c = chartColors();
+  const solid = mode === 'pct' ? dcPct : dcGWh;
+  const proj  = mode === 'pct' ? dcPctProj : dcGWhProj;
+  const cfg = {
+    type: 'line',
+    data: {
+      labels: dcYears,
+      datasets: [
+        { data: solid, borderColor: '#6fa8dc', backgroundColor: 'rgba(111,168,220,0.12)', borderWidth: 3, pointRadius: 3, pointBackgroundColor: '#6fa8dc', fill: true, tension: 0.3 },
+        { data: proj, borderColor: '#6fa8dc', borderDash: [5,4], borderWidth: 2, pointRadius: 2, pointBackgroundColor: '#6fa8dc', fill: false, tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { color: c.text, callback: v => mode === 'pct' ? v + '%' : v.toLocaleString() + ' GWh' }, grid: { color: c.grid } },
+        x: { ticks: { color: c.text }, grid: { display: false } }
+      }
+    }
+  };
+  if (dcChart) dcChart.destroy();
+  dcChart = new Chart(document.getElementById('dcChart'), cfg);
+}
+
+function buildPriceChart() {
+  const c = chartColors();
+  if (priceChart) priceChart.destroy();
+  priceChart = new Chart(document.getElementById('priceChart'), {
+    type: 'line',
+    data: {
+      labels: ['2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025'],
+      datasets: [{ data: [17.5,18.6,21.1,22.4,23.7,23.3,22.4,22.3,23.1,23.8,24.0,26.1,27.3,32.5,28.2,34.8], borderColor: '#e8b45c', backgroundColor: 'rgba(232,180,92,0.12)', borderWidth: 3, pointRadius: 3, pointBackgroundColor: '#e8b45c', fill: true, tension: 0.3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: false, min: 10, ticks: { color: c.text, callback: v => v + 'c' }, grid: { color: c.grid } },
+        x: { ticks: { color: c.text }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function buildResChart() {
+  const c = chartColors();
+  if (resChart) resChart.destroy();
+  resChart = new Chart(document.getElementById('resChart'), {
+    type: 'line',
+    data: {
+      labels: ['2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025'],
+      datasets: [{ data: [14.8,17.6,19.6,20.7,22.7,25.3,27.3,30.1,33.3,37.6,42.0,36.3,39.0,39.9,40.2,41.0], borderColor: '#3fbf8a', backgroundColor: 'rgba(63,191,138,0.12)', borderWidth: 3, pointRadius: 3, pointBackgroundColor: '#3fbf8a', fill: true, tension: 0.3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, max: 50, ticks: { color: c.text, callback: v => v + '%' }, grid: { color: c.grid } },
+        x: { ticks: { color: c.text }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function rebuildAll(mode) {
+  if (typeof Chart === 'undefined') return; buildDcChart(mode); buildPriceChart(); buildResChart(); }
+
+let currentMode = 'pct';
+if (typeof Chart !== 'undefined') rebuildAll(currentMode);
+else console.warn('Chart.js failed to load; charts disabled.');
+
+document.getElementById('btnPct').addEventListener('click', () => {
+  currentMode = 'pct';
+  document.getElementById('btnPct').classList.add('active');
+  document.getElementById('btnAbs').classList.remove('active');
+  if (typeof Chart !== 'undefined') buildDcChart(currentMode);
+});
+document.getElementById('btnAbs').addEventListener('click', () => {
+  currentMode = 'abs';
+  document.getElementById('btnAbs').classList.add('active');
+  document.getElementById('btnPct').classList.remove('active');
+  if (typeof Chart !== 'undefined') buildDcChart(currentMode);
+});
+
+document.getElementById('modeBtn').addEventListener('click', () => {
+  document.body.classList.toggle('light');
+  document.getElementById('modeBtn').textContent = isLight() ? '☾ Dark mode' : '☀ Light mode';
+  rebuildAll(currentMode);
+});
+</script>
+</body>
+</html>

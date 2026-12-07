@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Star Wars Television — Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F5F6F8;
+    --surface: #FFFFFF;
+    --border: #E3E5EA;
+    --text: #14151A;
+    --muted: #6B7280;
+    --accent: #3454D1;
+    --accent-soft: #EAF0FB;
+    --amber: #D98B2B;
+
+    --era-hr-bg:#F0E9FB; --era-hr-fg:#6D3FC2;
+    --era-pq-bg:#FDECD8; --era-pq-fg:#B0651B;
+    --era-em-bg:#FBE4E4; --era-em-fg:#B23A3A;
+    --era-ar-bg:#E1F3F1; --era-ar-fg:#1E7A72;
+    --era-nr-bg:#E6F7EC; --era-nr-fg:#237A4B;
+    --era-nj-bg:#EAF0FB; --era-nj-fg:#3454D1;
+    --era-an-bg:#EFEFF1; --era-an-fg:#5B5E68;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:0 28px;}
+
+  header{padding:56px 0 28px;}
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:8px; height:8px;
+    background:var(--accent);
+    display:inline-block;
+    transform:rotate(45deg);
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(32px, 4.6vw, 50px);
+    line-height:1.05;
+    margin:0 0 16px;
+    letter-spacing:-0.02em;
+  }
+  header p.sub{
+    max-width:600px;
+    color:var(--muted);
+    font-size:15.5px;
+    line-height:1.6;
+    margin:0;
+  }
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    display:flex;
+    gap:6px;
+    border-bottom:1px solid var(--border);
+    margin:36px 0 32px;
+  }
+  .tab-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    background:none;
+    border:none;
+    padding:12px 4px;
+    margin-right:22px;
+    color:var(--muted);
+    cursor:pointer;
+    position:relative;
+    top:1px;
+  }
+  .tab-btn.active{
+    color:var(--text);
+    border-bottom:2px solid var(--accent);
+  }
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* ---------- Shared controls ---------- */
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom:22px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:28px;
+  }
+  .chip-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .chip{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    padding:7px 13px;
+    border-radius:100px;
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--muted);
+    cursor:pointer;
+    transition:all .15s ease;
+    white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--accent); color:var(--accent);}
+  .chip.active{background:var(--text); color:#fff; border-color:var(--text);}
+  .filter-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 24px;
+    align-items:center;
+    padding-bottom:20px;
+    margin-top:-6px;
+  }
+  .filter-row .filter-group{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .filter-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+  }
+  .chip.status-chip[data-status="Ended"]::before,
+  .chip.status-chip[data-status="Ongoing"]::before,
+  .chip.status-chip[data-status="Upcoming"]::before,
+  .chip.status-chip[data-status="Cancelled"]::before{
+    content:"";
+    display:inline-block;
+    width:6px; height:6px;
+    border-radius:50%;
+    margin-right:6px;
+    vertical-align:middle;
+  }
+  .chip.status-chip[data-status="Ended"]::before{background:#B7BAC4;}
+  .chip.status-chip[data-status="Ongoing"]::before{background:#2F9E5A;}
+  .chip.status-chip[data-status="Upcoming"]::before{background:var(--amber);}
+  .chip.status-chip[data-status="Cancelled"]::before{background:#C24545;}
+  .chip.status-chip.active[data-status="Ended"]::before,
+  .chip.status-chip.active[data-status="Ongoing"]::before,
+  .chip.status-chip.active[data-status="Upcoming"]::before,
+  .chip.status-chip.active[data-status="Cancelled"]::before{
+    filter:brightness(1.6) grayscale(0.3);
+  }
+
+  /* ---------- Keyboard focus ---------- */
+  .chip:focus-visible,
+  .tab-btn:focus-visible,
+  .guide-list-btn:focus-visible,
+  input.text-input:focus-visible,
+  select.select-input:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+    border-radius:8px;
+  }
+  .card:focus-visible,
+  .season-header:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:-2px;
+  }
+  .card{outline:none;}
+  .season-header{outline:none;}
+  .search-sort{display:flex; gap:10px; align-items:center;}
+  input.text-input{
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    padding:9px 14px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:var(--surface);
+    outline:none;
+    width:190px;
+  }
+  input.text-input:focus{border-color:var(--accent);}
+  select.select-input{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    padding:9px 12px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--text);
+    cursor:pointer;
+  }
+  .count{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:20px;
+  }
+
+  /* ---------- Catalog grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));
+    gap:16px;
+    padding-bottom:80px;
+  }
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    cursor:pointer;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  .card:hover{border-color:var(--accent); transform:translateY(-2px);}
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;}
+  .card h3{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:18px;
+    font-weight:600;
+    margin:0;
+    line-height:1.25;
+  }
+  .status-dot{
+    flex-shrink:0;
+    margin-top:6px;
+    width:7px; height:7px;
+    border-radius:50%;
+  }
+  .status-Ended{background:#B7BAC4;}
+  .status-Ongoing{background:#2F9E5A;}
+  .status-Upcoming{background:var(--amber);}
+  .status-Cancelled{background:#C24545;}
+
+  .meta{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    margin-bottom:12px;
+  }
+  .era-pill{
+    display:inline-block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    padding:4px 9px;
+    border-radius:100px;
+    margin-bottom:12px;
+  }
+  .blurb{
+    font-size:13.5px;
+    line-height:1.55;
+    color:var(--text);
+    margin:0 0 10px;
+  }
+  .note{
+    font-size:12.5px;
+    line-height:1.5;
+    color:var(--muted);
+    margin:0;
+    padding-top:10px;
+    border-top:1px dashed var(--border);
+    display:none;
+  }
+  .card.open .note{display:block;}
+  .expand-hint{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--accent);
+    text-transform:uppercase;
+    letter-spacing:.06em;
+  }
+  .empty{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--muted);
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+  }
+
+  /* ---------- Watch order (timeline list) ---------- */
+  .era-heading{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    margin:34px 0 12px;
+    padding-bottom:8px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .era-heading:first-child{margin-top:0;}
+  .era-heading .swatch{width:9px; height:9px; border-radius:2px;}
+
+  .wo-item{
+    display:flex;
+    gap:16px;
+    align-items:flex-start;
+    padding:14px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .wo-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    width:26px;
+    flex-shrink:0;
+    padding-top:3px;
+  }
+  .wo-body{flex:1; min-width:0;}
+  .wo-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:5px;}
+  .wo-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:15.5px;
+  }
+  .kind-badge{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    padding:2px 7px;
+    border-radius:4px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    color:var(--muted);
+  }
+  .kind-badge.Film{color:var(--amber); border-color:var(--amber);}
+  .wo-year{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--muted);
+  }
+  .wo-blurb{font-size:13.5px; line-height:1.5; color:var(--text); margin:0;}
+  .anthology-note{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    margin:6px 0 18px;
+  }
+
+  /* ---------- Episode guides ---------- */
+  .guide-layout{display:grid; grid-template-columns:230px 1fr; gap:32px; padding-bottom:80px;}
+  .guide-list{display:flex; flex-direction:column; gap:2px;}
+  .guide-list-btn{
+    text-align:left;
+    background:none;
+    border:none;
+    border-radius:8px;
+    padding:9px 12px;
+    font-family:'Inter', sans-serif;
+    font-size:13.5px;
+    color:var(--muted);
+    cursor:pointer;
+  }
+  .guide-list-btn:hover{background:var(--surface);}
+  .guide-list-btn.active{background:var(--accent-soft); color:var(--accent); font-weight:600;}
+  .guide-panel h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:24px;
+    margin:0 0 4px;
+  }
+  .guide-sub{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:24px;
+  }
+  .season-block{
+    border:1px solid var(--border);
+    border-radius:12px;
+    margin-bottom:14px;
+    background:var(--surface);
+    overflow:hidden;
+  }
+  .season-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px 18px;
+    cursor:pointer;
+    gap:10px;
+  }
+  .season-header h3{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:15px;
+    margin:0;
+    flex-shrink:0;
+  }
+  .season-header .sh-meta{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+    flex:1;
+    text-align:right;
+  }
+  .season-body{
+    display:none;
+    padding:0 18px 18px;
+    border-top:1px solid var(--border);
+  }
+  .season-block.open .season-body{display:block;}
+  .season-summary{
+    font-size:13.5px;
+    line-height:1.6;
+    color:var(--text);
+    padding-top:14px;
+    margin:0;
+  }
+  .ep-row{
+    display:flex;
+    gap:12px;
+    padding:11px 0;
+    border-bottom:1px dashed var(--border);
+  }
+  .ep-row:last-child{border-bottom:none;}
+  .ep-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    width:26px;
+    flex-shrink:0;
+    padding-top:2px;
+  }
+  .ep-title{font-weight:600; font-size:13.5px; margin-bottom:3px;}
+  .ep-synopsis{font-size:13px; color:var(--muted); line-height:1.5; margin:0;}
+  .caret{font-family:'JetBrains Mono', monospace; color:var(--muted); font-size:12px;}
+
+  footer{
+    border-top:1px solid var(--border);
+    padding:24px 0 50px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    text-align:center;
+  }
+
+  @media (max-width:720px){
+    .controls{flex-direction:column; align-items:stretch;}
+    .search-sort{justify-content:space-between;}
+    input.text-input{width:100%; flex:1;}
+    .guide-layout{grid-template-columns:1fr;}
+    .guide-list{flex-direction:row; overflow-x:auto; padding-bottom:8px;}
+    .guide-list-btn{white-space:nowrap;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Unofficial fan reference</p>
+    <h1>Star Wars, one screen<br>at a time.</h1>
+    <p class="sub">Browse every animated and live-action Star Wars series, follow the in-universe watch order alongside the films, and dig into episode-by-episode guides.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-view="catalog">Catalog</button>
+    <button class="tab-btn" data-view="watchorder">Watch Order</button>
+    <button class="tab-btn" data-view="guides">Episode Guides</button>
+  </div>
+
+  <!-- ============ CATALOG VIEW ============ -->
+  <div class="view active" id="view-catalog">
+    <div class="controls">
+      <div class="chip-row" id="formatChips"></div>
+      <div class="search-sort">
+        <input type="text" class="text-input" id="search" placeholder="Search titles…">
+        <select class="select-input" id="sort">
+          <option value="timeline">Sort: Timeline order</option>
+          <option value="release">Sort: Release order</option>
+          <option value="az">Sort: A–Z</option>
+        </select>
+      </div>
+    </div>
+    <div class="filter-row">
+      <div class="filter-group">
+        <span class="filter-label">Era</span>
+        <div class="chip-row" id="eraChips"></div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Status</span>
+        <div class="chip-row" id="statusChips"></div>
+      </div>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- ============ WATCH ORDER VIEW ============ -->
+  <div class="view" id="view-watchorder">
+    <div class="controls">
+      <div class="chip-row" id="woChips"></div>
+      <div class="search-sort">
+        <select class="select-input" id="woSort">
+          <option value="chron">Sort: In-universe order</option>
+          <option value="release">Sort: Release order</option>
+        </select>
+      </div>
+    </div>
+    <p class="count" id="woCount"></p>
+    <div id="woList"></div>
+  </div>
+
+  <!-- ============ EPISODE GUIDES VIEW ============ -->
+  <div class="view" id="view-guides">
+    <div class="guide-layout">
+      <div class="guide-list" id="guideList"></div>
+      <div class="guide-panel" id="guidePanel"></div>
+    </div>
+  </div>
+
+  <footer>
+    Fan-made catalog · descriptions and episode summaries written independently · not affiliated with Lucasfilm or Disney
+  </footer>
+</div>
+
+<script>
+/* ================= DATA ================= */
+
+const ERAS = [
+  {key:"High Republic", short:"High Republic", bg:"var(--era-hr-bg)", fg:"var(--era-hr-fg)"},
+  {key:"Prequel Era", short:"Prequel Era", bg:"var(--era-pq-bg)", fg:"var(--era-pq-fg)"},
+  {key:"Reign of the Empire", short:"Reign of the Empire", bg:"var(--era-em-bg)", fg:"var(--era-em-fg)"},
+  {key:"Age of Rebellion", short:"Age of Rebellion", bg:"var(--era-ar-bg)", fg:"var(--era-ar-fg)"},
+  {key:"New Republic Era", short:"New Republic Era", bg:"var(--era-nr-bg)", fg:"var(--era-nr-fg)"},
+  {key:"New Jedi Order / Sequel Era", short:"Sequel Era", bg:"var(--era-nj-bg)", fg:"var(--era-nj-fg)"},
+  {key:"Anthology / Multiple Eras", short:"Anthology", bg:"var(--era-an-bg)", fg:"var(--era-an-fg)"}
+];
+
+const SHOWS = [
+  {title:"Star Wars: Young Jedi Adventures", years:"2023–2025", releaseYear:2023, format:"Animated", era:"High Republic", eraOrder:1, chronOrder:1, seasons:3, status:"Ended",
+   blurb:"A preschool-friendly series following younglings training at a Jedi outpost, centuries before the Skywalker saga begins.",
+   note:"Concluded its run across three seasons and 55 episodes in December 2025."},
+  {title:"Star Wars: The Acolyte", years:"2024", releaseYear:2024, format:"Live-Action", era:"High Republic", eraOrder:2, chronOrder:2, seasons:1, status:"Cancelled",
+   blurb:"A mystery-thriller investigating a string of crimes that expose a hidden pocket of dark-side power near the end of the High Republic's golden age.",
+   note:"Lucasfilm did not renew the series after its first season."},
+  {title:"Star Wars: Tales of the Jedi", years:"2022", releaseYear:2022, format:"Animated", era:"Prequel Era", eraOrder:3, chronOrder:3, seasons:1, status:"Ended",
+   blurb:"Six standalone shorts tracing pivotal moments in the early lives of two Jedi on opposite paths, spanning the Clone Wars and its collapse.",
+   note:"An anthology of six shorts, roughly 15 minutes each, rather than a continuous story."},
+  {title:"Star Wars: The Clone Wars", years:"2008–2020", releaseYear:2008, format:"Animated", era:"Prequel Era", eraOrder:4, chronOrder:6, seasons:7, status:"Ended",
+   blurb:"The galaxy-spanning war between the Republic and the Separatists, following Jedi generals and clone troopers through the conflict that reshapes the galaxy.",
+   note:"Cancelled after season 5, then revived with a final season on Disney+ in 2020."},
+  {title:"Star Wars: Tales of the Empire", years:"2024", releaseYear:2024, format:"Animated", era:"Reign of the Empire", eraOrder:5, chronOrder:8, seasons:1, status:"Ended",
+   blurb:"A companion anthology following two women, a former Jedi and a rising Imperial officer, navigating the early, brutal years of Imperial rule.",
+   note:"Six shorts continuing the format introduced by Tales of the Jedi."},
+  {title:"Star Wars: Maul – Shadow Lord", years:"2026–", releaseYear:2026, format:"Animated", era:"Reign of the Empire", eraOrder:6, chronOrder:10, seasons:2, status:"Ongoing",
+   blurb:"A former Sith apprentice carves out his own power base in the galaxy's underworld as the Empire tightens its grip.",
+   note:"Season 2 was ordered before season 1 finished airing, as part of a 20-episode order."},
+  {title:"Obi-Wan Kenobi", years:"2022", releaseYear:2022, format:"Live-Action", era:"Reign of the Empire", eraOrder:7, chronOrder:12, seasons:1, status:"Ended",
+   blurb:"A former Jedi Master living in exile on a desert world is drawn back into conflict with his old apprentice, now a feared Imperial enforcer.",
+   note:"Billed as a limited series rather than an open-ended show."},
+  {title:"Andor", years:"2022–2025", releaseYear:2022, format:"Live-Action", era:"Reign of the Empire", eraOrder:8, chronOrder:13, seasons:2, status:"Ended",
+   blurb:"A grounded, slow-burn account of how ordinary people are radicalized into the rebellion that will eventually topple the Empire.",
+   note:"Concluded exactly as planned after two seasons, ending right where the original 1977 film begins."},
+  {title:"Star Wars Rebels", years:"2014–2018", releaseYear:2014, format:"Animated", era:"Age of Rebellion", eraOrder:9, chronOrder:14, seasons:4, status:"Ended",
+   blurb:"A small crew of misfits and a former Jedi Padawan spark some of the earliest organized resistance against Imperial rule.",
+   note:"Its finale feeds directly into the opening moments of the original trilogy."},
+  {title:"Star Wars: The Bad Batch", years:"2021–2024", releaseYear:2021, format:"Animated", era:"Reign of the Empire", eraOrder:10, chronOrder:9, seasons:3, status:"Ended",
+   blurb:"A squad of genetically unique clone troopers becomes outlaws for hire as the Republic collapses into Empire around them.",
+   note:"Spun off from a story arc first introduced in The Clone Wars."},
+  {title:"The Mandalorian", years:"2019–2023", releaseYear:2019, format:"Live-Action", era:"New Republic Era", eraOrder:11, chronOrder:19, seasons:3, status:"Ended",
+   blurb:"A lone bounty hunter bound by an ancient creed takes on an unlikely ward and gets pulled into the fragile New Republic's unfinished business.",
+   note:"The series that launched Disney+'s live-action Star Wars slate in 2019."},
+  {title:"The Book of Boba Fett", years:"2021–2022", releaseYear:2021, format:"Live-Action", era:"New Republic Era", eraOrder:12, chronOrder:20, seasons:1, status:"Ended",
+   blurb:"A once-feared bounty hunter tries to claim and hold territory in the galaxy's criminal underworld after escaping his supposed death.",
+   note:"Its storyline runs concurrently with parts of The Mandalorian."},
+  {title:"Skeleton Crew", years:"2024–2025", releaseYear:2024, format:"Live-Action", era:"New Republic Era", eraOrder:13, chronOrder:24, seasons:1, status:"Ended",
+   blurb:"A group of kids from a sleepy suburban planet stumble onto a lost ship and end up adrift across a wider, stranger galaxy.",
+   note:"Told largely from the children's point of view, a first for live-action Star Wars TV."},
+  {title:"Ahsoka", years:"2023–", releaseYear:2023, format:"Live-Action", era:"New Republic Era", eraOrder:14, chronOrder:22, seasons:2, status:"Ongoing",
+   blurb:"A former Jedi Knight tracks down a missing map that could lead to the return of a warlord thought lost to the galaxy's edge.",
+   note:"Season 2 is scheduled to premiere January 20, 2027, continuing threads first set up in Star Wars Rebels."},
+  {title:"Star Wars Resistance", years:"2018–2020", releaseYear:2018, format:"Animated", era:"New Jedi Order / Sequel Era", eraOrder:15, chronOrder:25, seasons:2, status:"Ended",
+   blurb:"A young pilot recruited into a spy network gets a front-row seat as the First Order's threat grows in the years before the sequel trilogy.",
+   note:"Set in the run-up to the events of The Force Awakens."},
+  {title:"Star Wars: Visions", years:"2021–", releaseYear:2021, format:"Animated", era:"Anthology / Multiple Eras", eraOrder:0, chronOrder:null, seasons:3, status:"Ongoing",
+   blurb:"An anthology of standalone shorts from animation studios around the world, each imagining its own corner of the galaxy.",
+   note:"Every volume commissions a fresh set of international studios and a new visual style."},
+  {title:"LEGO Star Wars: The Mandalorian", years:"2026", releaseYear:2026, format:"Animated", era:"Anthology / Multiple Eras", eraOrder:0, chronOrder:null, seasons:1, status:"Ended",
+   blurb:"A comedic, brick-built retelling of all three seasons of The Mandalorian, aimed at younger audiences and long-time fans alike.",
+   note:"Released as a single special on September 2, 2026. Most of the supporting cast returned to voice their LEGO counterparts, though Din Djarin was voiced by Gavin Hammon rather than Pedro Pascal."}
+];
+
+const FILMS = [
+  {title:"Episode I: The Phantom Menace", year:1999, era:"Prequel Era", chronOrder:4, timelineYear:"32 BBY",
+   blurb:"A Jedi Master and his apprentice escort a young queen while uncovering a Sith conspiracy and a gifted boy on a desert world."},
+  {title:"Episode II: Attack of the Clones", year:2002, era:"Prequel Era", chronOrder:5, timelineYear:"22 BBY",
+   blurb:"A secret romance blooms as separatists push the Republic toward war and an army of clone troopers is unveiled."},
+  {title:"Episode III: Revenge of the Sith", year:2005, era:"Prequel Era", chronOrder:7, timelineYear:"19 BBY",
+   blurb:"The Clone Wars reach a devastating end as a promising Jedi falls to the dark side and the Republic collapses into Empire."},
+  {title:"Solo: A Star Wars Story", year:2018, era:"Reign of the Empire", chronOrder:11, timelineYear:"~10–13 BBY",
+   blurb:"A young smuggler falls in with a crew of criminals, wins a ship in a card game, and makes an unlikely lifelong friend."},
+  {title:"Rogue One: A Star Wars Story", year:2016, era:"Reign of the Empire", chronOrder:15, timelineYear:"0 BBY",
+   blurb:"A ragtag group attempts to steal the plans to the Empire's ultimate weapon, at tremendous personal cost."},
+  {title:"Episode IV: A New Hope", year:1977, era:"Age of Rebellion", chronOrder:16, timelineYear:"0 BBY",
+   blurb:"A farm boy, a smuggler, and a princess join forces to destroy a moon-sized battle station and spark a galaxy-wide rebellion."},
+  {title:"Episode V: The Empire Strikes Back", year:1980, era:"Age of Rebellion", chronOrder:17, timelineYear:"3 ABY",
+   blurb:"The Rebellion is scattered by an Imperial ambush while its young hero trains with a legendary Jedi Master in hiding."},
+  {title:"Episode VI: Return of the Jedi", year:1983, era:"Age of Rebellion", chronOrder:18, timelineYear:"4 ABY",
+   blurb:"A daring rescue and a forest-moon battle bring the war between Empire and Rebellion to a close."},
+  {title:"Star Wars: Starfighter", year:2027, era:"New Republic Era", chronOrder:21, timelineYear:"~9 ABY",
+   blurb:"An original standalone story set in the years after Return of the Jedi, following a pilot drawn into a fresh galactic conflict."},
+  {title:"The Mandalorian and Grogu", year:2026, era:"New Republic Era", chronOrder:23, timelineYear:"~9 ABY",
+   blurb:"Din Djarin and Grogu take their story to the big screen, rescuing Rotta the Hutt and squaring off against Imperial holdouts while aiding the fledgling New Republic. It became the lowest-grossing Star Wars film to date, and is now streaming on Disney+."},
+  {title:"Episode VII: The Force Awakens", year:2015, era:"New Jedi Order / Sequel Era", chronOrder:26, timelineYear:"34 ABY",
+   blurb:"A scavenger, a defector, and a legendary smuggler cross paths as a new dark power rises from the Empire's ashes."},
+  {title:"Episode VIII: The Last Jedi", year:2017, era:"New Jedi Order / Sequel Era", chronOrder:27, timelineYear:"34 ABY",
+   blurb:"A reluctant legend confronts his past as the last remnants of a fleet are pursued across the galaxy."},
+  {title:"Episode IX: The Rise of Skywalker", year:2019, era:"New Jedi Order / Sequel Era", chronOrder:28, timelineYear:"35 ABY",
+   blurb:"A final stand is made as an old evil returns and the fate of the Skywalker legacy is decided."}
+];
+
+const WATCH_ITEMS = [
+  ...SHOWS.map(s => ({...s, kind:"Series"})),
+  ...FILMS.map(f => ({...f, kind:"Film", releaseYear:f.year, years:String(f.year)}))
+];
+
+function eraStyle(eraKey){
+  return ERAS.find(e => e.key === eraKey) || ERAS[ERAS.length-1];
+}
+
+/* ================= TABS ================= */
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("view-" + btn.dataset.view).classList.add("active");
+  });
+});
+
+/* ================= CATALOG VIEW ================= */
+let activeFormat = "All";
+let activeEra = "All";
+let activeStatus = "All";
+let sortMode = "timeline";
+let searchTerm = "";
+
+function renderFormatChips(){
+  const formats = ["All", "Live-Action", "Animated"];
+  const el = document.getElementById("formatChips");
+  el.innerHTML = formats.map(f =>
+    `<button class="chip ${activeFormat===f?'active':''}" data-format="${f}">${f}</button>`
+  ).join("");
+  el.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => { activeFormat = chip.dataset.format; renderCatalog(); });
+  });
+}
+
+function renderEraChips(){
+  // Preserve era order as they appear in the eras list, only showing eras actually used by a show
+  const usedEras = ERAS.filter(e => SHOWS.some(s => s.era === e.key)).map(e => e.key);
+  const eras = ["All", ...usedEras];
+  const el = document.getElementById("eraChips");
+  el.innerHTML = eras.map(e => {
+    const label = e === "All" ? "All" : eraStyle(e).short;
+    return `<button class="chip ${activeEra===e?'active':''}" data-era="${e}">${label}</button>`;
+  }).join("");
+  el.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => { activeEra = chip.dataset.era; renderCatalog(); });
+  });
+}
+
+function renderStatusChips(){
+  const statuses = ["All", "Ongoing", "Upcoming", "Ended", "Cancelled"];
+  const el = document.getElementById("statusChips");
+  el.innerHTML = statuses.map(s =>
+    `<button class="chip ${s!=="All"?'status-chip':''} ${activeStatus===s?'active':''}" data-status="${s}">${s}</button>`
+  ).join("");
+  el.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => { activeStatus = chip.dataset.status; renderCatalog(); });
+  });
+}
+
+function debounce(fn, delay){
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+function matchesFilters(show){
+  const formatOk = activeFormat === "All" || show.format === activeFormat;
+  const eraOk = activeEra === "All" || show.era === activeEra;
+  const statusOk = activeStatus === "All" || show.status === activeStatus;
+  const searchOk = show.title.toLowerCase().includes(searchTerm.toLowerCase());
+  return formatOk && eraOk && statusOk && searchOk;
+}
+
+function getSorted(list){
+  const copy = [...list];
+  if(sortMode === "release") copy.sort((a,b) => a.releaseYear - b.releaseYear);
+  else if(sortMode === "az") copy.sort((a,b) => a.title.localeCompare(b.title));
+  else copy.sort((a,b) => a.eraOrder - b.eraOrder || a.releaseYear - b.releaseYear);
+  return copy;
+}
+
+function renderCatalog(){
+  const filtered = SHOWS.filter(matchesFilters);
+  const sorted = getSorted(filtered);
+  const grid = document.getElementById("grid");
+  const count = document.getElementById("count");
+  count.textContent = `${sorted.length} show${sorted.length !== 1 ? "s" : ""}`;
+
+  if(sorted.length === 0){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">No shows match those filters.</div>`;
+    return;
+  }
+
+  grid.innerHTML = sorted.map((s, i) => {
+    const style = eraStyle(s.era);
+    return `
+    <div class="card" data-index="${i}" tabindex="0" role="button" aria-expanded="false" aria-label="${s.title}, tap for details">
+      <div class="card-top">
+        <h3>${s.title}</h3>
+        <span class="status-dot status-${s.status}" title="${s.status}"></span>
+      </div>
+      <div class="meta">${s.years} · ${s.seasons} season${s.seasons>1?'s':''} · ${s.format}</div>
+      <span class="era-pill" style="background:${style.bg}; color:${style.fg};">${s.era}</span>
+      <p class="blurb">${s.blurb}</p>
+      <p class="note">${s.note}</p>
+      <span class="expand-hint">${'\u25B8'} details</span>
+    </div>`;
+  }).join("");
+
+  grid.querySelectorAll(".card").forEach(card => {
+    const toggle = () => {
+      const isOpen = card.classList.toggle("open");
+      card.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    };
+    card.addEventListener("click", toggle);
+    card.addEventListener("keydown", e => {
+      if(e.key === "Enter" || e.key === " "){
+        e.preventDefault();
+        toggle();
+      }
+    });
+  });
+}
+
+document.getElementById("search").addEventListener("input", debounce(e => { searchTerm = e.target.value; renderCatalog(); }, 150));
+document.getElementById("sort").addEventListener("change", e => { sortMode = e.target.value; renderCatalog(); });
+
+/* ================= WATCH ORDER VIEW ================= */
+let woKind = "All";
+let woSort = "chron";
+
+function renderWoChips(){
+  const kinds = ["All", "Series", "Film"];
+  const el = document.getElementById("woChips");
+  el.innerHTML = kinds.map(k => `<button class="chip ${woKind===k?'active':''}" data-kind="${k}">${k === "All" ? "All" : k + "s"}</button>`).join("");
+  el.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => { woKind = chip.dataset.kind; renderWatchOrder(); });
+  });
+}
+
+function renderWatchOrder(){
+  const list = document.getElementById("woList");
+  const countEl = document.getElementById("woCount");
+  let items = WATCH_ITEMS.filter(i => woKind === "All" || i.kind === woKind);
+
+  const placed = items.filter(i => i.chronOrder !== null && i.chronOrder !== undefined);
+  const unplaced = items.filter(i => i.chronOrder === null || i.chronOrder === undefined);
+
+  countEl.textContent = `${items.length} title${items.length !== 1 ? "s" : ""}`;
+
+  if(woSort === "release"){
+    placed.sort((a,b) => a.releaseYear - b.releaseYear);
+  } else {
+    placed.sort((a,b) => a.chronOrder - b.chronOrder);
+  }
+
+  let html = "";
+  let lastEra = null;
+  placed.forEach((item, idx) => {
+    if(item.era !== lastEra){
+      const style = eraStyle(item.era);
+      html += `<div class="era-heading"><span class="swatch" style="background:${style.fg}"></span>${item.era}</div>`;
+      lastEra = item.era;
+    }
+    const yearLabel = item.timelineYear ? item.timelineYear : item.years;
+    html += `
+    <div class="wo-item">
+      <div class="wo-num">${idx+1}</div>
+      <div class="wo-body">
+        <div class="wo-top">
+          <span class="wo-title">${item.title}</span>
+          <span class="kind-badge ${item.kind}">${item.kind}</span>
+          <span class="wo-year">${yearLabel}</span>
+        </div>
+        <p class="wo-blurb">${item.blurb}</p>
+      </div>
+    </div>`;
+  });
+
+  if(unplaced.length){
+    html += `<div class="era-heading"><span class="swatch" style="background:var(--era-an-fg)"></span>Not pinned to a single point in time</div>`;
+    html += `<p class="anthology-note">These anthologies jump across multiple eras, so they don't sit at one fixed spot in the chronology.</p>`;
+    unplaced.forEach(item => {
+      html += `
+      <div class="wo-item">
+        <div class="wo-num">—</div>
+        <div class="wo-body">
+          <div class="wo-top">
+            <span class="wo-title">${item.title}</span>
+            <span class="kind-badge ${item.kind}">${item.kind}</span>
+            <span class="wo-year">${item.years}</span>
+          </div>
+          <p class="wo-blurb">${item.blurb}</p>
+        </div>
+      </div>`;
+    });
+  }
+
+  list.innerHTML = html;
+}
+
+document.getElementById("woSort").addEventListener("change", e => { woSort = e.target.value; renderWatchOrder(); });
+
+/* ================= EPISODE GUIDES VIEW ================= */
+const EPISODE_GUIDES = {
+  "The Mandalorian": { seasons:[
+    {season:1, years:"2019", episodes:[
+      {title:"Chapter 1: The Mandalorian", synopsis:"A bounty hunter takes a job to retrieve a mysterious fifty-year-old target."},
+      {title:"Chapter 2: The Child", synopsis:"Scavengers and a hungry creature complicate the job of protecting his new cargo."},
+      {title:"Chapter 3: The Sin", synopsis:"Guilt over his target's fate pulls the Mandalorian back into danger."},
+      {title:"Chapter 4: Sanctuary", synopsis:"Hiding out on a farming world, he helps defend a village from raiders."},
+      {title:"Chapter 5: The Gunslinger", synopsis:"A bounty job on a desert world goes sideways thanks to an overeager rookie."},
+      {title:"Chapter 6: The Prisoner", synopsis:"An old crew reunites for a prison break that tests everyone's loyalties."},
+      {title:"Chapter 7: The Reckoning", synopsis:"Old allies gather for one last job that turns into an ambush."},
+      {title:"Chapter 8: Redemption", synopsis:"A rescue mission collides with a reckoning against a ruthless Imperial warlord."}
+    ]},
+    {season:2, years:"2020", episodes:[
+      {title:"Chapter 9: The Marshal", synopsis:"A lawman's Mandalorian armor leads to an uneasy alliance against a monster."},
+      {title:"Chapter 10: The Passenger", synopsis:"A supply run turns dangerous when a stowaway's cargo draws unwanted attention."},
+      {title:"Chapter 11: The Heiress", synopsis:"Fellow Mandalorians point the way toward answers about the Child's origins."},
+      {title:"Chapter 12: The Siege", synopsis:"A visit to old friends uncovers a lingering Imperial threat."},
+      {title:"Chapter 13: The Jedi", synopsis:"A mysterious warrior with a green blade offers to help find the Child's people."},
+      {title:"Chapter 14: The Tragedy", synopsis:"An old rival's return leads to a devastating loss."},
+      {title:"Chapter 15: The Believer", synopsis:"An uneasy truce with a former enemy is needed to save a friend."},
+      {title:"Chapter 16: The Rescue", synopsis:"Old and new allies unite for a final assault to save the Child."}
+    ]},
+    {season:3, years:"2023", episodes:[
+      {title:"Chapter 17: The Apostate", synopsis:"Redemption requires a trip to the waters beneath Mandalore."},
+      {title:"Chapter 18: The Mines of Mandalore", synopsis:"A journey beneath the surface reveals the planet's buried secrets."},
+      {title:"Chapter 19: The Convert", synopsis:"On Coruscant, a former Imperial officer tries to build a new life."},
+      {title:"Chapter 20: The Foundling", synopsis:"A rite of passage forces the group to confront old wounds."},
+      {title:"Chapter 21: The Pirate", synopsis:"Pirates threaten a peaceful settlement, drawing in unlikely defenders."},
+      {title:"Chapter 22: Guns for Hire", synopsis:"Mercenaries are recruited to fend off a growing pirate threat."},
+      {title:"Chapter 23: The Spies", synopsis:"Hidden Imperial remnants reveal a much larger plan taking shape."},
+      {title:"Chapter 24: The Return", synopsis:"Old rivalries and new alliances collide in a battle over Mandalore."}
+    ]}
+  ]},
+
+  "The Book of Boba Fett": { seasons:[
+    {season:1, years:"2021–2022", episodes:[
+      {title:"Chapter 1: Stranger in a Strange Land", synopsis:"Boba Fett settles old scores while claiming Jabba's former throne."},
+      {title:"Chapter 2: The Tribes of Tatooine", synopsis:"Securing respect on Tatooine means making allies of a desert tribe."},
+      {title:"Chapter 3: The Streets of Mos Espa", synopsis:"A brewing turf war tests the new crime lord's authority."},
+      {title:"Chapter 4: The Gathering Storm", synopsis:"Flashbacks reveal how Boba Fett survived and reinvented himself."},
+      {title:"Chapter 5: Return of the Mandalorian", synopsis:"A bounty hunter's personal detour catches up an old friend's story."},
+      {title:"Chapter 6: From the Desert Comes a Stranger", synopsis:"Preparations for a coming gang war reveal new dangers closing in."},
+      {title:"Chapter 7: In the Name of Honor", synopsis:"A citywide battle decides who really controls Mos Espa."}
+    ]}
+  ]},
+
+  "Obi-Wan Kenobi": { seasons:[
+    {season:1, years:"2022", episodes:[
+      {title:"Part I", synopsis:"A decade into exile, a former Jedi is pulled back into danger when a child needs saving."},
+      {title:"Part II", synopsis:"A rescue mission puts old wounds and a familiar enemy back in his path."},
+      {title:"Part III", synopsis:"Evading capture forces a reluctant partnership on the run."},
+      {title:"Part IV", synopsis:"A daring escape reveals just how far an old apprentice has fallen."},
+      {title:"Part V", synopsis:"Sacrifice and desperation collide as a rescue plan unravels."},
+      {title:"Part VI", synopsis:"A long-delayed reckoning finally arrives between former master and apprentice."}
+    ]}
+  ]},
+
+  "Andor": { seasons:[
+    {season:1, years:"2022", episodes:[
+      {title:"Kassa", synopsis:"A desperate act of self-defense sets a reluctant man on the road to rebellion."},
+      {title:"That Would Be Me", synopsis:"The fallout from a violent encounter forces a hasty escape."},
+      {title:"Reckoning", synopsis:"A fugitive's past catches up with him as Imperial security closes in."},
+      {title:"Aldhani", synopsis:"Recruited into a daring heist, an outsider is pulled deeper into the rebel cause."},
+      {title:"The Axe Forgets", synopsis:"Trust frays within the rebel cell as the heist's true purpose comes into focus."},
+      {title:"The Eye", synopsis:"A meticulously planned heist against an Imperial garrison reaches its climax."},
+      {title:"Announcement", synopsis:"The aftermath of the heist sends shockwaves through Empire and rebels alike."},
+      {title:"Narkina 5", synopsis:"Captured and imprisoned, a man discovers the brutal machinery of Imperial labor."},
+      {title:"Nobody's Listening!", synopsis:"Desperate prisoners plot an uprising against impossible odds."},
+      {title:"One Way Out", synopsis:"A prison break tests courage and unity under fire."},
+      {title:"Daughter of Ferrix", synopsis:"Grief and defiance ripple through a community mourning one of its own."},
+      {title:"Rix Road", synopsis:"A funeral becomes a flashpoint as Imperial control and rebellion collide in public."}
+    ]},
+    {season:2, years:"2025", episodeCount:12,
+     summary:"Told in four three-episode chapters, each jumping forward roughly a year, season two follows the rebel cell's fortunes as scattered resistance grows into an organized alliance — leading directly into the opening moments of Rogue One."}
+  ]},
+
+  "Ahsoka": { seasons:[
+    {season:1, years:"2023", episodes:[
+      {title:"Part One: Master and Apprentice", synopsis:"A missing map sets a former Jedi and her allies on the hunt for a long-lost warlord."},
+      {title:"Part Two: Toil and Trouble", synopsis:"Tracking down leads brings old allies back into the search."},
+      {title:"Part Three: Time to Fly", synopsis:"A young pilot's skills prove essential to reaching a distant, uncharted world."},
+      {title:"Part Four: Fallen Jedi", synopsis:"A confrontation with old enemies leaves the search hanging by a thread."},
+      {title:"Part Five: Shadow Warrior", synopsis:"A journey through a mysterious realm forces a painful reckoning with the past."},
+      {title:"Part Six: Far, Far Away", synopsis:"The trail leads across the galaxy's edge into hostile, unfamiliar territory."},
+      {title:"Part Seven: Dreams and Madness", synopsis:"Old loyalties and new threats collide as the warlord's plan comes into focus."},
+      {title:"Part Eight: The Jedi, the Witch, and the Warlord", synopsis:"Rivals converge for a climactic confrontation over the galaxy's fate."}
+    ]},
+    {season:2, years:"Jan 20, 2027", episodeCount:8,
+     summary:"Season 2 is confirmed for January 20, 2027, continuing directly from the season 1 finale as Ahsoka reckons with her identity as a Jedi and the returning threat of Grand Admiral Thrawn."}
+  ]},
+
+  "Star Wars: The Acolyte": { seasons:[
+    {season:1, years:"2024", episodes:[
+      {title:"Lost / Found", synopsis:"A shocking crime against a Jedi Master sends investigators after a skilled assassin."},
+      {title:"Revenge / Justice", synopsis:"The assassin strikes again, this time with Jedi waiting to intervene."},
+      {title:"Destiny", synopsis:"A flashback reveals the tragic childhood of two sisters raised apart from the galaxy."},
+      {title:"Day", synopsis:"The search for the assassin leads to a tense confrontation on a new world."},
+      {title:"Night", synopsis:"A jungle mission forces the investigating Jedi to face a rising dark power."},
+      {title:"Teach / Corrupt", synopsis:"Old secrets resurface as a mysterious figure offers a dangerous kind of guidance."},
+      {title:"Choice", synopsis:"A long-buried truth is finally revealed, forcing an impossible decision."},
+      {title:"The Acolyte", synopsis:"Past tragedy and present consequence collide in a final confrontation."}
+    ]}
+  ]},
+
+  "Skeleton Crew": { seasons:[
+    {season:1, years:"2024–2025", episodes:[
+      {title:"Chapter One", synopsis:"Kids from a quiet suburban planet stumble onto a secret that changes everything."},
+      {title:"Chapter Two", synopsis:"A surprising detour launches the group on an adventure much bigger than expected."},
+      {title:"Chapter Three", synopsis:"A mysterious stranger offers to guide the stranded kids home."},
+      {title:"Chapter Four", synopsis:"A visit to an unexpectedly familiar place brings a surprising twist."},
+      {title:"Chapter Five", synopsis:"A seemingly friendly world turns out to be the group's toughest test yet."},
+      {title:"Chapter Six", synopsis:"Tension mounts within the group as the journey wears everyone down."},
+      {title:"Chapter Seven", synopsis:"The kids find themselves further from home than ever before."},
+      {title:"Chapter Eight", synopsis:"The adventure reaches a surprising, hard-won conclusion."}
+    ]}
+  ]},
+
+  "Star Wars: Tales of the Jedi": { seasons:[
+    {season:1, years:"2022", episodes:[
+      {title:"Life and Death", synopsis:"A young Togruta girl is discovered and taken in by a Jedi Master."},
+      {title:"Justice", synopsis:"A young Padawan's strict sense of right and wrong hints at conflicts to come."},
+      {title:"Choices", synopsis:"A respected Jedi Knight grows disillusioned with the Order's compromises."},
+      {title:"The Sith Lord", synopsis:"Disillusionment curdles into something far darker for a fallen Jedi."},
+      {title:"Independence", synopsis:"A determined Togruta youngling refuses to be picked for Jedi training."},
+      {title:"Resolve", synopsis:"A hunted Jedi survives Order 66 by cutting all ties to her old life."}
+    ]}
+  ]},
+
+  "Star Wars: Tales of the Empire": { seasons:[
+    {season:1, years:"2024", episodeCount:6,
+     summary:"Six shorts split into two three-part strands: one follows a disillusioned former Jedi drawn toward the dark side, the other an ambitious Imperial officer pulled into Grand Admiral Thrawn's inner circle."}
+  ]},
+
+  "Star Wars: Maul – Shadow Lord": { seasons:[
+    {season:1, years:"2026", episodes:[
+      {title:"Episodes 1–2", synopsis:"Maul begins rebuilding his criminal syndicate on a planet untouched by the Empire and meets a disillusioned young Jedi."},
+      {title:"Episodes 3–4", synopsis:"In the underworld of Janix, Maul moves to consolidate his growing power."},
+      {title:"Episodes 5–6", synopsis:"Maul tries to win over his new captives while a determined officer closes in."},
+      {title:"Episodes 7–8", synopsis:"As Maul's plan comes together, an ally is forced to choose a side."},
+      {title:"Episodes 9–10", synopsis:"A final confrontation forces Maul and his enemies into the open."}
+    ]},
+    {season:2, years:"TBA", summary:"A second season was ordered just before season one premiered; details have not yet been announced."}
+  ]},
+
+  "Star Wars: Young Jedi Adventures": { seasons:[
+    {season:1, years:"2023", episodeCount:20, summary:"Introduces a group of younglings at a High Republic Jedi Temple learning the basics of the Force through pint-sized adventures."},
+    {season:2, years:"2024", episodeCount:20, summary:"The younglings take on bigger missions off-world as their training and friendships deepen."},
+    {season:3, years:"2025", episodeCount:15, summary:"The group faces its biggest challenges yet as the series wraps up its run."}
+  ]},
+
+  "Star Wars: The Clone Wars": { seasons:[
+    {season:1, years:"2008–2009", episodeCount:22, summary:"Introduces the war's key early battles and the bond between Anakin Skywalker and his new Padawan, Ahsoka Tano."},
+    {season:2, years:"2009–2010", episodeCount:22, summary:"The war spreads across the galaxy, with growing focus on Separatist schemes and the clone troopers themselves."},
+    {season:3, years:"2010–2011", episodeCount:22, summary:"Darker stories emerge, including a notorious prison-break arc and Ahsoka's growing independence."},
+    {season:4, years:"2011–2012", episodeCount:22, summary:"The war's toll deepens, with major arcs exploring Mandalore's politics and clone identity."},
+    {season:5, years:"2012–2013", episodeCount:20, summary:"Ahsoka is framed for a crime she didn't commit, leading to one of the show's most pivotal arcs."},
+    {season:6, years:"2014", episodeCount:13, summary:"The final Republic-era episodes probe clone conditioning and the mysteries of the Force."},
+    {season:7, years:"2020", episodeCount:12, summary:"A revived Bad Batch arc and the Siege of Mandalore bring the war to its tragic, Order 66 conclusion."}
+  ]},
+
+  "Star Wars Rebels": { seasons:[
+    {season:1, years:"2014–2015", episodeCount:15, summary:"A small crew of rebels on Lothal starts small acts of resistance against the Empire."},
+    {season:2, years:"2015–2016", episodeCount:22, summary:"The crew joins a larger rebel network and crosses paths with major figures from the Clone Wars."},
+    {season:3, years:"2016–2017", episodeCount:22, summary:"Darker threats emerge as Imperial Grand Admiral Thrawn takes command of the hunt for the rebels."},
+    {season:4, years:"2017–2018", episodeCount:16, summary:"The fight for Lothal reaches its climax as the rebellion's earliest chapter comes to a close."}
+  ]},
+
+  "Star Wars: The Bad Batch": { seasons:[
+    {season:1, years:"2021", episodeCount:16, summary:"A squad of unique clones goes independent in the chaotic early days of the Empire."},
+    {season:2, years:"2023", episodeCount:16, summary:"The squad's mercenary work draws them into a wider Imperial conspiracy involving cloning experiments."},
+    {season:3, years:"2024", episodeCount:15, summary:"The Batch makes a final stand to protect their adopted family as the series wraps up."}
+  ]},
+
+  "Star Wars Resistance": { seasons:[
+    {season:1, years:"2018–2019", episodeCount:21, summary:"A young pilot goes undercover as a spy, uncovering First Order activity in the galaxy's outer reaches."},
+    {season:2, years:"2019–2020", episodeCount:19, summary:"Open war breaks out as the First Order's plans accelerate toward full-scale galactic conquest."}
+  ]},
+
+  "Star Wars: Visions": { seasons:[
+    {season:1, years:"2021", episodeCount:9, summary:"The first set of internationally produced anime shorts, each imagining an original corner of the galaxy."},
+    {season:2, years:"2023", episodeCount:9, summary:"A new round of studios from around the world contribute fresh, standalone stories."},
+    {season:3, years:"2025", episodeCount:9, summary:"The anthology continues with another round of original visions from global animation studios."}
+  ]},
+
+  "LEGO Star Wars: The Mandalorian": { seasons:[
+    {season:1, years:"2026", episodeCount:1, summary:"Released September 2, 2026 as a single special rather than a multi-episode series. It comedically retells stories from all three seasons of The Mandalorian, with Din and Grogu's allies gathering to celebrate their adventures while a pirate threat looms."}
+  ]}
+};
+
+const GUIDE_ORDER = SHOWS.map(s => s.title);
+let activeGuideShow = GUIDE_ORDER[0];
+
+function renderGuideList(){
+  const el = document.getElementById("guideList");
+  el.innerHTML = GUIDE_ORDER.map(t =>
+    `<button class="guide-list-btn ${t===activeGuideShow?'active':''}" data-title="${t}">${t}</button>`
+  ).join("");
+  el.querySelectorAll(".guide-list-btn").forEach(btn => {
+    btn.addEventListener("click", () => { activeGuideShow = btn.dataset.title; renderGuidePanel(); renderGuideList(); });
+  });
+}
+
+function renderGuidePanel(){
+  const panel = document.getElementById("guidePanel");
+  const show = SHOWS.find(s => s.title === activeGuideShow);
+  const guide = EPISODE_GUIDES[activeGuideShow];
+
+  let seasonsHtml = "";
+  guide.seasons.forEach((season, i) => {
+    const epCount = season.episodes ? season.episodes.length : season.episodeCount;
+    const countLabel = epCount ? `${epCount} episode${epCount>1?'s':''}` : "episode count TBA";
+    let body = "";
+    if(season.episodes){
+      body = season.episodes.map((ep, idx) => `
+        <div class="ep-row">
+          <div class="ep-num">${idx+1}</div>
+          <div>
+            <div class="ep-title">${ep.title}</div>
+            <p class="ep-synopsis">${ep.synopsis}</p>
+          </div>
+        </div>`).join("");
+    } else {
+      body = `<p class="season-summary">${season.summary}</p>`;
+    }
+    seasonsHtml += `
+    <div class="season-block ${i===0 ? 'open':''}">
+      <div class="season-header" tabindex="0" role="button" aria-expanded="${i===0 ? 'true' : 'false'}">
+        <h3>Season ${season.season}</h3>
+        <span class="sh-meta">${season.years} · ${countLabel}</span>
+        <span class="caret">${'\u25BE'}</span>
+      </div>
+      <div class="season-body">${body}</div>
+    </div>`;
+  });
+
+  panel.innerHTML = `
+    <h2>${activeGuideShow}</h2>
+    <p class="guide-sub">${show.years} · ${show.format} · ${show.era}</p>
+    ${seasonsHtml}
+  `;
+
+  panel.querySelectorAll(".season-header").forEach(h => {
+    const toggle = () => {
+      const isOpen = h.parentElement.classList.toggle("open");
+      h.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    };
+    h.addEventListener("click", toggle);
+    h.addEventListener("keydown", e => {
+      if(e.key === "Enter" || e.key === " "){
+        e.preventDefault();
+        toggle();
+      }
+    });
+  });
+}
+
+/* ================= INIT ================= */
+renderFormatChips();
+renderEraChips();
+renderStatusChips();
+renderCatalog();
+renderWoChips();
+renderWatchOrder();
+renderGuideList();
+renderGuidePanel();
+</script>
+</body>
+</html>

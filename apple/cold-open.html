@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cold Open: an Apple TV sci-fi fan guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&family=Fraunces:wght@600&family=Jost:wght@500;600&family=Oswald:wght@500&family=Russo+One&display=swap" rel="stylesheet">
+<style id="static-css">
+:root{
+  --bg:#eef0f4;--surface:#ffffff;--line:#d5d9e2;--accent:#2b3a67;--ink:#15171c;--muted:#545b69;--on:#ffffff;
+  --display:'Bricolage Grotesque',system-ui,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.55 'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.08;font-weight:600;letter-spacing:.005em}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0 4px}
+.brand{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:700;font-size:1.25rem;text-decoration:none;letter-spacing:.01em}
+.tt{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;cursor:pointer;color:var(--muted)}
+.tt:hover{color:var(--ink);border-color:var(--muted)}
+.pills{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;text-decoration:none;font-size:.92rem;padding:6px 13px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:transparent;white-space:nowrap}
+.pill:hover{color:var(--ink);border-color:var(--muted)}
+.pill[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+
+/* home */
+.lede{padding:28px 0 8px}
+.lede h1{font-size:clamp(2.3rem,9vw,3.6rem);max-width:12ch}
+.lede p{margin-top:14px;color:var(--muted);max-width:52ch}
+.panel{margin:22px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+.panel h2{font-size:1.25rem;padding:14px 0 6px}
+.sched{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:14px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.sched li:first-of-type{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:7px}
+.sched b{font-weight:600}
+.sched span{display:block;color:var(--muted);font-size:.93rem}
+.posters{display:grid;gap:18px;margin:8px 0 34px}
+.poster{position:relative;display:block;border-radius:18px;overflow:hidden;text-decoration:none;color:#fff;background:#111;isolation:isolate}
+.poster .art{aspect-ratio:5/3}
+.poster .scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.82) 0%,rgba(0,0,0,.45) 42%,rgba(0,0,0,0) 72%)}
+.poster .cap{position:absolute;left:16px;right:16px;bottom:14px}
+.poster h2{font-size:clamp(2rem,8vw,2.8rem);color:#fff}
+.poster p{color:rgba(255,255,255,.9);font-size:.95rem;margin-top:4px;max-width:42ch}
+.poster:hover .art{transform:scale(1.02)}
+.poster .art{transition:transform .25s ease}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.quick span{font-size:.82rem;padding:3px 10px;border:1px solid rgba(255,255,255,.5);border-radius:999px}
+.note{color:var(--muted);font-size:.9rem;padding:4px 0 26px}
+
+.art svg{display:block;width:100%;height:100%}
+
+/* show page */
+.hero{position:relative;border-radius:0 0 22px 22px;overflow:hidden;margin:0 -18px;color:#fff;background:#111}
+.hero .art{aspect-ratio:16/10}
+.hero .scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.1) 65%)}
+.hero .cap{position:absolute;left:18px;right:18px;bottom:16px}
+.hero h1{font-size:clamp(2.6rem,12vw,4.6rem);color:#fff}
+.hero p{margin-top:6px;color:rgba(255,255,255,.92);max-width:40ch}
+.intro{padding:20px 0 4px;max-width:60ch}
+.glance{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0}
+.glance div{background:var(--surface);padding:10px 14px}
+.glance dt{font-size:.8rem;color:var(--muted)}
+.glance dd{margin:2px 0 0;font-weight:600;font-size:.95rem}
+.glance .wide{grid-column:1/-1}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 20px;background:var(--surface);border:1px solid var(--line);padding:5px;border-radius:14px}
+.tabs a{text-align:center;padding:9px 4px;border-radius:10px;text-decoration:none;font-weight:500;color:var(--muted);font-size:.95rem}
+.tabs a[aria-current="page"]{background:var(--accent);color:var(--on);font-weight:600}
+.sec-h{font-size:1.5rem;margin:6px 0 10px}
+
+/* episodes */
+.seasons{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.seasons::-webkit-scrollbar{display:none}
+.sbtn{flex:none;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-weight:500}
+.sbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent)}
+.sblurb{margin:12px 0 4px;color:var(--muted);max-width:60ch}
+.prog{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:.88rem;color:var(--muted)}
+.bar{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s ease}
+.eps{list-style:none;margin:6px 0 0;padding:0}
+.ep{display:grid;grid-template-columns:2.2rem 1fr auto;gap:10px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.ep.up{opacity:.72}
+.ep-n{font-family:var(--display);font-size:1.6rem;line-height:1;color:var(--accent);text-align:right;padding-top:2px}
+.ep-t{font-weight:600;line-height:1.3}
+.ep-m{color:var(--muted);font-size:.88rem;margin-top:2px}
+.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:99px;margin-left:8px;background:var(--accent);color:var(--on)}
+.badge.up{background:transparent;color:var(--muted);border:1px solid var(--line)}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--accent);font-size:.9rem;font-weight:500;list-style:none;width:max-content}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ "}
+details[open] summary::before{content:"\2212  "}
+details p{margin-top:6px;font-size:.95rem;max-width:56ch}
+.seen{position:relative;display:block;width:28px;height:28px;margin-top:0}
+.seen input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seen .bx{position:absolute;inset:3px;border:2px solid var(--muted);border-radius:8px;display:grid;place-items:center;color:transparent;font-size:.9rem;font-weight:700}
+.seen input:checked+.bx{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.seen input:focus-visible+.bx{outline:3px solid var(--accent);outline-offset:2px}
+.seen input:disabled{cursor:not-allowed}
+.seen input:disabled+.bx{border-style:dashed;opacity:.5}
+.hint{font-size:.85rem;color:var(--muted);margin-top:10px}
+
+/* themes */
+.vibe{font-family:var(--display);font-size:1.35rem;line-height:1.25;margin:2px 0 18px;max-width:28ch}
+.theme{padding:16px 0;border-top:1px solid var(--line)}
+.theme h3{font-size:1.3rem;margin-bottom:6px}
+.theme p{max-width:58ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font-size:.88rem;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+
+/* characters */
+.cast{display:grid;gap:12px}
+.char{display:grid;grid-template-columns:52px 1fr;gap:14px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.mono{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:1.15rem;background:var(--accent);color:var(--on)}
+.char h3{font-size:1.15rem}
+.char .by{color:var(--muted);font-size:.9rem;margin:1px 0 4px}
+.char p{font-size:.95rem}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--accent);color:var(--accent);margin-left:6px;vertical-align:middle}
+
+/* listen and watch */
+.lw{margin:34px 0 8px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.lw h2{font-size:1.4rem;margin-bottom:12px}
+.lw h3{font-size:1.05rem;margin:16px 0 8px}
+.btn{display:block;text-decoration:none;padding:12px 14px;border-radius:12px;border:1px solid var(--line);margin-top:8px;font-weight:500;background:transparent}
+.btn small{display:block;font-weight:400;color:var(--muted);font-size:.86rem;margin-top:1px}
+.btn:hover{border-color:var(--accent)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.btn.main small{color:inherit;opacity:.85}
+.more{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px}
+.more a{color:var(--accent);font-weight:500}
+.nextprev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0 10px}
+.nextprev a{text-decoration:none;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.nextprev small{display:block;color:var(--muted);font-size:.8rem}
+.nextprev a:last-child{text-align:right}
+footer{padding:14px 0 40px;color:var(--muted);font-size:.85rem;max-width:62ch}
+noscript{display:block;padding:24px;text-align:center}
+
+/* timeline */
+.gate{padding:18px;border:1px dashed var(--muted);border-radius:14px;background:var(--surface)}
+.gate p{margin-bottom:12px;max-width:52ch}
+.gate .go{border-color:var(--accent);color:var(--accent);font-weight:600}
+.tlwrap{margin-top:10px}
+.yr{display:grid;grid-template-columns:3.6rem 1fr;gap:0 12px;padding:14px 0;border-top:1px solid var(--line)}
+.yr h3{font-size:1.5rem;color:var(--accent);line-height:1.1}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.tl-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:2px}
+.when{font-weight:600;font-size:.92rem}
+.tg{font-size:.75rem;padding:1px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+.tg.sc{border-color:var(--accent);color:var(--accent);font-weight:600}
+.tl p{font-size:.96rem;max-width:56ch}
+.tabs{grid-template-columns:repeat(var(--n,3),1fr)}
+.tabs.n4 a{font-size:.88rem;padding:9px 2px}
+@media (min-width:640px){
+  .cast{grid-template-columns:1fr 1fr}
+  .hero{margin:0;border-radius:22px;margin-top:14px}
+  .hero .art{aspect-ratio:2/1}
+  .posters{grid-template-columns:1fr 1fr}
+  .posters .poster:first-child{grid-column:1/-1}
+  .posters .poster:first-child .art{aspect-ratio:2.2/1}
+  .glance{grid-template-columns:repeat(3,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style id="theme-css"></style>
+</head>
+<body>
+<noscript>This site needs JavaScript to show its episode guides.</noscript>
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <a class="brand" href="#/">Cold Open</a>
+      <button class="tt" id="tt" type="button" aria-label="Switch between light and dark theme">Theme</button>
+    </div>
+    <nav class="pills" id="pills" aria-label="Shows"></nav>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+<div class="wrap"><footer>Cold Open is an unofficial fan site and isn’t affiliated with Apple. Episode information was last checked on September 20, 2026. Episode summaries are hidden until you tap them, but they do contain spoilers.</footer></div>
+
+<script>
+/* ---------- palettes: every show re-skins the whole page ---------- */
+var PAL={
+ home:{f:"'Bricolage Grotesque',system-ui,sans-serif",
+  l:{bg:"#eef0f4",surface:"#ffffff",line:"#d5d9e2",accent:"#2b3a67"},
+  d:{bg:"#0d1017",surface:"#151a24",line:"#262d3c",accent:"#9db4ff"}},
+ severance:{f:"'Jost','Futura','Trebuchet MS',sans-serif",
+  l:{bg:"#e6f1ed",surface:"#f6fbf9",line:"#c4ddd4",accent:"#0a6a5a"},
+  d:{bg:"#08201c",surface:"#0e2b26",line:"#1b4a41",accent:"#8fe0cc"}},
+ silo:{f:"'Barlow Condensed','Arial Narrow',sans-serif",
+  l:{bg:"#f1e8dc",surface:"#faf4ea",line:"#dccbb3",accent:"#9a5300"},
+  d:{bg:"#1a0f08",surface:"#26160c",line:"#4a2c17",accent:"#ffb454"}},
+ "dark-matter":{f:"'Fraunces',Georgia,serif",
+  l:{bg:"#ebe7f6",surface:"#f7f5fc",line:"#d3cbea",accent:"#5a3fc7"},
+  d:{bg:"#120c26",surface:"#1b1338",line:"#33265f",accent:"#b9a2ff"}},
+ "for-all-mankind":{f:"'Oswald','Arial Narrow',Impact,sans-serif",
+  l:{bg:"#f4e6e0",surface:"#fcf3ef",line:"#e4c8bd",accent:"#b8391c"},
+  d:{bg:"#150b12",surface:"#21121b",line:"#43242f",accent:"#ff8462"}},
+ "star-city":{f:"'Russo One',Impact,'Arial Black',sans-serif",
+  l:{bg:"#e9e7ea",surface:"#f6f4f6",line:"#d3ced3",accent:"#b3162b"},
+  d:{bg:"#121419",surface:"#1b1e26",line:"#2e333f",accent:"#ff6b7a"}}
+};
+(function(){
+  function tok(m,dark){return "--bg:"+m.bg+";--surface:"+m.surface+";--line:"+m.line+";--accent:"+m.accent+
+    ";--ink:"+(dark?"#eceef3":"#15171c")+";--muted:"+(dark?"#a4abba":"#545b69")+";--on:"+(dark?m.bg:"#ffffff")+";";}
+  var css="";
+  Object.keys(PAL).forEach(function(id){
+    var p=PAL[id],home=id==="home",s=home?"":'[data-show="'+id+'"]';
+    css+=":root"+s+"{"+tok(p.l,false)+"--display:"+p.f+";}";
+    css+="@media (prefers-color-scheme:dark){:root:not([data-theme=\"light\"])"+s+"{"+tok(p.d,true)+"}}";
+    css+=':root[data-theme="dark"]'+s+"{"+tok(p.d,true)+"}";
+  });
+  document.getElementById("theme-css").textContent=css;
+})();
+
+/* ---------- illustrated key art (inline SVG, drawn for this site) ---------- */
+var U=0;
+function art(id){
+  var u="a"+(++U);
+  var seed=11;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+  function svg(inner,label){return '<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+label+'" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg>';}
+  if(id==="severance"){
+    return svg(
+      '<defs><linearGradient id="'+u+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf7f1"/><stop offset="1" stop-color="#bfe0d3"/></linearGradient></defs>'+
+      '<rect width="400" height="240" fill="url(#'+u+')"/>'+
+      '<polygon points="0,0 400,0 240,84 160,84" fill="#f4fbf8"/>'+
+      '<polygon points="0,240 400,240 240,140 160,140" fill="#8cc7b6"/>'+
+      '<polygon points="0,0 160,84 160,140 0,240" fill="#b7ddd0"/>'+
+      '<polygon points="400,0 240,84 240,140 400,240" fill="#c9e8dd"/>'+
+      '<rect x="160" y="84" width="80" height="56" fill="#dff2ea"/>'+
+      '<rect x="188" y="96" width="24" height="44" fill="#1f5f52"/>'+
+      '<circle cx="207" cy="120" r="1.6" fill="#eaf7f1"/>'+
+      '<polygon points="150,0 250,0 232,28 168,28" fill="#fff"/>'+
+      '<polygon points="172,34 228,34 219,50 181,50" fill="#fff" opacity=".92"/>'+
+      '<polygon points="185,56 215,56 210,66 190,66" fill="#fff" opacity=".85"/>'+
+      '<line x1="0" y1="150" x2="160" y2="119.6" stroke="#7fb8a6" stroke-width="1.5"/>'+
+      '<line x1="400" y1="150" x2="240" y2="119.6" stroke="#7fb8a6" stroke-width="1.5"/>'+
+      '<line x1="200" y1="140" x2="200" y2="240" stroke="#5fa996" stroke-width="1.5" stroke-dasharray="4 5"/>'+
+      '<g fill="#1f5f52"><circle cx="180" cy="158" r="5"/><rect x="173" y="164" width="14" height="30" rx="5"/></g>'+
+      '<g fill="#e08a5a"><circle cx="220" cy="158" r="5"/><rect x="213" y="164" width="14" height="30" rx="5"/></g>',
+      "A pale green office corridor with two figures, one dark and one warm-coloured");
+  }
+  if(id==="silo"){
+    var rings="";
+    [104,86,68,50,32].forEach(function(r,i){
+      var n=Math.round(r*.46),c=2*Math.PI*r/n;
+      rings+='<circle cx="200" cy="120" r="'+r+'" fill="none" stroke="#ffb454" stroke-width="11" stroke-dasharray="'+(c*.64).toFixed(2)+' '+(c*.36).toFixed(2)+'" opacity="'+(0.95-i*0.13).toFixed(2)+'" transform="rotate('+(i*9)+' 200 120)"/>';
+    });
+    return svg(
+      '<defs><linearGradient id="'+u+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0f07"/><stop offset="1" stop-color="#3b1c0a"/></linearGradient>'+
+      '<radialGradient id="'+u+'g"><stop offset="0" stop-color="#ffb454" stop-opacity=".38"/><stop offset="1" stop-color="#ffb454" stop-opacity="0"/></radialGradient></defs>'+
+      '<rect width="400" height="240" fill="url(#'+u+'b)"/>'+
+      '<circle cx="200" cy="120" r="125" fill="url(#'+u+'g)"/>'+rings+
+      '<circle cx="200" cy="120" r="15" fill="#0d0703"/>'+
+      '<circle cx="256" cy="82" r="4" fill="#fff5dd"/><circle cx="256" cy="82" r="9" fill="#fff5dd" opacity=".25"/>',
+      "Looking down a spiral staircase in an underground silo");
+  }
+  if(id==="dark-matter"){
+    var d="";
+    for(var i=0;i<8;i++){
+      var k=Math.pow(.72,i),w=340*k,h=210*k,hue=250+i*16;
+      d+='<rect x="'+(200-w/2).toFixed(1)+'" y="'+(120-h/2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+(4*k).toFixed(1)+'" fill="hsla('+hue+',85%,60%,'+(0.05+i*0.02).toFixed(2)+')" stroke="hsl('+hue+',90%,72%)" stroke-width="'+Math.max(1,2.4*k+.6).toFixed(1)+'"/>';
+    }
+    return svg(
+      '<defs><linearGradient id="'+u+'b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f0a26"/><stop offset="1" stop-color="#2b1560"/></linearGradient>'+
+      '<radialGradient id="'+u+'g"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#b9a2ff" stop-opacity="0"/></radialGradient></defs>'+
+      '<rect width="400" height="240" fill="url(#'+u+'b)"/>'+
+      '<g stroke="#b9a2ff" stroke-opacity=".2"><line x1="0" y1="0" x2="200" y2="120"/><line x1="400" y1="0" x2="200" y2="120"/><line x1="0" y1="240" x2="200" y2="120"/><line x1="400" y1="240" x2="200" y2="120"/></g>'+
+      d+'<circle cx="200" cy="120" r="26" fill="url(#'+u+'g)"/><rect x="193" y="113" width="14" height="14" fill="#fff"/>',
+      "A tunnel of glowing doorways receding to a single small box");
+  }
+  if(id==="for-all-mankind"){
+    var st="";
+    for(var j=0;j<55;j++){st+='<circle cx="'+(rnd()*400).toFixed(0)+'" cy="'+(rnd()*135).toFixed(0)+'" r="'+(0.5+rnd()*0.9).toFixed(1)+'" fill="#fff" opacity="'+(0.35+rnd()*0.6).toFixed(2)+'"/>';}
+    return svg(
+      '<defs><linearGradient id="'+u+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050814"/><stop offset="1" stop-color="#2a1230"/></linearGradient>'+
+      '<radialGradient id="'+u+'g"><stop offset="0" stop-color="#ff8462" stop-opacity=".45"/><stop offset="1" stop-color="#ff8462" stop-opacity="0"/></radialGradient></defs>'+
+      '<rect width="400" height="240" fill="url(#'+u+'b)"/>'+st+
+      '<circle cx="310" cy="62" r="46" fill="url(#'+u+'g)"/>'+
+      '<circle cx="310" cy="62" r="22" fill="#e2623a"/><circle cx="303" cy="55" r="9" fill="#f08a62" opacity=".7"/>'+
+      '<path d="M200 118 Q 250 28 310 62" fill="none" stroke="#ff8462" stroke-width="1.5" stroke-dasharray="3 5" opacity=".85"/>'+
+      '<circle cx="200" cy="330" r="190" fill="#d8d2c8"/>'+
+      '<g fill="#c2bbb0"><circle cx="120" cy="175" r="14"/><circle cx="250" cy="165" r="9"/><circle cx="300" cy="205" r="18"/><circle cx="160" cy="215" r="10"/><circle cx="220" cy="200" r="6"/></g>'+
+      '<rect x="194" y="124" width="12" height="9" rx="2" fill="#f1ede4"/>'+
+      '<path d="M194 133 L189 140 M206 133 L211 140" stroke="#f1ede4" stroke-width="1.5"/>',
+      "A lander on the Moon with a red planet and a dotted flight path in the sky");
+  }
+  if(id==="star-city"){
+    var b="",x=-6;
+    while(x<400){
+      var w=22+Math.floor(rnd()*16),h=46+Math.floor(rnd()*72);
+      b+='<rect x="'+x+'" y="'+(240-h)+'" width="'+w+'" height="'+h+'" fill="#0a0c10"/>';
+      for(var q=0;q<3;q++){b+='<rect x="'+(x+4+Math.floor(rnd()*(w-9)))+'" y="'+(240-h+8+Math.floor(rnd()*(h-24)))+'" width="3" height="4" fill="#f3b94d" opacity=".8"/>';}
+      x+=w+3;
+    }
+    var pts=[];
+    for(var s=0;s<10;s++){var r=s%2?19:47,a=-Math.PI/2+s*Math.PI/5;pts.push((200+r*Math.cos(a)).toFixed(1)+","+(82+r*Math.sin(a)).toFixed(1));}
+    var wire="M0 216";for(var m=0;m<20;m++){wire+=" q10 -16 20 0";}
+    var wire2="M0 216";for(var n=0;n<20;n++){wire2+=" q10 16 20 0";}
+    return svg(
+      '<defs><linearGradient id="'+u+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12151b"/><stop offset="1" stop-color="#2a2f3a"/></linearGradient>'+
+      '<radialGradient id="'+u+'g"><stop offset="0" stop-color="#e02a3f" stop-opacity=".5"/><stop offset="1" stop-color="#e02a3f" stop-opacity="0"/></radialGradient></defs>'+
+      '<rect width="400" height="240" fill="url(#'+u+'b)"/>'+
+      '<polygon points="60,240 10,0 110,0" fill="#fff" opacity=".05"/><polygon points="340,240 290,0 390,0" fill="#fff" opacity=".05"/>'+
+      '<circle cx="200" cy="82" r="80" fill="url(#'+u+'g)"/>'+
+      '<polygon points="'+pts.join(" ")+'" fill="#d1263a"/>'+b+
+      '<path d="'+wire+'" fill="none" stroke="#aab2c0" stroke-width="1.3"/><path d="'+wire2+'" fill="none" stroke="#aab2c0" stroke-width="1.3"/>',
+      "A red star over concrete towers behind coils of razor wire");
+  }
+  return "";
+}
+
+/* ---------- content ---------- */
+function E(t,d,s){return {t:t,d:d||null,s:s||""};}
+function yt(q){return "https://www.youtube.com/results?search_query="+encodeURIComponent(q);}
+var APPLE_TV_YT="https://www.youtube.com/@AppleTV";
+
+var SHOWS=[
+{
+ id:"severance",title:"Severance",hue:"#3f9b86",
+ tagline:"Your work self and your home self, never to meet.",
+ status:"Season 3 in production. No premiere date yet.",
+ intro:"Employees at Lumon Industries have had a procedure called “severance” that splits their memories between work and home. Mark leads a small team on the severed floor, sorting numbers for reasons nobody will explain, until the “innies” start asking questions.",
+ glance:[["Created by","Dan Erickson"],["Executive producer and director","Ben Stiller"],["Seasons","2 seasons, 19 episodes"],["Status","Season 3 began production in July 2026",1]],
+ seasons:[
+  {label:"Season 1",range:"February to April 2022",blurb:"Mark and the Macrodata Refinement team begin to wonder what they are actually refining, and who they are once the elevator doors close behind them.",
+   eps:[E("Good News About Hell",null,"Mark is promoted to lead his team, and new hire Helly wakes up on the severed floor with no idea who she is."),E("Half Loop",null,"The team trains Helly on macrodata refinement while Mark meets a mysterious former colleague outside work."),E("In Perpetuity",null,"A field trip leaves Helly rebelling, while Mark hears a warning about Lumon from someone who is falling apart."),E("The You You Are",null,"Irving finds a curious book at work, Helly pushes to reach her outie, and Mark attends a funeral with his neighbour."),E("The Grim Barbarity of Optics and Design",null,"Irving and Dylan confront Burt about his lies, and Mark and Helly discover a strange new department."),E("Hide and Seek",null,"The refiners form an alliance that angers Cobel, and Dylan learns something that changes how he sees his life."),E("Defiant Jazz",null,"New security measures arrive, and the team learns about a way Lumon can wake them up outside."),E("What’s for Dinner?",null,"The team prepares a plan while Mark goes to a family dinner party."),E("The We We Are",null,"The plan is set in motion, and the innies make discoveries that change everything.")]},
+  {label:"Season 2",range:"January to March 2025",blurb:"The fallout from season 1 pulls the team deeper into Lumon’s secrets, and the outside world begins to close in on the severed floor.",
+   eps:[E("Hello, Ms. Cobel",null,"Mark returns to work under different circumstances, and secrets from the outie world come to light."),E("Goodbye, Mrs. Selvig",null,"Outie Mark thinks over a message he received while Lumon deals with the fallout of the overtime contingency."),E("Who Is Alive?",null,"Mark and Helly revisit an old haunt, Irving and Dylan each make discoveries, and outie Mark tries something new."),E("Woe’s Hollow",null,"The team heads into unfamiliar terrain, Mark and Helly explore their feelings, and Irving grows distrustful of a friend."),E("Trojan’s Horse",null,"Tensions rise after the team suffers a loss, while outie Mark makes a breakthrough."),E("Attila",null,"Bonds are tested on the severed floor. Outside, Irving attends a tense dinner and Mark takes a reckless risk."),E("Chikhai Bardo",null,"The origins of an old romance meet a deadly present-day threat."),E("Sweet Vitriol",null,"A Lumon loyalist faces old demons while searching for a missing item."),E("The After Hours",null,"Outie Mark and Devon team up with an unexpected ally, while innie Helly looks into Mark’s absence and Dylan gets hard news."),E("Cold Harbor",null,"Mark forms a shaky alliance in an all-or-nothing play as the team makes a dangerous last stand.")]}
+ ],
+ vibe:"Retro-corporate dread with a deadpan comic streak.",
+ themes:[
+  ["The self, split in two","Innie and outie share one body but not one life. The show keeps asking which of them is the “real” person, and whether either has the right to overrule the other."],
+  ["Work as a belief system","Lumon runs on founder worship, ritual and tiny rewards such as a waffle party or a finger trap. It feels like a cult that happens to have a benefits package."],
+  ["Grief you can switch off","Mark chose severance because of loss. The show treats forgetting as both a relief and a way of avoiding the thing you most need to face."],
+  ["Design as control","The corridors, colours and mid-century furniture are all tools of control. Nothing on the severed floor is neutral, and the innies never agreed to exist there."]
+ ],
+ motifs:["The Four Tempers","Macrodata Refinement","Kier Eagan","Waffle parties","Goats","Optics and Design"],
+ chars:[
+  ["Mark Scout","Adam Scott","Leads the Macrodata Refinement team. His outie is a grieving widower who chose severance to get through his days."],
+  ["Helly R.","Britt Lower","The newest member of the team. Her innie wakes up not wanting to be there and spends the season trying to leave."],
+  ["Irving Bailiff","John Turturro","The team’s rule-follower and the most devoted to Lumon’s founder lore, until strange dreams pull him off script."],
+  ["Dylan George","Zach Cherry","The refiner who lives for Lumon’s perks, and who finds out there is more to his outie’s life than he expected."],
+  ["Harmony Cobel","Patricia Arquette","Mark’s manager on the severed floor and his neighbour outside. A true believer in Lumon’s mission."],
+  ["Seth Milchick","Tramell Tillman","The floor’s smiling supervisor: polished, precise and always on message."],
+  ["Ms. Casey","Dichen Lachman","Lumon’s wellness counsellor. Calm and reassuring, and closely linked to Mark’s story."],
+  ["Burt Goodman","Christopher Walken","Head of Optics and Design, a warm and gentle presence who forms a bond with Irving."],
+  ["Devon Hale","Jen Tullock","Mark’s sister. Outside Lumon, she is the person who worries about him most."]
+ ],
+ podcast:{label:"The Severance Podcast with Ben Stiller and Adam Scott",note:"Episode-by-episode breakdowns with the cast and crew.",url:"https://podcasts.apple.com/us/podcast/the-severance-podcast-with-ben-stiller-adam-scott/id1788381175"},
+ yt:[["Apple TV on YouTube",APPLE_TV_YT],["Severance trailers and clips",yt("Severance Apple TV official trailer")],["The Severance Podcast on YouTube",yt("The Severance Podcast Ben Stiller Adam Scott")]],
+ more:[["Wikipedia","https://en.wikipedia.org/wiki/Severance_(TV_series)"]]
+},
+{
+ id:"silo",title:"Silo",hue:"#e39a3b",
+ tagline:"10,000 people, 144 levels, and one rule: nobody asks about the outside.",
+ status:"Season 3 complete. The final season arrives July 9, 2027.",
+ intro:"In a giant underground bunker, a society lives by a book of rules and believes the air outside will kill them. Juliette, an engineer from the lowest levels, refuses to accept the easy answers.",
+ glance:[["Created by","Graham Yost"],["Based on","Hugh Howey’s Wool, Shift and Dust"],["Seasons","3 seasons, 30 episodes"],["Final season","July 9, 2027",1]],
+ seasons:[
+  {label:"Season 1",range:"May to June 2023",blurb:"Adapts Wool. Juliette is drawn into a murder investigation that leads to the silo’s biggest secret.",
+   eps:[
+    E("Freedom Day","2023-05-05","Sheriff Holston Becker’s decision to leave the silo unravels the story of his wife Allison’s doubts, and sets Juliette on her path."),
+    E("Holston’s Pick","2023-05-05","Holston sees the outside for himself and names Juliette as his replacement."),
+    E("Machines","2023-05-12","Juliette is recruited from Mechanical to be sheriff, and a sudden death rocks the top of the silo."),
+    E("Truth","2023-05-19","Juliette is sworn in and starts investigating a death with an uneasy ally, while her past comes into focus."),
+    E("The Janitor’s Boy","2023-05-26","Two killings get a convenient scapegoat, but Juliette isn’t buying it."),
+    E("The Relic","2023-06-02","A trail of forbidden relics leads to a lover’s past and to someone watching Juliette."),
+    E("The Flamekeepers","2023-06-09","Juliette learns of a secret group guarding the past and finds a hidden hard drive."),
+    E("Hanna","2023-06-16","Judicial’s reach is exposed, and Juliette confronts her family history."),
+    E("The Getaway","2023-06-23","On the run, Juliette finally watches a message left for her."),
+    E("Outside","2023-06-30","Juliette strikes a deal, goes outside, and sees what the world really looks like.")]},
+  {label:"Season 2",range:"November 2024 to January 2025",blurb:"Juliette explores the dead Silo 17 while unrest builds in Silo 18.",
+   eps:[
+    E("The Engineer","2024-11-15","Juliette breaks into Silo 17, dead and flooded, while flashbacks show her early days in Mechanical."),
+    E("Order","2024-11-22","Bernard tightens his grip on Silo 18 while Shirley pushes the lower levels for answers."),
+    E("Solo","2024-11-27","Juliette meets the survivor known as Solo, and unrest flares in the lower levels."),
+    E("The Harmonium","2024-12-06","Juliette builds an air pump for a dive, and a political death pushes Silo 18 toward confrontation."),
+    E("Descent","2024-12-13","Juliette is hurt, and a decoded letter sends Bernard chasing the silo’s origins."),
+    E("Barricades","2024-12-20","Silo 18 splits into blockaded zones and Mechanical takes a farm level."),
+    E("The Dive","2024-12-27","Lukas is shown the Legacy while Juliette risks a deep dive."),
+    E("The Book of Quinn","2025-01-03","Juliette meets a group of young survivors, and Lukas learns why history was erased."),
+    E("The Safeguard","2025-01-10","Juliette and the survivors face Solo, and Lukas finds a door beneath the silo."),
+    E("Into the Fire","2025-01-17","The rebellion reaches its peak, and a flash of the past hints at how it all began.")]},
+  {label:"Season 3",range:"July to September 2026",blurb:"Adapts Shift. A second timeline shows the “Before Times” and how the silos came to be.",
+   eps:[
+    E("Who Are You?","2026-07-03","Three months on, Silo 18 looks calm but Juliette is being managed. In the past, a mission over Iran goes wrong."),
+    E("It’s All Good","2026-07-10","Juliette meets the Outsiders, while a congressman and a journalist start digging into that mission."),
+    E("A Dark Web","2026-07-17","Juliette follows Lukas’s trail as Camille’s plans darken and a lost recording is chased in the past."),
+    E("Whatever You Do, Don’t Go Home","2026-07-24","Juliette runs, and finds someone she didn’t expect."),
+    E("Memory","2026-07-31","A flashback shows how Juliette was rescued, and her allies try to jog her memory."),
+    E("The Drive","2026-08-07","A dangerous mission to Silo 17 begins, and a drug is put in the water."),
+    E("Radio","2026-08-14","Juliette weighs a risky plan, and in the past a project’s scale is revealed."),
+    E("Gray Goo","2026-08-21","A key pipe is found in Silo 17, and the past explains why the silos were built."),
+    E("Farewell","2026-08-28","Bernard makes a final move, and in the past the silos open with disaster close behind."),
+    E("Troy","2026-09-04","The person behind Silo 1’s orders is unmasked in flashback, and Juliette’s group finds the door.")]}
+ ],
+ vibe:"Claustrophobic mystery told one staircase at a time.",
+ themes:[
+  ["Who controls the story","Residents are told the outside is deadly and that history was lost. The whole society rests on who decides what people are allowed to know."],
+  ["Class built into the architecture","Life is stacked over 144 levels, with Judicial and IT up high and Mechanical at the bottom. Power, privilege and resentment literally rise and fall with the stairs."],
+  ["Truth versus comfort","Juliette’s defining trait is that she won’t accept a convenient answer. The show keeps asking whether a stable lie is kinder than a dangerous truth."],
+  ["Forgotten rebellions","Uprisings recur in the silo’s past, and each generation rediscovers the same lessons. Season 3 adds a second timeline that shows how the silos came to exist."]
+ ],
+ motifs:["The Pact","“Going out”","Relics","Mechanical","The Legacy","Cleaning the lens"],
+ chars:[
+  ["Juliette Nichols","Rebecca Ferguson","A mechanical engineer from the lowest levels, stubborn and inventive. Her refusal to accept easy answers drives the whole series."],
+  ["Bernard Holland","Tim Robbins","The strict head of IT, and far more powerful than his title suggests."],
+  ["Robert Sims","Common","Head of security for Judicial, in charge of keeping order by whatever means."],
+  ["Martha Walker","Harriet Walter","An electrical engineer with severe agoraphobia who runs a workshop in the lower levels and is a parent figure to Juliette."],
+  ["Lukas Kyle","Avi Nash","A systems analyst in IT who is curious about the world outside and the lights in the sky."],
+  ["Paul Billings","Chinaza Uche","The chief deputy and a former Judicial administrator who lives with a tremor-causing condition called the Syndrome."],
+  ["Camille Sims","Alexandria Riley","Robert’s wife and a former raider, with a much bigger role from season 2 onward.","Season 2 on"],
+  ["Shirley Campbell","Remmie Milner","An engineer in Mechanical and Juliette’s closest friend and colleague."],
+  ["Deagan Knox","Shane McRae","Head of the Mechanical level and Juliette’s boss."],
+  ["Jimmy “Solo” Conroy","Steve Zahn","The only living survivor of the rebellion in Silo 17.","Season 2"],
+  ["Daniel Keene","Ashley Zukerman","A U.S. congressman in the “Before Times” timeline introduced in season 3.","Season 3"],
+  ["Helen Drew","Jessica Henwick","An inquisitive journalist based in Washington, D.C., in the “Before Times” timeline.","Season 3"]
+ ],
+ podcast:{label:"Find Silo podcasts on Apple Podcasts",note:"Search for companion and discussion shows.",url:"https://podcasts.apple.com/us/search?term=Silo%20Apple%20TV"},
+ yt:[["Apple TV on YouTube",APPLE_TV_YT],["Silo trailers and clips",yt("Silo Apple TV official trailer")],["Silo podcasts on YouTube",yt("Silo Apple TV podcast episode discussion")]],
+ more:[["Wikipedia","https://en.wikipedia.org/wiki/Silo_(TV_series)"]]
+},
+{
+ id:"dark-matter",title:"Dark Matter",hue:"#8a6bff",
+ tagline:"Are you happy in your life?",
+ status:"Season 2 is airing weekly. The finale is October 30, 2026.",
+ intro:"A Chicago physicist is abducted and wakes in a life that looks almost like his own, except that in this one, he made different choices. Getting back to his family means crossing a corridor of infinite worlds.",
+ glance:[["Created by","Blake Crouch"],["Based on","Blake Crouch’s 2016 novel"],["Seasons","2 seasons, 19 episodes"],["Season 2","New episode every Friday through October 30",1]],
+ seasons:[
+  {label:"Season 1",range:"May to June 2024",blurb:"Adapts the novel. Jason tries to get home while another version of him settles into his life.",
+   eps:[
+    E("Are You Happy in Your Life?","2024-05-08","After a night of celebrating a friend’s prize, physicist Jason is abducted and wakes in a life that isn’t his."),
+    E("Trip of a Lifetime","2024-05-08","Jason tries to make sense of the world he’s in and tracks down Daniela."),
+    E("The Box","2024-05-15","Jason learns how his counterpart travelled between worlds."),
+    E("The Corridor","2024-05-22","Jason and Amanda step into an infinite hallway of doors."),
+    E("Worldless","2024-05-29","The pair keep landing in ruined worlds while the other Jason tightens his grip at home."),
+    E("Superposition","2024-06-05","Daniela grows suspicious as the search for home goes on."),
+    E("In the Fires of Dead Stars","2024-06-12","Jason makes it home, but someone may already have got there first."),
+    E("Jupiter","2024-06-19","Several Jasons converge on one family."),
+    E("Entanglement","2024-06-26","The Dessens flee and have to choose a new world.")]},
+  {label:"Season 2",range:"August to October 2026",blurb:"An original story that goes beyond the novel. The Dessens try to settle into a quiet life in a safer world.",
+   eps:[
+    E("A Quiet Life","2026-08-28","Seven months on, the Dessens have set up a new life, but it doesn’t stay quiet for long."),
+    E("A Perfect World","2026-09-04","The family starts over in a world with no internet, while Leighton’s ambitions grow beyond his own world."),
+    E("Everything Beautiful, Everything Terrible","2026-09-11"),
+    E("Stars, Hide Your Fires","2026-09-18"),
+    E("Love and Be Loved","2026-09-25"),
+    E("What the Universe Is Made Of","2026-10-02"),
+    E("The Pyramid","2026-10-09"),
+    E("The Basic Oneness of Everything","2026-10-16"),
+    E("How to Build the Box","2026-10-23"),
+    E("No Quiet Life","2026-10-30")]}
+ ],
+ vibe:"A family drama that happens to run through the multiverse.",
+ themes:[
+  ["The road not taken","“Are you happy in your life?” is the show’s central question. Jason’s alternate selves are the people he might have become had he chosen ambition over family, or the other way round."],
+  ["What makes a person “you”","With many Jasons in play, identity comes down to choices, memories and who someone loves, not just having the same face."],
+  ["Love as the anchor","Family, not physics, drives the story. The Dessens keep running because being together matters more than any one world."],
+  ["Ambition and its cost","The Box is a scientific miracle that also tempts everyone who touches it. Season 2 keeps asking who is willing to bend reality for their own ends."]
+ ],
+ motifs:["The Box","The corridor of doors","Superposition","Velocity Labs","The ampoules","Chicago"],
+ chars:[
+  ["Jason Dessen","Joel Edgerton","A Chicago physics professor pulled into an alternate life when a version of himself takes his place."],
+  ["Daniela Dessen","Jennifer Connelly","Jason’s wife. In the world where he made different choices, she is a successful painter."],
+  ["Amanda Lucas","Alice Braga","A psychiatrist tied to Velocity Labs who helps Jason try to find his way home."],
+  ["Ryan Holder","Jimmi Simpson","Jason’s friend and fellow scientist, whose big prize opens the story."],
+  ["Leighton Vance","Dayo Okeniyi","CEO of Velocity Labs, with ever-bigger plans for what the Box can do."],
+  ["Charlie Dessen","Oakes Fegley","Jason and Daniela’s son."],
+  ["Blair Caplan","Amanda Brugel","A Velocity Labs employee who becomes an important figure in the multiverse, with a bigger role in season 2."],
+  ["Agent Mitchel MacNamara","Chris Diamantopoulos","New in season 2. An agent who believes he is investigating a cloning operation.","Season 2"]
+ ],
+ podcast:{label:"Dark Matter: The Official Podcast",note:"A video podcast hosted by showrunner Blake Crouch and executive producer Jacquelyn Ben-Zekry.",url:"https://podcasts.apple.com/us/podcast/dark-matter-the-official-podcast/id6786881576"},
+ yt:[["Apple TV on YouTube",APPLE_TV_YT],["Dark Matter trailers and clips",yt("Dark Matter Apple TV official trailer season 2")],["Dark Matter Official Podcast on YouTube",yt("Dark Matter The Official Podcast Blake Crouch")]],
+ more:[["Wikipedia","https://en.wikipedia.org/wiki/Dark_Matter_(2024_TV_series)"]]
+},
+{
+ id:"for-all-mankind",title:"For All Mankind",hue:"#e2623a",
+ tagline:"What if the space race never ended?",
+ status:"Season 5 complete. The sixth and final season arrives in 2027.",
+ intro:"In this alternate history, the Soviet Union lands on the Moon first, and the space race never stops. Each season jumps forward to a new decade and a new frontier, following the astronauts, engineers and families who push it forward.",
+ timeline:true,
+ glance:[["Created by","Ronald D. Moore, Matt Wolpert and Ben Nedivi"],["Seasons","5 seasons, 50 episodes"],["Final season","Due in 2027"],["Spin-off","Star City (2026)"]],
+ seasons:[
+  {label:"Season 1",range:"1969 to the mid-1970s",blurb:"After the Soviets land first, NASA scrambles to catch up, and the race moves to the Moon’s surface.",
+   eps:[E("Red Moon","2019-11-01","A Soviet cosmonaut steps onto the Moon first, stunning NASA just as Apollo 11 prepares to land."),E("He Built the Saturn V","2019-11-01","NASA leans on Wernher von Braun as the fallout from the Soviet landing turns political, and a second Soviet mission follows."),E("Nixon’s Women","2019-11-01","NASA starts recruiting women astronauts after the Soviets land one, and the program suffers a tragic setback."),E("Prime Crew","2019-11-08","The fallout from a training accident sparks a national debate, and NASA presents its first group of women astronauts."),E("Into the Abyss","2019-11-15","Apollo 15 changes its landing site after lunar ice is detected, and Molly Cobb makes history."),E("Home Again","2019-11-22","A launchpad accident delays missions and triggers FBI background checks."),E("Hi Bob","2019-11-29","Ed, Gordo and Danielle struggle through an extended stay at Jamestown."),E("Rupture","2019-12-06","NASA prepares a relief mission to Jamestown while Karen waits for news at a hospital."),E("Bent Bird","2019-12-13","A crisis in space puts the crews of Apollo 24 and 25 in peril."),E("A City Upon a Hill","2019-12-20","The rescue of Apollo 24 reaches its climax, and Jamestown gets a new commander.")]},
+  {label:"Season 2",range:"The early 1980s",blurb:"The Cold War heats up, and rival lunar bases turn a scientific race into a standoff.",
+   eps:[E("Every Little Thing","2021-02-19","The story jumps ahead to 1983 as a solar storm forces the Jamestown crew to evacuate."),E("The Bleeding Edge","2021-02-26","The U.S. proposes a joint mission with the Soviet space program."),E("Rules of Engagement","2021-03-05","Soviet cosmonauts take a valuable lunar mining site, and tensions rise on the Moon."),E("Pathfinder","2021-03-12","Ed steps down as Chief of the Astronaut Office, and the Soviets accept the idea of a handshake in space."),E("The Weight","2021-03-19","Aleida starts work at Johnson Space Center, and Moon Marines arrive at Jamestown."),E("Best Laid Plans","2021-03-26","A Soviet delegation arrives in Houston while Danielle travels to Star City."),E("Don’t Be Cruel","2021-04-02","A shocking event over the Soviet Union kills NASA’s administrator, and Danielle is confined in Star City."),E("And Here’s to You","2021-04-09","Gordo launches for Jamestown as a shuttle is armed and shots are fired on the Moon."),E("Triage","2021-04-16","The Soviets launch their own shuttle, and a race begins to protect a huge supply launch to the Moon."),E("The Grey","2021-04-23","An armed standoff at Jamestown ends with a costly sacrifice.")]},
+  {label:"Season 3",range:"1992",blurb:"The next goal is Mars, and NASA, the Soviets and the private company Helios all want to be first.",
+   eps:[E("Polaris","2022-06-10","Set in 1992: a space-tourism company opens its orbital hotel, and then disaster strikes."),E("Game Changer","2022-06-17","Helios buys the wreckage and announces a Mars mission, forcing the government programs to compete."),E("All In","2022-06-24","The Mars race gathers pace as the missions prepare to launch."),E("Happy Valley","2022-07-01","A rival mission’s engines fail, and a secret North Korean mission is revealed."),E("Seven Minutes of Terror","2022-07-08","The race to be first on Mars is decided as dust storms rage."),E("New Eden","2022-07-15","The first Mars bases take shape, including Happy Valley."),E("Bring It Down","2022-07-22","A drilling attempt on Mars ends in a deadly landslide."),E("The Sands of Ares","2022-07-29"),E("Coming Home","2022-08-05","The crews work to recover something buried in the landslide, and the president makes a personal announcement."),E("Stranger in a Strange Land","2022-08-12","A bombing at Johnson Space Center changes everything for the program.")]},
+  {label:"Season 4",range:"The early 2000s",blurb:"Happy Valley grows into a real colony, and a daring asteroid heist called Goldilocks changes the balance of power.",
+   eps:[E("Glasnost","2023-11-10","The story jumps to 2003 as an asteroid-capture mission goes badly wrong."),E("Have a Nice Sol","2023-11-17","A coup in the Soviet Union begins to ripple through the Mars colonies."),E("The Bear Hug","2023-11-22"),E("House Divided","2023-12-01"),E("Goldilocks","2023-12-08","A newly discovered asteroid becomes the next big prize."),E("Leningrad","2023-12-15","The Mars alliance meets in Leningrad to plan the capture of the asteroid Goldilocks."),E("Crossing the Line","2023-12-22"),E("Legacy","2023-12-29"),E("Brazil","2024-01-05"),E("Perestroika","2024-01-12","A newspaper report about the treatment of detainees on Mars goes public, and the finale flashes forward to the next decade.")]},
+  {label:"Season 5",range:"2012",blurb:"Nine years after the asteroid heist, Happy Valley is a thriving colony, and Earth’s nations want law and order on Mars. The season also sets a mission to Titan in motion.",
+   eps:[E("First Light","2026-03-27","Nine years after the Goldilocks heist, Happy Valley is a thriving colony, but an unsettling discovery threatens the peace."),E("The Hard Six","2026-04-03","Ed rallies Happy Valley in support of one of their own, and Kelly refuses to back down from an opportunity."),E("Home","2026-04-10","The consequences of Ed’s actions begin to show, and Aleida finds a surprising solution to a problem."),E("Open Source","2026-04-17","Alex follows Ed’s advice and takes a new job at Helios."),E("Svoboda","2026-04-24","A shocking revelation causes chaos on Mars."),E("No Sudden Moves","2026-05-01","A desperate group of Marsies tries to fix a dangerous situation."),E("The Sirens of Titan","2026-05-08","A deadly error threatens the Titan mission, and Dev makes an extreme choice."),E("Brave New World","2026-05-15","The Titan crew weighs a dangerous decision while Mars fights to keep morale up."),E("Sons and Daughters","2026-05-22"),E("This Land Is Our Land","2026-05-29")]}
+ ],
+ vibe:"Optimism with a bill attached: every leap costs somebody something.",
+ themes:[
+  ["What if the race never ended","One change, the Soviets landing first, keeps the competition going for decades. Each season jumps ahead to a new frontier: the Moon, then Mars, asteroids and beyond."],
+  ["Progress has a price","Competition speeds up technology and social change, but the show never lets you forget the personal cost in marriages, health and lives on the line."],
+  ["Who gets to go","The Soviets’ early move to include a woman pushes NASA to widen its own astronaut corps. The show follows women, people of colour and outsiders as they fight their way into the program."],
+  ["Nations, companies and colonies","Later seasons swap simple Cold War rivalry for a triangle of governments, private firms such as Helios, and Mars settlers who want to run their own lives."]
+ ],
+ motifs:["Jamestown (the Moon base)","Happy Valley (the Mars colony)","Helios","Decade time jumps","Archive footage","Bonus recap videos between seasons"],
+ chars:[
+  ["Ed Baldwin","Joel Kinnaman","A stubborn NASA astronaut whose career and conscience stretch across the whole series."],
+  ["Karen Baldwin","Shantel VanSanten","Ed’s wife in Houston, who grows from an astronaut’s spouse into a major force in the space program."],
+  ["Gordo Stevens","Michael Dorman","A charismatic astronaut who is at the heart of the early lunar missions."],
+  ["Tracy Stevens","Sarah Jones","Gordo’s wife, an ambitious pilot who fights to get into the astronaut corps."],
+  ["Margo Madison","Wrenn Schmidt","A brilliant NASA engineer who rises to a top mission-control role."],
+  ["Danielle Poole","Krys Marshall","A pioneering astronaut whose career runs from the early Moon program to Mars. Marshall also hosts the official podcast."],
+  ["Ellen Waverly","Jodi Balfour","A pilot who breaks into the astronaut corps and climbs to the highest levels of NASA leadership."],
+  ["Aleida Rosales","Coral Peña","A gifted young engineer who becomes an astronaut, with a story that spans decades."],
+  ["Dev Ayesa","Edi Gathegi","The visionary and impatient head of the private company Helios Aerospace."]
+ ],
+ podcast:{label:"For All Mankind: The Official Podcast",note:"Hosted by Krys Marshall, with cast, creators and former astronauts.",url:"https://podcasts.apple.com/us/podcast/for-all-mankind-the-official-podcast/id1552072013"},
+ yt:[["Apple TV on YouTube",APPLE_TV_YT],["For All Mankind trailers and clips",yt("For All Mankind Apple TV official trailer")],["For All Mankind Official Podcast on YouTube",yt("For All Mankind The Official Podcast Krys Marshall")]],
+ more:[["Wikipedia","https://en.wikipedia.org/wiki/For_All_Mankind_(TV_series)"],["Fan wiki","https://for-all-mankind.fandom.com/wiki/For_All_Mankind_Wiki"],["Fan wiki timeline","https://for-all-mankind.fandom.com/wiki/Timeline"]]
+},
+{
+ id:"star-city",title:"Star City",hue:"#d1263a",
+ tagline:"The space race, seen from behind the Iron Curtain.",
+ status:"Season 1 complete (8 episodes).",
+ intro:"A spin-off of For All Mankind set inside the Soviet space program. Cosmonauts, engineers and KGB officers share one secret base, and everyone is watching everyone else.",
+ timeline:true,
+ glance:[["Created by","Ben Nedivi, Matt Wolpert and Ronald D. Moore"],["Season 1","8 episodes, May 29 to July 10, 2026"],["Filmed in","Vilnius, Lithuania"],["Music by","Federico Jusid"]],
+ seasons:[
+  {label:"Season 1",range:"May to July 2026",blurb:"The Soviet Union races to put the first woman on the Moon, while the KGB hunts for a spy inside Star City.",
+   eps:[
+    E("The Eyes","2026-05-29","The Soviets prepare to put the first woman on the Moon, and the KGB hunts a leak."),
+    E("A Bear on a Chain","2026-05-29","The returning crew is turned into propaganda symbols, and the KGB chases a Western courier."),
+    E("Bad Dancer","2026-06-05","Luna 17 races an accelerated deadline as Western technology is detected on the lander."),
+    E("Dark Forest","2026-06-12","A dissident music network, a suspicious part and a new arrival from India."),
+    E("Bite Your Elbow","2026-06-19","Irina presses Tanya for answers, and a secret launch is set in motion."),
+    E("Awl in a Sack","2026-06-26","The Venera 7 mission goes badly wrong as Raskova and the Chief Designer clash."),
+    E("Plow Deep","2026-07-03"),
+    E("The Wolves","2026-07-10")]}
+ ],
+ vibe:"A paranoid thriller in a very cold concrete town.",
+ themes:[
+  ["Paranoia as a workplace","The KGB watches everyone in Star City, including the people doing the watching. Trust is scarce, and every relationship is a possible leak."],
+  ["The state’s version of events","Cosmonauts are handed scripts and turned into symbols. The show explores the gap between the heroic story told to the world and what really happens."],
+  ["Loyalty, betrayal and secrets","Spies, informants and double lives run through the season, and characters keep having to choose between the state, their families and their conscience."],
+  ["Ambition inside a cage","The Chief Designer and his engineers push for the Moon and beyond within tight political limits. The genius is real, and so are the constraints."]
+ ],
+ motifs:["The Chief Designer","Star City itself","Luna 17","Venera 7","KGB surveillance","Cosmonaut training"],
+ chars:[
+  ["The Chief Designer","Rhys Ifans","The driving force behind the Soviet space program, patterned on the real-life Sergei Korolev."],
+  ["Lyudmilla Raskova","Anna Maxwell Martin","Head of the KGB’s surveillance department at Star City. Cool, exacting and hard to read."],
+  ["Irina Morozova","Agnes O’Casey","A recent recruit to Raskova’s team. The character also appears in For All Mankind, played by Svetlana Efremova."],
+  ["Anastasia Belikova","Alice Englert","An untested cosmonaut who is thrust onto the world stage."],
+  ["Sasha Polivanov","Solly McLeod","A reckless cosmonaut who hasn’t yet lived up to his potential."],
+  ["Valya Mironov","Adam Nagaitis","A highly respected cosmonaut in the Soviet program."],
+  ["Tanya Mironova","Ruby Ashbourne Serkis","A cosmonaut’s wife who struggles inside the confined world of Star City."],
+  ["Sergei Nikulov","Josef Davies","A young, brilliant engineer at Soviet Ground Control."],
+  ["Lakshmi Chadha","Priya Kansara","A gifted life-support scientist from India, invited to work at Star City."],
+  ["Maxim Tarasov","David Dencik","The deputy chairman of the Communist Party for Star City."],
+  ["Konstantin Filonov","Will Keen","Director of the KGB’s Second Chief Directorate and Raskova’s apparent rival."]
+ ],
+ podcast:{label:"Find Star City podcasts on Apple Podcasts",note:"Search for companion and discussion shows.",url:"https://podcasts.apple.com/us/search?term=Star%20City%20Apple%20TV"},
+ yt:[["Apple TV on YouTube",APPLE_TV_YT],["Star City trailers and clips",yt("Star City Apple TV official trailer")],["Star City podcasts on YouTube",yt("Star City Apple TV podcast episode discussion")]],
+ more:[["Wikipedia","https://en.wikipedia.org/wiki/Star_City_(TV_series)"],["Fan wiki","https://for-all-mankind.fandom.com/wiki/Star_City"]]
+}
+];
+var BY=Object.create(null);SHOWS.forEach(function(s){BY[s.id]=s;});
+var TL=[["1966", "Jan 14", "Point of divergence: Soviet chief designer Sergei Korolev survives his surgery, and the show’s history starts to drift from ours.", "Start"], ["1969", "Jun 26", "Soviet cosmonaut Alexei Leonov becomes the first person on the Moon. Star City opens with this moment.", "Season 1 and Star City", 1], ["1969", "Jul 20", "Apollo 11 reaches the Moon, too late to be first.", "Season 1"], ["1969", "Sep 20", "Anastasia Belikova walks on the Moon as the first woman. Star City’s first episode centres on her mission.", "Season 1 and Star City", 1], ["1970", "Summer", "Star City: the Soviets’ Luna 17 mission to set up a permanent lunar base is aborted after a cosmonaut dies. Later that year a secretly launched Venera 7 mission ends in an explosion.", "Star City", 1], ["1970", "Oct 27", "NASA presents its first all-female astronaut group: Ellen Wilson, Molly Cobb, Danielle Poole and Tracy Stevens.", "Season 1"], ["1971", "Oct 22", "Apollo 15 lands at Shackleton crater after a change of plan, and Molly Cobb becomes the first American woman on the Moon. Ice is found.", "Season 1"], ["1972", "Nov 7", "President Nixon is defeated by Senator Ted Kennedy.", "Season 1"], ["1973", "Oct 12", "The Jamestown base lands at Shackleton crater.", "Season 1"], ["1974", "Aug 24", "An explosion on the Apollo 23 launchpad kills 11 NASA staff, including Gene Kranz.", "Season 1"], ["1974", "Dec", "Apollo 24 fails to reach lunar orbit and a rescue mission follows. Ed Baldwin returns home alone, and Ellen Wilson takes command of Jamestown.", "Season 1"], ["1975", "Year", "The U.S. Hermes lander touches down on Mars, the first successful landing there. Its rover, Sojourner, sends back the first surface pictures.", "Between seasons"], ["1976", "Nov 2", "Governor Ronald Reagan narrowly defeats President Kennedy.", "Between seasons"], ["1977", "Year", "The first Sea Dragon rocket launches from the Pacific, carrying supplies for Jamestown.", "Between seasons"], ["1983", "May 21", "A solar storm forces the Jamestown crew to evacuate, and two astronauts are exposed to high radiation.", "Season 2"], ["1983", "Jun 24", "The Soviets accept a proposed handshake in space. Ed assigns Danielle Poole to command the mission.", "Season 2"], ["1983", "Sep 1", "Korean Air Flight 007 is shot down, killing NASA administrator Thomas Paine. Ellen Wilson becomes acting administrator.", "Season 2"], ["1983", "Sep 19", "An armed standoff at Jamestown is defused by the Apollo-Soyuz handshake. Gordo and Tracy Stevens die preventing a reactor meltdown.", "Season 2"], ["1984", "Year", "Reagan and Soviet leader Andropov sign a lunar peace treaty that divides the Moon into U.S. and Soviet zones.", "Between seasons"], ["1986", "Mar 17", "Polaris Space Tours, founded by Sam Cleveland and Karen Baldwin, unveils its space plane. The same year, Dev Ayesa and Richard Hilliard build the first working fusion reactor.", "Between seasons"], ["1987", "Jul", "China opens its first lunar base. Helios Aerospace has won a NASA contract to mine helium-3 on the Moon.", "Between seasons"], ["1992", "Jul 17", "The Polaris orbital hotel hosts Danny Stevens’s wedding, and space debris from a North Korean rocket causes a disaster. Helios later buys the station.", "Season 3"], ["1992", "Nov 3", "Ellen Wilson wins the election and becomes America’s first woman president.", "Season 3"], ["1994", "Oct", "NASA launches Sojourner 1 and the Soviets launch Mars-94. Mars-94’s engines fail when pushed too hard, and Sojourner 1 has to mount a rescue.", "Season 3"], ["1995", "Feb", "Danielle Poole and Grigory Kuznetsov become the joint first humans on Mars, and the Helios base and Happy Valley are established.", "Season 3"], ["1995", "Sep 3", "President Wilson comes out as gay, the first openly gay U.S. president.", "Season 3"], ["1995", "Sep 4", "A bombing destroys Johnson Space Center, killing nearly 200 people including Karen Baldwin and Molly Cobb. The center is later renamed for Molly Cobb.", "Season 3"], ["2002", "Sep", "President Al Gore declares the Cold War over.", "Season 4"], ["2003", "Year", "An asteroid-capture mission fails, killing Grigory Kuznetsov and Tom Parker. A coup in the Soviet Union follows, and the Mars alliance plans to capture the asteroid Goldilocks.", "Season 4"], ["2003", "Nov", "A newspaper report reveals that NASA allowed the abuse of detainees on Mars.", "Season 4"], ["2012", "From May 29", "Season 5: Happy Valley is a colony of thousands, Earth’s nations want law and order on Mars, and a mission to Titan is under way.", "Season 5"], ["2027", "Coming", "The sixth and final season of For All Mankind is due.", "Upcoming"]];
+var TABS=[["episodes","Episodes"],["theme","Theme"],["characters","Characters"]];
+function tabsFor(show){return show.timeline?TABS.concat([["timeline","Timeline"]]):TABS;}
+var TLOK={},TLF={};
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function isoToday(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fmt(iso,long){return new Date(iso+"T12:00:00").toLocaleDateString("en-US",long?{weekday:"short",month:"short",day:"numeric",year:"numeric"}:{weekday:"short",month:"short",day:"numeric"});}
+function daysAgo(iso){return Math.round((new Date(isoToday()+"T12:00:00")-new Date(iso+"T12:00:00"))/86400000);}
+function initials(n){var w=n.replace(/[“”"]/g,"").split(/\s+/).filter(function(x){return !/^(The|Agent|Ms\.)$/i.test(x);});if(w.length===1)return w[0][0];return (w[0][0]+w[w.length-1][0]).toUpperCase();}
+function nextEp(show){
+  var t=isoToday();
+  for(var si=0;si<show.seasons.length;si++){var es=show.seasons[si].eps;for(var ei=0;ei<es.length;ei++){if(es[ei].d&&es[ei].d>t)return {s:si+1,e:ei+1,ep:es[ei]};}}
+  return null;
+}
+function totalEps(show){return show.seasons.reduce(function(n,s){return n+s.eps.length;},0);}
+
+/* watched tracker: kept in memory, saved to this browser when allowed */
+var MEM={};
+function getSeen(id){
+  if(MEM[id])return MEM[id];
+  var a=[];try{a=JSON.parse(localStorage.getItem("seen:"+id)||"[]");}catch(e){a=[];}
+  MEM[id]=a;return a;
+}
+function setSeen(id,a){MEM[id]=a;try{localStorage.setItem("seen:"+id,JSON.stringify(a));}catch(e){}}
+
+/* ---------- views ---------- */
+var app=document.getElementById("app"),pills=document.getElementById("pills");
+var SEL={};
+
+function renderPills(cur){
+  pills.innerHTML=SHOWS.map(function(s){
+    return '<a class="pill" href="#/'+s.id+'"'+(s.id===cur?' aria-current="page"':'')+'>'+esc(s.title)+'</a>';
+  }).join("");
+}
+
+function renderHome(){
+  document.documentElement.removeAttribute("data-show");
+  document.title="Cold Open: an Apple TV sci-fi fan guide";
+  renderPills("");
+  var sched=SHOWS.map(function(s){
+    var n=nextEp(s);
+    var line=n?('Next: season '+n.s+', episode '+n.e+', “'+esc(n.ep.t)+'” on '+fmt(n.ep.d)):esc(s.status);
+    return '<li><i class="dot" style="background:'+s.hue+'"></i><div><b>'+esc(s.title)+'</b><span>'+line+'</span></div></li>';
+  }).join("");
+  var posters=SHOWS.map(function(s){
+    return '<a class="poster" href="#/'+s.id+'" aria-label="Open '+esc(s.title)+'"><div class="art">'+art(s.id)+'</div><div class="scrim"></div>'+
+      '<div class="cap"><h2 style="font-family:'+PAL[s.id].f+'">'+esc(s.title)+'</h2><p>'+esc(s.tagline)+'</p>'+
+      '<div class="quick"><span>Episodes</span><span>Theme</span><span>Characters</span></div></div></a>';
+  }).join("");
+  app.innerHTML=
+    '<section class="lede"><h1>Five shows, one shelf.</h1>'+
+    '<p>Episode guides, themes and character bios for Severance, Silo, Dark Matter, For All Mankind and Star City, with links to the official podcasts and YouTube channels.</p></section>'+
+    '<section class="panel" aria-labelledby="sch"><h2 id="sch">What’s on now</h2><ul class="sched">'+sched+'</ul></section>'+
+    '<section class="posters" aria-label="Shows">'+posters+'</section>'+
+    '<p class="note">Tip: on any episode guide, tick episodes as you watch them. Your progress is saved in this browser only.</p>';
+}
+
+function renderEpisodes(show){
+  var latest=show.seasons.length-1;
+  var si=SEL[show.id]==null?latest:SEL[show.id];
+  var season=show.seasons[si],today=isoToday(),seen=getSeen(show.id);
+  var buttons=show.seasons.length>1?'<div class="seasons" role="group" aria-label="Season">'+show.seasons.map(function(s,i){
+    return '<button type="button" class="sbtn" data-season="'+i+'" aria-pressed="'+(i===si)+'">'+esc(s.label)+'</button>';}).join("")+'</div>':'';
+  var aired=0,done=0;
+  var rows=season.eps.map(function(e,ei){
+    var key=(si+1)+"-"+(ei+1),up=e.d&&e.d>today,on=seen.indexOf(key)>-1;
+    if(!up)aired++;if(on&&!up)done++;
+    var badge="";
+    if(up)badge='<span class="badge up">Upcoming</span>';
+    else if(e.d&&daysAgo(e.d)<=7)badge='<span class="badge">New</span>';
+    var meta=e.d?fmt(e.d,true):season.range;
+    var sum=e.s?'<details><summary>Show summary</summary><p>'+esc(e.s)+'</p></details>':'';
+    return '<li class="ep'+(up?' up':'')+'"><div class="ep-n" aria-hidden="true">'+(ei+1)+'</div>'+
+      '<div><div class="ep-t">'+esc(e.t)+badge+'</div><div class="ep-m">'+esc(meta)+'</div>'+sum+'</div>'+
+      '<label class="seen"><span class="sr">Mark “'+esc(e.t)+'” as watched</span><input type="checkbox" data-key="'+key+'"'+(on?' checked':'')+(up?' disabled':'')+'><span class="bx" aria-hidden="true">✓</span></label></li>';
+  }).join("");
+  var pct=aired?Math.round(done/aired*100):0;
+  return '<h2 class="sec-h">Episode guide</h2>'+buttons+
+    '<p class="sblurb">'+esc(season.blurb)+'</p>'+
+    '<div class="prog"><span id="pn">'+done+' of '+aired+' watched</span><div class="bar"><i id="pb" style="width:'+pct+'%"></i></div></div>'+
+    '<ol class="eps">'+rows+'</ol>'+
+    '<p class="hint">Summaries stay hidden until you tap them and may contain spoilers. Some episodes don’t have a summary yet.</p>';
+}
+
+function renderTheme(show){
+  return '<h2 class="sec-h">Theme</h2><p class="vibe">'+esc(show.vibe)+'</p>'+
+    show.themes.map(function(t){return '<div class="theme"><h3>'+esc(t[0])+'</h3><p>'+esc(t[1])+'</p></div>';}).join("")+
+    '<div class="theme"><h3>Things to spot</h3><div class="chips">'+show.motifs.map(function(m){return '<span class="chip">'+esc(m)+'</span>';}).join("")+'</div></div>';
+}
+
+function renderChars(show){
+  return '<h2 class="sec-h">Characters</h2><div class="cast">'+show.chars.map(function(c){
+    return '<article class="char"><div class="mono" aria-hidden="true">'+esc(initials(c[0]))+'</div><div><h3>'+esc(c[0])+(c[3]?'<span class="tag">'+esc(c[3])+'</span>':'')+'</h3>'+
+      '<p class="by">Played by '+esc(c[1])+'</p><p>'+esc(c[2])+'</p></div></article>';
+  }).join("")+'</div>';
+}
+
+function renderTimeline(show){
+  var f=TLF[show.id]||(show.id==="star-city"?"sc":"all");
+  var head='<h2 class="sec-h">Timeline</h2><p class="vibe">One alternate history, from 1966 to 2012.</p>';
+  if(!TLOK[show.id]){
+    return head+'<div class="gate"><p>This timeline covers major plot events through season 5 of For All Mankind and season 1 of Star City, so it contains spoilers.</p><button type="button" class="sbtn go" data-tlshow="1">Show the timeline</button></div>';
+  }
+  var items=TL.filter(function(x){return f==="all"||x[4];});
+  var years={},order=[];
+  items.forEach(function(x){if(!years[x[0]]){years[x[0]]=[];order.push(x[0]);}years[x[0]].push(x);});
+  var body=order.map(function(y){
+    return '<section class="yr"><h3>'+y+'</h3><ul class="tl">'+years[y].map(function(x){
+      return '<li><div class="tl-h"><span class="when">'+esc(x[1])+'</span><span class="tg'+(x[4]?' sc':'')+'">'+esc(x[3])+'</span></div><p>'+esc(x[2])+'</p></li>';
+    }).join("")+'</ul></section>';
+  }).join("");
+  var flt='<div class="seasons" role="group" aria-label="Filter timeline"><button type="button" class="sbtn" data-tlf="all" aria-pressed="'+(f==="all")+'">Everything</button><button type="button" class="sbtn" data-tlf="sc" aria-pressed="'+(f==="sc")+'">Star City only</button></div>';
+  return head+flt+'<div class="tlwrap">'+body+'</div><p class="hint">Dates come from the fan wiki’s timeline, which is compiled by viewers. Some dates are approximate, and events between seasons come from Apple’s bonus recap videos.</p>';
+}
+
+function renderLW(show){
+  var p=show.podcast;
+  return '<section class="lw" aria-labelledby="lw"><h2 id="lw">Listen and watch</h2>'+
+    '<a class="btn main" href="'+p.url+'" target="_blank" rel="noopener">'+esc(p.label)+'<small>'+esc(p.note)+'</small></a>'+
+    '<h3>YouTube</h3>'+show.yt.map(function(y){return '<a class="btn" href="'+y[1]+'" target="_blank" rel="noopener">'+esc(y[0])+'</a>';}).join("")+
+    '<h3>Watch the show</h3><a class="btn" href="https://tv.apple.com" target="_blank" rel="noopener">Open Apple TV<small>All seasons stream on Apple TV.</small></a>'+
+    '<h3>Read more</h3><div class="more">'+show.more.map(function(m){return '<a href="'+m[1]+'" target="_blank" rel="noopener">'+esc(m[0])+'</a>';}).join("")+'</div></section>';
+}
+
+function renderShow(show,tab){
+  document.documentElement.setAttribute("data-show",show.id);
+  document.title=show.title+" | Cold Open";
+  renderPills(show.id);
+  var i=SHOWS.indexOf(show),prev=SHOWS[(i+SHOWS.length-1)%SHOWS.length],next=SHOWS[(i+1)%SHOWS.length];
+  var glance=show.glance.map(function(g){return '<div'+(g[2]?' class="wide"':'')+'><dt>'+esc(g[0])+'</dt><dd>'+esc(g[1])+'</dd></div>';}).join("");
+  var body=tab==="theme"?renderTheme(show):tab==="characters"?renderChars(show):tab==="timeline"?renderTimeline(show):renderEpisodes(show);
+  var TT=tabsFor(show);
+  app.innerHTML=
+    '<section class="hero"><div class="art">'+art(show.id)+'</div><div class="scrim"></div><div class="cap"><h1>'+esc(show.title)+'</h1><p>'+esc(show.tagline)+'</p></div></section>'+
+    '<p class="intro">'+esc(show.intro)+'</p>'+
+    '<dl class="glance">'+glance+'</dl>'+
+    '<nav class="tabs n'+TT.length+'" style="--n:'+TT.length+'" aria-label="'+esc(show.title)+' sections">'+TT.map(function(t){return '<a href="#/'+show.id+'/'+t[0]+'"'+(t[0]===tab?' aria-current="page"':'')+'>'+t[1]+'</a>';}).join("")+'</nav>'+
+    '<div id="tabbody">'+body+'</div>'+
+    renderLW(show)+
+    '<nav class="nextprev" aria-label="Other shows"><a href="#/'+prev.id+'"><small>Previous show</small>'+esc(prev.title)+'</a><a href="#/'+next.id+'"><small>Next show</small>'+esc(next.title)+'</a></nav>';
+}
+
+function current(){
+  var p=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean);
+  var show=BY[p[0]];
+  var tab=(p[1]==="theme"||p[1]==="characters"||(p[1]==="timeline"&&show&&show.timeline))?p[1]:"episodes";
+  return {show:show,tab:tab};
+}
+function route(scroll){
+  var c=current();
+  if(c.show)renderShow(c.show,c.tab);else renderHome();
+  if(scroll!==false)window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",function(){route(true);});
+
+/* events: season pills and watched boxes */
+app.addEventListener("click",function(e){
+  var g=e.target.closest("[data-tlshow]");
+  if(g){var cc=current();if(cc.show){TLOK[cc.show.id]=true;route(false);var tf=app.querySelector("[data-tlf]");if(tf)tf.focus();}return;}
+  var fl=e.target.closest("[data-tlf]");
+  if(fl){var c2=current();if(c2.show){TLF[c2.show.id]=fl.getAttribute("data-tlf");route(false);}return;}
+  var b=e.target.closest("[data-season]");
+  if(!b)return;
+  var c=current();if(!c.show)return;
+  SEL[c.show.id]=parseInt(b.getAttribute("data-season"),10);
+  route(false);
+  var nb=app.querySelector('[data-season="'+SEL[c.show.id]+'"]');if(nb)nb.focus(); // keep keyboard focus after re-render
+});
+app.addEventListener("change",function(e){
+  var cb=e.target.closest("input[data-key]");
+  if(!cb)return;
+  var c=current();if(!c.show)return;
+  var seen=getSeen(c.show.id).slice(),k=cb.getAttribute("data-key"),ix=seen.indexOf(k);
+  if(cb.checked&&ix<0)seen.push(k);
+  if(!cb.checked&&ix>-1)seen.splice(ix,1);
+  setSeen(c.show.id,seen);
+  var si=(SEL[c.show.id]==null?c.show.seasons.length-1:SEL[c.show.id]);
+  var boxes=app.querySelectorAll("input[data-key]:not(:disabled)"),n=0;
+  boxes.forEach(function(x){if(x.checked)n++;});
+  document.getElementById("pn").textContent=n+" of "+boxes.length+" watched";
+  document.getElementById("pb").style.width=(boxes.length?Math.round(n/boxes.length*100):0)+"%";
+});
+
+/* theme toggle */
+(function(){
+  var root=document.documentElement,btn=document.getElementById("tt");
+  try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")root.setAttribute("data-theme",t);}catch(e){}
+  function effective(){
+    var t=root.getAttribute("data-theme");
+    if(t)return t;
+    return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+  }
+  function label(){btn.textContent=effective()==="dark"?"Light mode":"Dark mode";}
+  btn.addEventListener("click",function(){
+    var n=effective()==="dark"?"light":"dark";
+    root.setAttribute("data-theme",n);
+    try{localStorage.setItem("theme",n);}catch(e){}
+    label();
+  });
+  label();
+})();
+
+route(false);
+</script>
+</body>
+</html>

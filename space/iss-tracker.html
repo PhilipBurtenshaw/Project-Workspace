@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISS Live Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #05070d;
+    --panel: #0a0e18;
+    --line: #1b2436;
+    --line-soft: #131b2a;
+    --coast: #3d4f6b;
+    --grat: #121a2a;
+    --text: #eef1f6;
+    --text-dim: #7f8ca0;
+    --amber: #ffb454;
+    --cyan: #5fd4e8;
+    --red: #ff6a6a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      radial-gradient(1px 1px at 18% 25%, rgba(255,255,255,0.3), transparent),
+      radial-gradient(1px 1px at 62% 12%, rgba(255,255,255,0.22), transparent),
+      radial-gradient(1px 1px at 82% 60%, rgba(255,255,255,0.28), transparent),
+      radial-gradient(1px 1px at 38% 78%, rgba(255,255,255,0.18), transparent),
+      radial-gradient(1px 1px at 92% 35%, rgba(255,255,255,0.26), transparent),
+      radial-gradient(1px 1px at 8% 55%, rgba(255,255,255,0.18), transparent),
+      radial-gradient(1px 1px at 55% 92%, rgba(255,255,255,0.2), transparent);
+    background-repeat:no-repeat;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  header{
+    position:relative; z-index:1;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    padding:26px clamp(16px,4vw,44px) 16px;
+    border-bottom:1px solid var(--line);
+  }
+  h1{
+    margin:0;
+    font-weight:600;
+    font-size:clamp(19px,2.6vw,25px);
+    letter-spacing:0.01em;
+  }
+  h1 span{color:var(--text-dim); font-weight:400;}
+  #clock{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    color:var(--text-dim);
+    text-align:right;
+    line-height:1.5;
+    white-space:nowrap;
+  }
+  #clock b{color:var(--text); font-size:16px; display:block; letter-spacing:0.02em;}
+
+  main{
+    position:relative; z-index:1;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    padding:clamp(14px,3vw,44px);
+    gap:18px;
+    max-width:1240px;
+    margin:0 auto;
+    width:100%;
+  }
+
+  #status{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  #status .dot{ width:7px; height:7px; border-radius:50%; background:var(--cyan); box-shadow:0 0 6px var(--cyan); animation:blink 2s ease-in-out infinite; }
+  #status.error .dot{ background:var(--red); box-shadow:0 0 6px var(--red); animation:none; }
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  #content{
+    display:grid;
+    grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);
+    gap:18px;
+    align-items:start;
+  }
+
+  #mapWrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:2/1;
+    border:1px solid var(--line);
+    background:var(--bg);
+    overflow:hidden;
+  }
+  #mapCanvas{ width:100%; height:100%; display:block; }
+  #issMarker{
+    position:absolute;
+    width:22px; height:22px;
+    transform:translate(-50%,-50%);
+    pointer-events:none;
+    z-index:5;
+  }
+  #issMarker .core{ position:absolute; inset:8px; background:var(--amber); border-radius:50%; box-shadow:0 0 4px 1px #000, 0 0 14px 4px var(--amber); }
+  #issMarker .ring{ position:absolute; inset:2px; border:2px solid var(--amber); border-radius:50%; animation:pulse 2.2s ease-out infinite; opacity:0.9; }
+  #issMarker .pivot{ position:absolute; left:50%; top:50%; width:0; height:0; }
+  #issMarker .pivot .line{ position:absolute; left:-1px; top:-24px; width:2px; height:20px; background:linear-gradient(to top, var(--amber), transparent); }
+  #issMarker .label{
+    position:absolute; left:16px; top:-8px;
+    font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:600;
+    color:var(--amber); letter-spacing:0.05em; white-space:nowrap;
+    text-shadow:0 0 3px #000, 0 0 6px #000, 0 0 9px #000;
+  }
+  @keyframes pulse{ 0%{ transform:scale(0.5); opacity:0.9; } 100%{ transform:scale(3.2); opacity:0; } }
+
+  aside{ display:flex; flex-direction:column; gap:18px; }
+  .panel{ border:1px solid var(--line); background:var(--panel); }
+  .panel h2{ margin:0; padding:14px 16px; font-size:14px; font-weight:600; border-bottom:1px solid var(--line-soft); }
+  .panel h2 small{ display:block; margin-top:3px; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--text-dim); font-weight:400; }
+
+  #crewList{ padding:6px 16px 14px; }
+  .crew-row{ display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line-soft); font-size:14px; }
+  .crew-row:last-child{ border-bottom:none; }
+  .crew-row .flag{ font-size:16px; flex:none; line-height:1; }
+  .crew-row .crew-name{ display:flex; flex-direction:column; }
+  .crew-row .crew-name small{ color:var(--text-dim); font-size:11.5px; margin-top:1px; }
+  .crew-empty{ padding:10px 0; color:var(--text-dim); font-size:13px; }
+  #crewFooter{ padding:0 16px 14px; font-size:12px; color:var(--text-dim); border-top:1px dashed var(--line-soft); padding-top:10px; margin-top:2px; }
+
+  #telemetry{ padding:4px 16px 8px; }
+  .trow{ display:flex; justify-content:space-between; align-items:baseline; padding:11px 0; border-bottom:1px solid var(--line-soft); gap:10px; }
+  .trow:last-child{ border-bottom:none; }
+  .trow .label{ color:var(--text-dim); font-size:13px; }
+  .trow .value{ font-family:'IBM Plex Mono', monospace; font-size:14.5px; text-align:right; }
+  .trow .value.accent{ color:var(--amber); }
+
+  #note{ font-size:13px; color:var(--text-dim); line-height:1.65; max-width:76ch; }
+
+  footer{
+    position:relative; z-index:1;
+    padding:14px clamp(16px,4vw,44px) 24px;
+    font-size:12px;
+    color:var(--text-dim);
+    border-top:1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  @media (max-width:860px){
+    #content{ grid-template-columns:1fr; }
+    header{ flex-direction:column; align-items:flex-start; gap:8px; }
+    #clock{ text-align:left; }
+  }
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ISS Live Tracker <span>&mdash; where the station is right now</span></h1>
+  <div id="clock"><b id="clockTime">--:--:--</b><span id="clockDate">loading&hellip;</span></div>
+</header>
+
+<main>
+  <div id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Connecting to tracking feed&hellip;</span></div>
+
+  <div id="content">
+    <div id="mapWrap">
+      <canvas id="mapCanvas" role="img" aria-label="World map showing the current ISS position and recent ground track"></canvas>
+      <div id="issMarker">
+        <div class="pivot" id="headingPivot"><div class="line"></div></div>
+        <div class="ring"></div>
+        <div class="core"></div>
+        <div class="label">ISS</div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h2 id="crewHeading">Crew aboard<small id="crewSub">loading&hellip;</small></h2>
+        <div id="crewList"><div class="crew-empty">Loading crew roster&hellip;</div></div>
+        <div id="crewFooter"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Position &amp; motion</h2>
+        <div id="telemetry">
+          <div class="trow"><span class="label">Latitude</span><span class="value accent" id="vLat">&mdash;</span></div>
+          <div class="trow"><span class="label">Longitude</span><span class="value accent" id="vLon">&mdash;</span></div>
+          <div class="trow"><span class="label">Altitude</span><span class="value" id="vAlt">&mdash;</span></div>
+          <div class="trow"><span class="label">Ground speed</span><span class="value" id="vVel">&mdash;</span></div>
+          <div class="trow"><span class="label">Visibility</span><span class="value" id="vVis">&mdash;</span></div>
+          <div class="trow"><span class="label">Orbital period</span><span class="value" id="vPeriod">~92.7 min</span></div>
+          <div class="trow"><span class="label">Orbits per day</span><span class="value" id="vOrbits">~15.5</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <p id="note">The amber marker is the ISS's current position, with a short line showing its direction of travel and a fading trail behind it tracing recent ground track. The darkened band shows which side of Earth is currently in night, computed from the station's live solar position data. Position, crew, and telemetry update automatically.</p>
+</main>
+
+<footer>
+  <span>Position data: wheretheiss.at. Crew data: corquaid ISS APIs. Coastlines: Natural Earth via world-atlas.</span>
+  <span id="lastUpdate">Last update: &mdash;</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+<script>
+(function(){
+  const canvas = document.getElementById('mapCanvas');
+  const ctx = canvas.getContext('2d');
+  const marker = document.getElementById('issMarker');
+  const headingPivot = document.getElementById('headingPivot');
+  const statusEl = document.getElementById('status');
+  const statusText = document.getElementById('statusText');
+  const lastUpdateEl = document.getElementById('lastUpdate');
+
+  const vLat = document.getElementById('vLat');
+  const vLon = document.getElementById('vLon');
+  const vAlt = document.getElementById('vAlt');
+  const vVel = document.getElementById('vVel');
+  const vVis = document.getElementById('vVis');
+
+  let trail = [];
+  const MAX_TRAIL_MIN = 40;
+  let landRings = null;
+  let lastData = null;
+
+  function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    canvas._w = rect.width;
+    canvas._h = rect.height;
+    renderMap();
+    if(lastData) placeMarker(lastData.latitude, lastData.longitude);
+  }
+
+  function lonLatToXY(lon, lat, w, h){
+    return [(lon+180)/360*w, (90-lat)/180*h];
+  }
+
+  function drawGraticule(w,h){
+    ctx.strokeStyle = 'rgba(63,84,115,0.22)';
+    ctx.lineWidth = 1;
+    for(let lon=-180; lon<=180; lon+=30){
+      const x = (lon+180)/360*w;
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+    }
+    for(let lat=-60; lat<=60; lat+=30){
+      const y = (90-lat)/180*h;
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(95,212,232,0.28)';
+    const eqY = (90-0)/180*h;
+    ctx.beginPath(); ctx.moveTo(0,eqY); ctx.lineTo(w,eqY); ctx.stroke();
+  }
+
+  function drawLand(w,h){
+    if(!landRings) return;
+    ctx.strokeStyle = 'rgba(61,79,107,0.9)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    landRings.forEach(ring=>{
+      let prevLon = null;
+      ring.forEach(([lon,lat], i)=>{
+        const [x,y] = lonLatToXY(lon,lat,w,h);
+        if(i===0 || (prevLon!==null && Math.abs(lon-prevLon)>180)){
+          ctx.moveTo(x,y);
+        } else {
+          ctx.lineTo(x,y);
+        }
+        prevLon = lon;
+      });
+    });
+    ctx.stroke();
+  }
+
+  function drawTerminator(w,h,sunLat,sunLon){
+    if(sunLat===undefined || sunLat===null) return;
+    const step = 7;
+    const sLatR = sunLat*Math.PI/180, sLonR = sunLon*Math.PI/180;
+    for(let py=0; py<h; py+=step){
+      const lat = 90 - (py/h)*180;
+      const latR = lat*Math.PI/180;
+      for(let px=0; px<w; px+=step){
+        const lon = (px/w)*360 - 180;
+        const lonR = lon*Math.PI/180;
+        const cosc = Math.sin(sLatR)*Math.sin(latR) + Math.cos(sLatR)*Math.cos(latR)*Math.cos(lonR-sLonR);
+        if(cosc < 0.15){
+          const alpha = Math.min(0.62, (0.15-cosc)/0.3*0.62);
+          if(alpha>0.015){
+            ctx.fillStyle = `rgba(2,4,10,${alpha})`;
+            ctx.fillRect(px,py,step,step);
+          }
+        }
+      }
+    }
+  }
+
+  function drawTrail(w,h){
+    if(trail.length<2) return;
+    for(let i=1;i<trail.length;i++){
+      const a = trail[i-1], b = trail[i];
+      if(Math.abs(a.lon-b.lon)>180) continue;
+      const [x1,y1] = lonLatToXY(a.lon,a.lat,w,h);
+      const [x2,y2] = lonLatToXY(b.lon,b.lat,w,h);
+      const age = i/trail.length;
+      ctx.strokeStyle = `rgba(255,180,84,${0.05 + age*0.4})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+  }
+
+  function drawCrosshair(w,h){
+    if(!lastData) return;
+    const [x,y] = lonLatToXY(lastData.longitude, lastData.latitude, w, h);
+    ctx.save();
+    ctx.setLineDash([3,5]);
+    ctx.strokeStyle = 'rgba(255,180,84,0.4)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0,y); ctx.lineTo(w,y);
+    ctx.moveTo(x,0); ctx.lineTo(x,h);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function renderMap(){
+    const w = canvas._w || canvas.width, h = canvas._h || canvas.height;
+    if(!w||!h) return;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#05070d';
+    ctx.fillRect(0,0,w,h);
+    drawGraticule(w,h);
+    drawLand(w,h);
+    if(lastData) drawTerminator(w,h,lastData.solar_lat,lastData.solar_lon);
+    drawTrail(w,h);
+    drawCrosshair(w,h);
+  }
+
+  function placeMarker(lat,lon){
+    const w = canvas._w, h = canvas._h;
+    const [x,y] = lonLatToXY(lon,lat,w,h);
+    marker.style.left = x+'px';
+    marker.style.top = y+'px';
+  }
+
+  function bearing(lat1,lon1,lat2,lon2){
+    const toR = d=>d*Math.PI/180;
+    const y = Math.sin(toR(lon2-lon1))*Math.cos(toR(lat2));
+    const x = Math.cos(toR(lat1))*Math.sin(toR(lat2)) - Math.sin(toR(lat1))*Math.cos(toR(lat2))*Math.cos(toR(lon2-lon1));
+    return (Math.atan2(y,x)*180/Math.PI + 360) % 360;
+  }
+
+  function updateHeading(){
+    if(trail.length<2){ headingPivot.style.opacity = '0'; return; }
+    const a = trail[trail.length-2], b = trail[trail.length-1];
+    if(Math.abs(a.lon-b.lon)>180){ headingPivot.style.opacity='0'; return; }
+    const brng = bearing(a.lat,a.lon,b.lat,b.lon);
+    headingPivot.style.opacity = '1';
+    headingPivot.style.transform = `rotate(${brng}deg)`;
+  }
+
+  function fmtCoord(v,pos,neg){ return Math.abs(v).toFixed(2)+'\u00b0 '+(v>=0?pos:neg); }
+
+  function updateClock(){
+    const now = new Date();
+    document.getElementById('clockTime').textContent = now.toISOString().substr(11,8)+' UTC';
+    document.getElementById('clockDate').textContent = now.toISOString().substr(0,10);
+  }
+
+  async function seedTrail(){
+    try{
+      const now = Math.floor(Date.now()/1000);
+      const stamps = [];
+      for(let m=MAX_TRAIL_MIN; m>=4; m-=4){ stamps.push(now-m*60); } // API allows max 10 timestamps per request
+      const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544/positions?timestamps='+stamps.join(','));
+      if(!res.ok) return;
+      const arr = await res.json();
+      arr.forEach(p=>{ trail.push({lat:p.latitude, lon:p.longitude, t:p.timestamp*1000}); });
+      trail.sort((a,b)=>a.t-b.t);
+      renderMap();
+      updateHeading();
+    }catch(e){ /* non-fatal: trail just starts empty */ }
+  }
+
+  async function fetchPosition(){
+    try{
+      const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
+      if(!res.ok) throw new Error('bad response');
+      const data = await res.json();
+      lastData = data;
+      const now = Date.now();
+      trail.push({lat:data.latitude, lon:data.longitude, t:now});
+      trail = trail.filter(p => now-p.t <= MAX_TRAIL_MIN*60*1000);
+
+      placeMarker(data.latitude, data.longitude);
+      renderMap();
+      updateHeading();
+
+      vLat.textContent = fmtCoord(data.latitude,'N','S');
+      vLon.textContent = fmtCoord(data.longitude,'E','W');
+      vAlt.textContent = data.altitude.toFixed(1)+' km';
+      vVel.textContent = Math.round(data.velocity).toLocaleString()+' km/h';
+      vVis.textContent = data.visibility==='daylight' ? 'In sunlight' : 'In eclipse';
+
+      statusEl.className='';
+      statusText.textContent='Live tracking active';
+      lastUpdateEl.textContent='Last update: '+new Date().toISOString().substr(11,8)+' UTC';
+    }catch(err){
+      statusEl.className='error';
+      statusText.textContent='Signal lost \u2014 retrying\u2026';
+    }
+  }
+
+  function escHtml(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function flagEmoji(code){
+    if(!code || code.length!==2) return '';
+    return code.toUpperCase().replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+  }
+
+  async function fetchCrew(){
+    const listEl = document.getElementById('crewList');
+    const subEl = document.getElementById('crewSub');
+    const footEl = document.getElementById('crewFooter');
+    try{
+      const res = await fetch('https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json');
+      if(!res.ok) throw new Error('bad response');
+      const data = await res.json();
+      const issCrew = (data.people || []).filter(p=>p.iss === true);
+      subEl.textContent = 'Expedition '+data.iss_expedition+' \u2014 '+issCrew.length+' aboard';
+      listEl.innerHTML = issCrew.map(p=>
+        '<div class="crew-row"><span class="flag">'+flagEmoji(p.flag_code)+'</span>'
+        +'<span class="crew-name">'+escHtml(p.name)+'<small>'+escHtml(p.position||p.agency||'')+'</small></span></div>'
+      ).join('') || '<div class="crew-empty">No crew data returned.</div>';
+      const total = (data.people || []).length;
+      footEl.textContent = total+' people currently in space, including crews aboard Tiangong.';
+    }catch(e){
+      subEl.textContent = 'unavailable';
+      listEl.innerHTML = '<div class="crew-empty">Crew roster unavailable right now.</div>';
+      footEl.textContent = '';
+    }
+  }
+
+  async function loadLand(){
+    try{
+      const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json');
+      const topo = await res.json();
+      const geo = topojson.feature(topo, topo.objects.land);
+      const rings = [];
+      const polys = geo.type==='FeatureCollection'
+        ? geo.features.flatMap(f=>f.geometry.type==='MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates])
+        : (geo.geometry.type==='MultiPolygon' ? geo.geometry.coordinates : [geo.geometry.coordinates]);
+      polys.forEach(poly=> poly.forEach(ring=> rings.push(ring)));
+      landRings = rings;
+      renderMap();
+    }catch(e){ /* map still works without coastlines */ }
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+  if('ResizeObserver' in window){
+    new ResizeObserver(resizeCanvas).observe(document.getElementById('mapWrap'));
+  }
+  resizeCanvas();
+  loadLand();
+  fetchCrew();
+  // Poll only while the tab is visible; refresh immediately when it comes back
+  let crewTimer = null, posTimer = null, trailReady = false;
+  function startPolling(){
+    if(!crewTimer) crewTimer = setInterval(fetchCrew, 10*60*1000);
+    if(trailReady && !posTimer){ fetchPosition(); posTimer = setInterval(fetchPosition, 5000); }
+  }
+  function stopPolling(){
+    clearInterval(crewTimer); clearInterval(posTimer);
+    crewTimer = posTimer = null;
+  }
+  document.addEventListener('visibilitychange', ()=>{ document.hidden ? stopPolling() : startPolling(); });
+  seedTrail().then(()=>{ trailReady = true; if(!document.hidden) startPolling(); });
+  if(!document.hidden) crewTimer = setInterval(fetchCrew, 10*60*1000);
+
+  updateClock();
+  setInterval(updateClock, 1000);
+})();
+</script>
+
+</body>
+</html>

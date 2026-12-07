@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Irish Sea Live Traffic</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
+<style>
+html,body{height:100%;margin:0;font:14px system-ui,sans-serif}
+#map{height:100%}
+#status{position:absolute;z-index:1000;top:10px;right:10px;background:#fffd;padding:6px 10px;border-radius:6px;box-shadow:0 1px 4px #0003}
+.ship{width:18px;height:18px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="status">Connecting…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
+<script>
+const map = L.map('map').setView([53.5, -5], 7);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 14, attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+// AIS ship type codes -> label and colour
+function kind(code) {
+  if (code === 30) return ['Fishing', '#26956a'];
+  if (code >= 60 && code < 70) return ['Passenger / ferry', '#1c6fd1'];
+  if (code >= 70 && code < 80) return ['Cargo', '#d98a12'];
+  if (code >= 80 && code < 90) return ['Tanker', '#c93b3b'];
+  if (code === 36 || code === 37) return ['Sailing / leisure', '#7d5bc4'];
+  if (code >= 50 && code < 60) return ['Tug / pilot / special', '#7d5bc4'];
+  return ['Unknown', '#6b7780'];
+}
+
+const markers = {};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function icon(color, heading) {
+  return L.divIcon({
+    className: '', iconSize: [18, 18],
+    html: `<svg class="ship" viewBox="-9 -9 18 18" style="transform:rotate(${Number(heading) || 0}deg)">
+      <polygon points="0,-8 5,7 0,4 -5,7" fill="${color}" stroke="#fff" stroke-width="1.2"/></svg>`
+  });
+}
+
+async function refresh() {
+  try {
+    const res = await fetch('/api/vessels');
+    if (!res.ok) throw new Error(res.status);
+    const list = await res.json();
+    const seen = new Set();
+    for (const v of list) {
+      seen.add(v.mmsi);
+      const [label, color] = kind(v.type);
+      const html = `<b>${esc(v.name || 'MMSI ' + v.mmsi)}</b><br>${label}<br>` +
+        `${esc(v.sog ?? '?')} kn, heading ${Math.round(v.hdg ?? 0)}°<br>` +
+        (v.dest ? `To: ${esc(v.dest)}<br>` : '') + `MMSI ${esc(v.mmsi)}`;
+      let m = markers[v.mmsi];
+      if (!m) { m = markers[v.mmsi] = L.marker([v.lat, v.lon]).addTo(map).bindPopup(html); }
+      m.setLatLng([v.lat, v.lon]).setIcon(icon(color, v.hdg)).setPopupContent(html);
+    }
+    for (const id in markers) if (!seen.has(+id)) { map.removeLayer(markers[id]); delete markers[id]; }
+    document.getElementById('status').textContent =
+      `${list.length} vessels · ${new Date().toLocaleTimeString()}` +
+      (list.length ? '' : ' (waiting for first reports…)');
+  } catch (e) {
+    document.getElementById('status').textContent = 'Server unreachable';
+  }
+}
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

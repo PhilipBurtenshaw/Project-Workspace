@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Galactic Atlas v4.2 Foundation</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#02040a;color:#fff;font-family:Segoe UI,Arial,sans-serif}
+#hud{position:absolute;left:16px;top:16px;width:340px;max-height:calc(100vh - 32px);padding:16px;background:rgba(8,18,40,.82);border:1px solid #3aa7ff55;border-radius:14px;backdrop-filter:blur(8px);z-index:10;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+#hud h1{margin:0;color:#ffd86b;font-size:24px}
+#filterRow{margin-top:12px;display:flex;align-items:center;gap:8px;font-size:13px}
+#factionFilter{flex:1;background:#0c1830;color:#fff;border:1px solid #3aa7ff55;border-radius:6px;padding:4px 6px;font-size:13px}
+#info{margin-top:12px;padding:12px;background:#ffffff10;border-radius:8px;overflow-y:auto}
+#info b{color:#ffd86b}
+#info .meta{opacity:.75;font-size:12px;margin-top:4px}
+#info .desc{margin-top:8px;line-height:1.4;font-size:13px}
+#fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:32px;color:#ffb3b3;font-size:18px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="hud">
+<h1>Galactic Atlas v4.2</h1>
+<div>Foundation Edition</div>
+<div id="filterRow">
+<label for="factionFilter">Faction</label>
+<select id="factionFilter"><option value="all">All</option></select>
+</div>
+<div id="info">Click a planet.</div>
+</div>
+<div id="fallback">Couldn't start the 3D renderer. Your browser or device may not support WebGL.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script>
+try {
+
+const infoEl = document.getElementById("info");
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x02040a);
+const galaxy=new THREE.Group();scene.add(galaxy);
+
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,10000);
+camera.position.set(0,120,1400);
+camera.lookAt(0,0,0); // without this the camera stays aimed down -Z instead of at the galaxy, pushing the scene toward the bottom of the frame
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x8899ff,.6));
+const light=new THREE.PointLight(0xffffff,2);light.position.set(400,300,500);scene.add(light);
+
+const starGeo=new THREE.BufferGeometry(),p=[];
+for(let i=0;i<8000;i++){const r=Math.random()*2200,a=Math.random()*Math.PI*2,h=(Math.random()-.5)*250;
+p.push(Math.cos(a)*r, h, Math.sin(a)*r);}
+starGeo.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+
+// Round, soft-edged point sprite so stars read as glowing dots instead of flat squares
+const starCanvas=document.createElement("canvas");
+starCanvas.width=starCanvas.height=32;
+const sctx=starCanvas.getContext("2d");
+const grad=sctx.createRadialGradient(16,16,0,16,16,16);
+grad.addColorStop(0,"rgba(255,255,255,1)");
+grad.addColorStop(0.4,"rgba(255,255,255,0.8)");
+grad.addColorStop(1,"rgba(255,255,255,0)");
+sctx.fillStyle=grad;
+sctx.fillRect(0,0,32,32);
+const starTexture=new THREE.CanvasTexture(starCanvas);
+
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({
+ size:5,
+ map:starTexture,
+ color:0xffffff,
+ transparent:true,
+ depthWrite:false,
+ blending:THREE.AdditiveBlending
+}));
+galaxy.add(stars);
+
+const systems=[
+{name:"Coruscant",pos:[0,0,0],color:0xd0d0d0,faction:"Republic",climate:"Temperate, urbanized",population:"1 trillion+",description:"Ecumenopolis capital of the Republic, its surface entirely covered by city and home to the Senate and Jedi Temple."},
+{name:"Tatooine",pos:[-250,40,120],color:0xd9b56b,faction:"Outer Rim",climate:"Arid desert",population:"~200,000",description:"A lawless, binary-sunned desert world known for moisture farms, Jawa scavengers, and the Mos Eisley cantina."},
+{name:"Naboo",pos:[-120,120,-100],color:0x48b04d,faction:"Republic",climate:"Temperate",population:"4.5 million",description:"Lush plains above and Gungan cities below; a peaceful world with an outsized role in galactic politics."},
+{name:"Mustafar",pos:[220,-80,100],color:0xcc3300,faction:"Empire",climate:"Volcanic, toxic atmosphere",population:"~20,000 (mining crews)",description:"A volcanic mining outpost scarred by endless lava flows, later the site of a private Imperial fortress."},
+{name:"Hoth",pos:[340,90,-180],color:0xbde8ff,faction:"Rebellion",climate:"Arctic tundra",population:"Uninhabited",description:"A frozen, remote world chosen for a hidden Rebel base precisely because nobody else wanted it."},
+{name:"Alderaan",pos:[-380,60,60],color:0x7fb8d8,faction:"Republic",climate:"Temperate, mountainous",population:"2 billion (historical)",description:"A cultured, pacifist core world famed for its arts and diplomacy — destroyed by the Death Star."},
+{name:"Dagobah",pos:[420,-140,-260],color:0x3d6b3d,faction:"Independent",climate:"Humid swamp",population:"Sparse, unregistered",description:"An isolated, fog-choked swamp world strong with ancient Force energy, avoided by most travelers."},
+{name:"Endor",pos:[-500,20,-80],color:0x2f7d4f,faction:"Rebellion",climate:"Temperate forest",population:"~30 million (Ewoks)",description:"A forest moon of towering trees, home to the Ewoks and site of the second Death Star's downfall."},
+{name:"Kashyyyk",pos:[180,160,300],color:0x2d5a2d,faction:"Republic",climate:"Tropical rainforest",population:"45 million",description:"A world of colossal wroshyr trees and the ancestral home of the Wookiees."},
+{name:"Bespin",pos:[-150,-90,220],color:0xe8a13d,faction:"Independent",climate:"Gas giant, temperate upper atmosphere",population:"~6 million",description:"A gas giant hosting the floating mining colony of Cloud City, built to harvest Tibanna gas."},
+{name:"Kamino",pos:[500,60,60],color:0x3d7fa3,faction:"Republic",climate:"Stormy oceanic",population:"~1 billion",description:"A stormy ocean world with no landmasses, home to the Kaminoan cloners and their vast trooper facilities."},
+{name:"Geonosis",pos:[-300,-60,-320],color:0xa85c3d,faction:"Separatists",climate:"Arid, rocky",population:"~100 billion (insectoid hives)",description:"A dry, hive-riddled world whose foundries armed the Separatist droid army."},
+{name:"Utapau",pos:[80,-140,380],color:0xc9b27a,faction:"Separatists",climate:"Arid surface, humid sinkholes",population:"~95,000",description:"A dry, windswept world whose real cities are carved into vast limestone sinkholes far below the surface."},
+{name:"Ryloth",pos:[-460,100,180],color:0xa347b0,faction:"Outer Rim",climate:"Arid to temperate",population:"1.2 billion",description:"Homeworld of the Twi'leks, split between a sunlit hemisphere and one locked in permanent shadow."},
+{name:"Corellia",pos:[260,140,-360],color:0x4a6fa5,faction:"Republic",climate:"Temperate",population:"3 billion",description:"A major shipbuilding hub and the birthplace of a disproportionate number of famous smugglers and pilots."},
+{name:"Jakku",pos:[560,-40,-160],color:0xd6b478,faction:"First Order",climate:"Arid desert",population:"Under 100,000",description:"A desolate desert world littered with the wreckage of an old battle, scavenged for scrap by its few residents."},
+{name:"Starkiller Base",pos:[-560,180,-420],color:0x9fd6e8,faction:"First Order",climate:"Frozen, artificial",population:"Unknown (military)",description:"An ice world hollowed out and converted into a superweapon powered by draining an entire star."},
+{name:"D'Qar",pos:[140,-180,-460],color:0x5c9e5c,faction:"Rebellion",climate:"Temperate",population:"Unknown (military)",description:"A remote green moon chosen to host the Resistance's primary staging base."},
+{name:"Scarif",pos:[-40,-220,460],color:0x3ec9c2,faction:"Empire",climate:"Tropical",population:"Unknown (military/staff)",description:"A tropical world housing a heavily-shielded Imperial data vault guarded by an orbital gate."},
+{name:"Yavin 4",pos:[360,-100,300],color:0x3d8c4a,faction:"Rebellion",climate:"Tropical jungle",population:"Unknown (military)",description:"A jungle moon dotted with ancient temples, repurposed as an early Rebel Alliance base."},
+];
+const planets=[];
+systems.forEach((s,i)=>{
+ const m=new THREE.Mesh(new THREE.SphereGeometry(14,32,32),new THREE.MeshStandardMaterial({color:s.color,emissive:0x222222,transparent:true,opacity:1}));
+ m.position.set(...s.pos);
+ m.userData=s;
+ m.userData.spinSpeed = 0.006 + Math.random()*0.012; // vary spin so planets don't look mechanically identical
+ galaxy.add(m);planets.push(m);
+ // Note: loop starts at i=1 intentionally — Coruscant (i=0) is the origin and has no incoming route line.
+ if(i){
+  const prev=systems[i-1].pos;
+  const curve=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(...prev),
+   new THREE.Vector3((prev[0]+s.pos[0])/2,60,(prev[2]+s.pos[2])/2),
+   new THREE.Vector3(...s.pos)
+  ]);
+  const pts=curve.getPoints(40);
+  galaxy.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x44ccff})));
+ }
+});
+
+const factionSelect=document.getElementById("factionFilter");
+[...new Set(systems.map(s=>s.faction))].sort().forEach(f=>{
+ const opt=document.createElement("option");
+ opt.value=f;opt.textContent=f;
+ factionSelect.appendChild(opt);
+});
+factionSelect.addEventListener("change",()=>{
+ const val=factionSelect.value;
+ planets.forEach(pl=>{
+  const match=val==="all"||pl.userData.faction===val;
+  pl.material.opacity=match?1:0.12;
+ });
+});
+
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+let targetZ=1400;
+window.addEventListener("wheel",e=>{targetZ=Math.max(300,Math.min(2200,targetZ+e.deltaY*.5));});
+
+let drag=false,last={x:0,y:0},downPos={x:0,y:0},moved=false;
+const DRAG_THRESHOLD=4; // px of movement before a pointerdown->up counts as a drag, not a click
+
+window.onpointerdown=e=>{
+ if(e.target.closest&&e.target.closest("#hud"))return; // don't rotate/pick when interacting with the HUD
+ drag=true;
+ last={x:e.clientX,y:e.clientY};
+ downPos={x:e.clientX,y:e.clientY};
+ moved=false;
+}
+window.onpointerup=()=>{drag=false;}
+window.onpointermove=e=>{
+ if(!drag)return;
+ if(Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y)>DRAG_THRESHOLD) moved=true;
+ galaxy.rotation.y+=(e.clientX-last.x)*0.003;
+ galaxy.rotation.x=Math.max(-0.6,Math.min(0.6,galaxy.rotation.x+(e.clientY-last.y)*0.003));
+ last={x:e.clientX,y:e.clientY};
+}
+window.onclick=e=>{
+ if(moved) return;
+ if(e.target.closest&&e.target.closest("#hud"))return; // this click was the tail end of a drag — ignore it
+ mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;
+ ray.setFromCamera(mouse,camera);
+ const hit=ray.intersectObjects(planets.filter(pl=>pl.material.opacity>0.5))[0]; // ignore planets dimmed out by the faction filter
+ if(hit){
+   planets.forEach(p=>{p.scale.set(1,1,1);p.material.emissive.setHex(0x222222);});
+   hit.object.scale.set(1.4,1.4,1.4);hit.object.material.emissive.setHex(0x2288ff);
+   const d=hit.object.userData;
+   infoEl.innerHTML=`<b>${esc(d.name)}</b>
+     <div class="meta">Faction: ${esc(d.faction)}<br>Population: ${esc(d.population)}<br>Climate: ${esc(d.climate)}</div>
+     <div class="desc">${esc(d.description)}</div>`;
+ }
+}
+function animate(){
+ requestAnimationFrame(animate);
+ camera.position.z+=(targetZ-camera.position.z)*0.08;
+ if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){ // reduced motion: no idle spin
+ stars.rotation.y+=0.0002;
+ planets.forEach(p=>p.rotation.y+=p.userData.spinSpeed);
+ }
+ renderer.render(scene,camera);
+}
+animate();
+onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+
+} catch (err) {
+ console.error("Galactic Atlas failed to initialize:", err);
+ document.getElementById("fallback").style.display = "flex";
+}
+</script>
+</body>
+</html>

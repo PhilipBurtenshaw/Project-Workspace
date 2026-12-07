@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atomarium: interactive periodic table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E8EDF1; --surface:#F7F9FA; --ink:#12202C; --muted:#586977; --line:#C5CFD8;
+  --accent:#1F5FBF; --accent-ink:#FFFFFF;
+  --ring:rgba(18,32,44,.24); --electron:#3B5B7A; --electron-outer:#E8590C;
+  --nodata:#D5DDE3; --tile-ink:#12202C; --scrim:rgba(10,20,30,.45);
+  --display:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --body:'Public Sans','Segoe UI',system-ui,-apple-system,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E151C; --surface:#16202A; --ink:#E6EDF3; --muted:#94A5B4; --line:#2B3A48;
+    --accent:#6BA6F5; --accent-ink:#0E151C;
+    --ring:rgba(230,237,243,.22); --electron:#8FB2D4; --electron-outer:#FF8A4C;
+    --nodata:#26323D; --scrim:rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E151C; --surface:#16202A; --ink:#E6EDF3; --muted:#94A5B4; --line:#2B3A48;
+  --accent:#6BA6F5; --accent-ink:#0E151C;
+  --ring:rgba(230,237,243,.22); --electron:#8FB2D4; --electron-outer:#FF8A4C;
+  --nodata:#26323D; --scrim:rgba(0,0,0,.6);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.5 var(--body);-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font:700 1.3rem/1 var(--display);letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand svg{width:28px;height:28px;flex:none}
+.search{order:3;flex:1 1 100%;display:block}
+.search input{width:100%;padding:.6rem .85rem;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.search input::placeholder{color:var(--muted)}
+.icon-btn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);border-radius:8px}
+.icon-btn svg{width:20px;height:20px}
+@media (min-width:720px){
+  .search{order:0;flex:0 1 380px}
+  .brand{margin-right:0}
+  .top-in{justify-content:space-between}
+  .search{margin-left:auto}
+}
+
+main{max-width:1240px;margin:0 auto}
+
+/* intro */
+.intro{display:flex;flex-wrap:wrap;align-items:center;gap:20px 40px;padding:28px 20px 12px}
+.intro-text{flex:1 1 340px;max-width:620px}
+h1{margin:0 0 10px;font:700 clamp(1.9rem,5vw,3.1rem)/1.05 var(--display);letter-spacing:-.025em;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);max-width:52ch}
+.today{display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 18px 8px 8px}
+.today canvas{width:130px;height:130px;display:block;pointer-events:none;flex:none}
+.today .t1{display:block;font-size:.85rem;color:var(--muted)}
+.today .t2{display:block;font:700 1.5rem/1.1 var(--display);margin:2px 0 4px}
+.today .t3{display:block;font-size:.85rem;color:var(--muted)}
+.today:hover{border-color:var(--ink)}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;padding:16px 20px 8px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field>span{font-size:.82rem;color:var(--muted)}
+select{padding:.5rem 2rem .5rem .7rem;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:.5rem 1rem;font-size:16px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px 14px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px 5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:.85rem}
+.chip .sw{width:14px;height:14px;border-radius:3px;flex:none}
+.chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ramp{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+.ramp .bar{width:220px;max-width:60vw;height:12px;border-radius:6px}
+.ramp b{color:var(--ink);font-weight:600}
+
+/* table */
+.tablewrap{overflow-x:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:touch}
+.pt{--tile:clamp(46px,calc((100vw - 48px) / 18.5),70px);
+  display:grid;width:max-content;margin:0 auto;gap:3px;
+  grid-template-columns:repeat(18,var(--tile));
+  grid-template-rows:repeat(7,calc(var(--tile)*1.1)) 12px repeat(2,calc(var(--tile)*1.1))}
+.tile{position:relative;width:var(--tile);height:calc(var(--tile)*1.1);border:0;padding:0;border-radius:5px;
+  color:var(--tile-ink);background:var(--nodata);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .15s}
+.tile .num{position:absolute;top:3px;left:4px;font-size:calc(var(--tile)*.17);line-height:1;opacity:.72;font-variant-numeric:tabular-nums}
+.tile .sym{font:700 calc(var(--tile)*.38)/1 var(--display)}
+.tile .nm{font-size:calc(var(--tile)*.135);line-height:1.2;margin-top:2px;max-width:100%;padding:0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.tile.dim{opacity:.2}
+.tile.nodata{color:var(--ink);background:repeating-linear-gradient(135deg,var(--nodata) 0 5px,transparent 5px 10px),var(--surface)}
+.ghost{display:grid;place-items:center;border:1px dashed var(--line);border-radius:5px;font-size:calc(var(--tile)*.19);color:var(--muted);text-align:center;line-height:1.1}
+.preview{grid-column:3/13;grid-row:1/4;align-self:center;padding:0 16px;min-height:0}
+.pv-name{font:700 1.7rem/1.1 var(--display);letter-spacing:-.015em}
+.pv-line{color:var(--muted);font-size:.92rem;margin-top:3px}
+.pv-cfg{margin-top:8px;font-size:1rem}
+.pv-hint{color:var(--muted);max-width:34ch}
+@media (max-width:1100px){.tile .nm{display:none}}
+@media (max-width:900px){.preview{display:none}}
+
+/* list */
+.list{max-width:760px;margin:0 auto;padding:0 20px 24px}
+.row{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none}
+.row:hover{background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.badge{width:48px;height:48px;border-radius:7px;display:grid;place-items:center;font:700 1.25rem/1 var(--display);color:var(--tile-ink);background:var(--nodata)}
+.badge.nodata{color:var(--ink);background:repeating-linear-gradient(135deg,var(--nodata) 0 5px,transparent 5px 10px),var(--surface)}
+.row .n1{font-weight:600}
+.row .n2{font-size:.85rem;color:var(--muted)}
+.row .val{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;font-size:.92rem}
+.empty{padding:28px 4px;color:var(--muted)}
+
+footer{padding:8px 20px 40px;color:var(--muted);font-size:.85rem;max-width:80ch}
+
+/* panel */
+.scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+.scrim.on{opacity:1;pointer-events:auto}
+.panel{position:fixed;z-index:40;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;visibility:hidden;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s linear .28s;
+  left:0;right:0;bottom:0;max-height:92vh;max-height:92dvh;border-radius:18px 18px 0 0;border-top:1px solid var(--line);transform:translateY(100%);
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+.panel.open{visibility:visible;transform:none;transition-delay:0s}
+@media (min-width:900px){
+  .panel{left:auto;top:0;bottom:0;right:0;width:min(440px,100%);max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(100%);
+    padding-top:env(safe-area-inset-top,0px)}
+}
+.panel-bar{display:flex;align-items:center;gap:6px;padding:10px 12px 6px}
+.panel-bar .sp{flex:1}
+.panel-bar button{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:none;border-radius:8px}
+.panel-bar svg{width:20px;height:20px}
+.panel-body{overflow-y:auto;padding:4px 18px 24px;overscroll-behavior:contain}
+.stage{position:relative;background:var(--paper);border-radius:12px;overflow:hidden}
+.stage canvas{display:block;width:100%;aspect-ratio:1/1;max-height:min(340px,40vh);margin:0 auto;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.stage .play{position:absolute;right:8px;bottom:8px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 10px;font-size:.85rem}
+.stage .hint{position:absolute;left:10px;bottom:10px;font-size:.8rem;color:var(--muted)}
+.id{display:flex;align-items:center;gap:14px;margin:16px 0 4px}
+.bigsym{width:72px;height:72px;border-radius:10px;display:grid;place-items:center;font:700 2.1rem/1 var(--display);color:var(--tile-ink);flex:none}
+.id h2{margin:0;font:700 1.9rem/1.05 var(--display);letter-spacing:-.02em}
+.id p{margin:3px 0 0;color:var(--muted);font-size:.92rem}
+.block-h{font-size:.85rem;color:var(--muted);margin:18px 0 4px}
+.cfg{font-size:1.1rem}
+.shells{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.shells li{display:flex;align-items:baseline;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums}
+.shells b{font:600 .8rem var(--body);color:var(--muted)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin:14px 0 0}
+.facts div{padding:10px 0;border-bottom:1px solid var(--line)}
+.facts dt{font-size:.82rem;color:var(--muted)}
+.facts dd{margin:1px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.note{font-size:.85rem;color:var(--muted);margin:14px 0 0}
+
+@media (prefers-reduced-motion:reduce){
+  .panel,.scrim,.tile{transition:none}
+}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#" aria-label="Atomarium home">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(30 16 16)"/>
+        <ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(-30 16 16)"/>
+        <circle cx="16" cy="16" r="3" fill="#E8590C" stroke="none"/>
+      </svg>
+      <span>Atomarium</span>
+    </a>
+    <label class="search">
+      <span class="sr">Search elements</span>
+      <input id="q" type="search" placeholder="Search by name, symbol or number" autocomplete="off" enterkeyhint="search">
+    </label>
+    <button id="themeBtn" class="icon-btn" aria-label="Switch color theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="intro">
+    <div class="intro-text">
+      <h1>Every element, down to its electrons.</h1>
+      <p>Browse all 118 elements, color the table by any property, and open an element to spin its electron shells.</p>
+    </div>
+    <button id="today" class="today" type="button">
+      <canvas id="todayCanvas" aria-hidden="true"></canvas>
+      <span>
+        <span class="t1">Today's atom</span>
+        <span class="t2" id="todayName"></span>
+        <span class="t3" id="todayInfo"></span>
+      </span>
+    </button>
+  </section>
+
+  <section class="controls" aria-label="Table options">
+    <div class="field">
+      <span id="viewLbl">View</span>
+      <div class="seg" role="group" aria-labelledby="viewLbl">
+        <button type="button" id="vTable" aria-pressed="true">Table</button>
+        <button type="button" id="vList" aria-pressed="false">List</button>
+      </div>
+    </div>
+    <label class="field"><span>Color by</span>
+      <select id="modeSel"></select>
+    </label>
+    <label class="field"><span>Temperature</span>
+      <select id="unitSel">
+        <option value="K">Kelvin (K)</option>
+        <option value="C">Celsius (°C)</option>
+        <option value="F">Fahrenheit (°F)</option>
+      </select>
+    </label>
+  </section>
+
+  <div id="legend" class="legend"></div>
+
+  <div id="tableView" class="tablewrap"><div id="pt" class="pt"></div></div>
+  <div id="listView" class="list" hidden></div>
+
+  <footer>
+    Atomic masses are conventional values; masses in brackets are the mass number of a long-lived isotope. Melting and boiling points are at 1 atm. Density is for the solid or liquid near room temperature, and for gases at 0 °C. Blank or hatched means no reliable measurement, which is common beyond element 100.
+  </footer>
+</main>
+
+<div id="scrim" class="scrim"></div>
+<aside id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="pName" tabindex="-1">
+  <div class="panel-bar">
+    <button id="prevBtn" type="button" aria-label="Previous element"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="nextBtn" type="button" aria-label="Next element"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <span class="sp"></span>
+    <button id="closeBtn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="panel-body">
+    <div class="stage">
+      <canvas id="atomCanvas" role="img" aria-label="Atom model"></canvas>
+      <span class="hint">Drag to rotate</span>
+      <button id="playBtn" class="play" type="button">Pause</button>
+    </div>
+    <div class="id">
+      <div class="bigsym" id="pSym"></div>
+      <div>
+        <h2 id="pName"></h2>
+        <p id="pSub"></p>
+      </div>
+    </div>
+    <div class="block-h">Electron configuration</div>
+    <div class="cfg" id="pCfg"></div>
+    <div class="block-h">Electrons in each shell</div>
+    <ul class="shells" id="pShells"></ul>
+    <dl class="facts" id="pFacts"></dl>
+    <p class="note" id="pNote"></p>
+    <p class="note">Shell radii and the nucleus are drawn for clarity, not to scale.</p>
+  </div>
+</aside>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- data ---------- */
+var CATS={
+  al:{label:'Alkali metal',color:'#F2907F'},
+  ae:{label:'Alkaline earth metal',color:'#F6BE6E'},
+  tm:{label:'Transition metal',color:'#9CC4F2'},
+  pt:{label:'Post-transition metal',color:'#86D3C0'},
+  md:{label:'Metalloid',color:'#CBDB78'},
+  nm:{label:'Nonmetal',color:'#7DD0E8'},
+  hl:{label:'Halogen',color:'#B9A5EA'},
+  ng:{label:'Noble gas',color:'#EDA3D2'},
+  ln:{label:'Lanthanide',color:'#D9C08F'},
+  ac:{label:'Actinide',color:'#B4BDC8'}
+};
+// [Z, symbol, name, mass, category, melting K, boiling K, density g/cm3, electronegativity]
+var RAW=[
+[1,'H','Hydrogen',1.008,'nm',13.99,20.27,0.00008988,2.20],
+[2,'He','Helium',4.0026,'ng',null,4.22,0.0001785,null],
+[3,'Li','Lithium',6.94,'al',453.65,1603,0.534,0.98],
+[4,'Be','Beryllium',9.0122,'ae',1560,2742,1.85,1.57],
+[5,'B','Boron',10.81,'md',2349,4200,2.34,2.04],
+[6,'C','Carbon',12.011,'nm',3823,4098,2.267,2.55],
+[7,'N','Nitrogen',14.007,'nm',63.15,77.36,0.0012506,3.04],
+[8,'O','Oxygen',15.999,'nm',54.36,90.20,0.001429,3.44],
+[9,'F','Fluorine',18.998,'hl',53.53,85.03,0.001696,3.98],
+[10,'Ne','Neon',20.180,'ng',24.56,27.07,0.0008999,null],
+[11,'Na','Sodium',22.990,'al',370.87,1156,0.971,0.93],
+[12,'Mg','Magnesium',24.305,'ae',923,1363,1.738,1.31],
+[13,'Al','Aluminium',26.982,'pt',933.47,2792,2.70,1.61],
+[14,'Si','Silicon',28.085,'md',1687,3538,2.3296,1.90],
+[15,'P','Phosphorus',30.974,'nm',317.3,553.65,1.82,2.19],
+[16,'S','Sulfur',32.06,'nm',388.36,717.87,2.067,2.58],
+[17,'Cl','Chlorine',35.45,'hl',171.6,239.11,0.003214,3.16],
+[18,'Ar','Argon',39.948,'ng',83.80,87.30,0.0017837,null],
+[19,'K','Potassium',39.098,'al',336.53,1032,0.862,0.82],
+[20,'Ca','Calcium',40.078,'ae',1115,1757,1.54,1.00],
+[21,'Sc','Scandium',44.956,'tm',1814,3109,2.989,1.36],
+[22,'Ti','Titanium',47.867,'tm',1941,3560,4.54,1.54],
+[23,'V','Vanadium',50.942,'tm',2183,3680,6.11,1.63],
+[24,'Cr','Chromium',51.996,'tm',2180,2944,7.15,1.66],
+[25,'Mn','Manganese',54.938,'tm',1519,2334,7.44,1.55],
+[26,'Fe','Iron',55.845,'tm',1811,3134,7.874,1.83],
+[27,'Co','Cobalt',58.933,'tm',1768,3200,8.86,1.88],
+[28,'Ni','Nickel',58.693,'tm',1728,3186,8.912,1.91],
+[29,'Cu','Copper',63.546,'tm',1357.77,2835,8.96,1.90],
+[30,'Zn','Zinc',65.38,'tm',692.68,1180,7.134,1.65],
+[31,'Ga','Gallium',69.723,'pt',302.91,2477,5.907,1.81],
+[32,'Ge','Germanium',72.630,'md',1211.4,3106,5.323,2.01],
+[33,'As','Arsenic',74.922,'md',1090,null,5.776,2.18],
+[34,'Se','Selenium',78.971,'nm',494,958,4.809,2.55],
+[35,'Br','Bromine',79.904,'hl',265.8,332,3.122,2.96],
+[36,'Kr','Krypton',83.798,'ng',115.79,119.93,0.003733,3.00],
+[37,'Rb','Rubidium',85.468,'al',312.46,961,1.532,0.82],
+[38,'Sr','Strontium',87.62,'ae',1050,1655,2.64,0.95],
+[39,'Y','Yttrium',88.906,'tm',1799,3609,4.469,1.22],
+[40,'Zr','Zirconium',91.224,'tm',2128,4682,6.506,1.33],
+[41,'Nb','Niobium',92.906,'tm',2750,5017,8.57,1.6],
+[42,'Mo','Molybdenum',95.95,'tm',2896,4912,10.22,2.16],
+[43,'Tc','Technetium',98,'tm',2430,4538,11.5,1.9],
+[44,'Ru','Ruthenium',101.07,'tm',2607,4423,12.37,2.2],
+[45,'Rh','Rhodium',102.91,'tm',2237,3968,12.41,2.28],
+[46,'Pd','Palladium',106.42,'tm',1828.05,3236,12.02,2.20],
+[47,'Ag','Silver',107.87,'tm',1234.93,2435,10.501,1.93],
+[48,'Cd','Cadmium',112.41,'tm',594.22,1040,8.69,1.69],
+[49,'In','Indium',114.82,'pt',429.75,2345,7.31,1.78],
+[50,'Sn','Tin',118.71,'pt',505.08,2875,7.287,1.96],
+[51,'Sb','Antimony',121.76,'md',903.78,1860,6.685,2.05],
+[52,'Te','Tellurium',127.60,'md',722.66,1261,6.232,2.1],
+[53,'I','Iodine',126.90,'hl',386.85,457.4,4.93,2.66],
+[54,'Xe','Xenon',131.29,'ng',161.4,165.03,0.005887,2.6],
+[55,'Cs','Caesium',132.91,'al',301.59,944,1.873,0.79],
+[56,'Ba','Barium',137.33,'ae',1000,2170,3.594,0.89],
+[57,'La','Lanthanum',138.91,'ln',1193,3737,6.145,1.10],
+[58,'Ce','Cerium',140.12,'ln',1068,3716,6.77,1.12],
+[59,'Pr','Praseodymium',140.91,'ln',1208,3403,6.773,1.13],
+[60,'Nd','Neodymium',144.24,'ln',1297,3347,7.007,1.14],
+[61,'Pm','Promethium',145,'ln',1315,3273,7.26,1.13],
+[62,'Sm','Samarium',150.36,'ln',1345,2067,7.52,1.17],
+[63,'Eu','Europium',151.96,'ln',1099,1802,5.243,1.2],
+[64,'Gd','Gadolinium',157.25,'ln',1585,3546,7.895,1.2],
+[65,'Tb','Terbium',158.93,'ln',1629,3503,8.229,1.1],
+[66,'Dy','Dysprosium',162.50,'ln',1680,2840,8.55,1.22],
+[67,'Ho','Holmium',164.93,'ln',1734,2993,8.795,1.23],
+[68,'Er','Erbium',167.26,'ln',1802,3141,9.066,1.24],
+[69,'Tm','Thulium',168.93,'ln',1818,2223,9.321,1.25],
+[70,'Yb','Ytterbium',173.05,'ln',1097,1469,6.965,1.1],
+[71,'Lu','Lutetium',174.97,'ln',1925,3675,9.84,1.27],
+[72,'Hf','Hafnium',178.49,'tm',2506,4876,13.31,1.3],
+[73,'Ta','Tantalum',180.95,'tm',3290,5731,16.654,1.5],
+[74,'W','Tungsten',183.84,'tm',3695,5828,19.25,2.36],
+[75,'Re','Rhenium',186.21,'tm',3459,5869,21.02,1.9],
+[76,'Os','Osmium',190.23,'tm',3306,5285,22.59,2.2],
+[77,'Ir','Iridium',192.22,'tm',2739,4701,22.56,2.20],
+[78,'Pt','Platinum',195.08,'tm',2041.4,4098,21.45,2.28],
+[79,'Au','Gold',196.97,'tm',1337.33,3129,19.282,2.54],
+[80,'Hg','Mercury',200.59,'tm',234.32,629.88,13.534,2.00],
+[81,'Tl','Thallium',204.38,'pt',577,1746,11.85,1.62],
+[82,'Pb','Lead',207.2,'pt',600.61,2022,11.342,2.33],
+[83,'Bi','Bismuth',208.98,'pt',544.7,1837,9.807,2.02],
+[84,'Po','Polonium',209,'pt',527,1235,9.32,2.0],
+[85,'At','Astatine',210,'hl',575,null,null,2.2],
+[86,'Rn','Radon',222,'ng',202,211.3,0.00973,2.2],
+[87,'Fr','Francium',223,'al',300,null,null,0.79],
+[88,'Ra','Radium',226,'ae',973,2010,5.5,0.9],
+[89,'Ac','Actinium',227,'ac',1323,3471,10.07,1.1],
+[90,'Th','Thorium',232.04,'ac',2115,5061,11.72,1.3],
+[91,'Pa','Protactinium',231.04,'ac',1841,4300,15.37,1.5],
+[92,'U','Uranium',238.03,'ac',1405.3,4404,19.1,1.38],
+[93,'Np','Neptunium',237,'ac',917,4273,20.45,1.36],
+[94,'Pu','Plutonium',244,'ac',912.5,3501,19.816,1.28],
+[95,'Am','Americium',243,'ac',1449,2880,12,1.13],
+[96,'Cm','Curium',247,'ac',1613,3383,13.51,1.28],
+[97,'Bk','Berkelium',247,'ac',1259,2900,14.78,1.3],
+[98,'Cf','Californium',251,'ac',1173,1743,15.1,1.3],
+[99,'Es','Einsteinium',252,'ac',1133,null,8.84,1.3],
+[100,'Fm','Fermium',257,'ac',1800,null,null,1.3],
+[101,'Md','Mendelevium',258,'ac',1100,null,null,1.3],
+[102,'No','Nobelium',259,'ac',1100,null,null,1.3],
+[103,'Lr','Lawrencium',266,'ac',1900,null,null,1.3],
+[104,'Rf','Rutherfordium',267,'tm',null,null,null,null],
+[105,'Db','Dubnium',268,'tm',null,null,null,null],
+[106,'Sg','Seaborgium',269,'tm',null,null,null,null],
+[107,'Bh','Bohrium',270,'tm',null,null,null,null],
+[108,'Hs','Hassium',277,'tm',null,null,null,null],
+[109,'Mt','Meitnerium',278,'tm',null,null,null,null],
+[110,'Ds','Darmstadtium',281,'tm',null,null,null,null],
+[111,'Rg','Roentgenium',282,'tm',null,null,null,null],
+[112,'Cn','Copernicium',285,'tm',null,null,null,null],
+[113,'Nh','Nihonium',286,'pt',null,null,null,null],
+[114,'Fl','Flerovium',289,'pt',null,null,null,null],
+[115,'Mc','Moscovium',290,'pt',null,null,null,null],
+[116,'Lv','Livermorium',293,'pt',null,null,null,null],
+[117,'Ts','Tennessine',294,'hl',null,null,null,null],
+[118,'Og','Oganesson',294,'ng',null,null,null,null]
+];
+
+/* ---------- derived data ---------- */
+function pos(z){
+  if(z===1)return{row:1,col:1};
+  if(z===2)return{row:1,col:18};
+  if(z<=4)return{row:2,col:z-2};
+  if(z<=10)return{row:2,col:z+8};
+  if(z<=12)return{row:3,col:z-10};
+  if(z<=18)return{row:3,col:z};
+  if(z<=36)return{row:4,col:z-18};
+  if(z<=54)return{row:5,col:z-36};
+  if(z<=56)return{row:6,col:z-54};
+  if(z<=71)return{row:9,col:z-54,f:true};
+  if(z<=86)return{row:6,col:z-68};
+  if(z<=88)return{row:7,col:z-86};
+  if(z<=103)return{row:10,col:z-86,f:true};
+  return{row:7,col:z-100};
+}
+function phaseOf(mp,bp){
+  if(bp!=null&&bp<273.15)return'gas';
+  if(mp!=null&&mp<273.15)return'liquid';
+  if(mp!=null)return'solid';
+  return'unknown';
+}
+var ORDER=[[1,0],[2,0],[2,1],[3,0],[3,1],[4,0],[3,2],[4,1],[5,0],[4,2],[5,1],[6,0],[4,3],[5,2],[6,1],[7,0],[5,3],[6,2],[7,1]];
+var LET='spdf';
+var OVR={
+  24:{'4s':1,'3d':5},29:{'4s':1,'3d':10},41:{'5s':1,'4d':4},42:{'5s':1,'4d':5},44:{'5s':1,'4d':7},
+  45:{'5s':1,'4d':8},46:{'5s':0,'4d':10},47:{'5s':1,'4d':10},57:{'4f':0,'5d':1,'6s':2},
+  58:{'4f':1,'5d':1,'6s':2},64:{'4f':7,'5d':1,'6s':2},78:{'6s':1,'5d':9},79:{'6s':1,'5d':10},
+  89:{'5f':0,'6d':1,'7s':2},90:{'5f':0,'6d':2,'7s':2},91:{'5f':2,'6d':1,'7s':2},92:{'5f':3,'6d':1,'7s':2},
+  93:{'5f':4,'6d':1,'7s':2},96:{'5f':7,'6d':1,'7s':2},103:{'6d':0,'7p':1}
+};
+var NOBLE=[[86,'Rn'],[54,'Xe'],[36,'Kr'],[18,'Ar'],[10,'Ne'],[2,'He']];
+function aufbau(z){
+  var occ={},left=z;
+  for(var i=0;i<ORDER.length&&left>0;i++){
+    var n=ORDER[i][0],l=ORDER[i][1],cap=2*(2*l+1),k=Math.min(cap,left);
+    occ[n+LET[l]]=k;left-=k;
+  }
+  return occ;
+}
+function fullOcc(z){
+  var occ=aufbau(z),o=OVR[z];
+  if(o){for(var k in o){if(o[k]===0)delete occ[k];else occ[k]=o[k];}}
+  return occ;
+}
+var SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sup(n){return String(n).split('').map(function(c){return SUP[c];}).join('');}
+function cfgOf(z){
+  var occ=fullOcc(z),core=null;
+  for(var i=0;i<NOBLE.length;i++){if(NOBLE[i][0]<z){core=NOBLE[i];break;}}
+  var coreOcc=core?aufbau(core[0]):{},tail=[];
+  for(var k in occ){
+    var c=occ[k]-(coreOcc[k]||0);
+    if(c>0)tail.push({n:+k[0],l:LET.indexOf(k[1]),k:k,c:c});
+  }
+  tail.sort(function(a,b){return a.n-b.n||a.l-b.l;});
+  var parts=tail.map(function(t){return t.k+sup(t.c);});
+  return (core?'['+core[1]+'] ':'')+parts.join(' ');
+}
+function shellsOf(z){
+  var occ=fullOcc(z),s=[];
+  for(var k in occ){var n=+k[0];s[n-1]=(s[n-1]||0)+occ[k];}
+  var out=[];for(var i=0;i<s.length;i++)out.push(s[i]||0);
+  return out;
+}
+var EL=RAW.map(function(r){
+  var p=pos(r[0]);
+  var e={z:r[0],sym:r[1],name:r[2],mass:r[3],cat:r[4],mp:r[5],bp:r[6],d:r[7],en:r[8],row:p.row,col:p.col,f:!!p.f};
+  e.phase=phaseOf(e.mp,e.bp);
+  e.period=e.row<=7?e.row:(e.row===9?6:7);
+  e.block=e.f?'f':(e.col<=2||e.z===2?'s':(e.col>=13?'p':'d'));
+  e.cfg=cfgOf(e.z);
+  e.shells=shellsOf(e.z);
+  return e;
+});
+function bracketed(e){return e.z===43||e.z===61||(e.z>=84&&e.z<=89)||e.z>=93;}
+
+/* ---------- formatting ---------- */
+var state={view:'table',mode:'cat',unit:'K',cat:null,q:'',sel:null};
+function sig(x){return String(parseFloat(x.toPrecision(4)));}
+function tempStr(k){
+  if(k==null)return '—';
+  var v=state.unit==='K'?k:(state.unit==='C'?k-273.15:(k-273.15)*9/5+32);
+  v=Math.round(v*10)/10;
+  return v.toLocaleString('en-US')+(state.unit==='K'?' K':' °'+state.unit);
+}
+function densStr(d){
+  if(d==null)return '—';
+  return d<0.01?sig(d*1000)+' g/L':sig(d)+' g/cm³';
+}
+function massStr(e){return bracketed(e)?'['+e.mass+']':String(e.mass);}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+
+/* ---------- color modes ---------- */
+var PHASE_COL={solid:'#B9C6D3',liquid:'#6DB8EE',gas:'#F6BE6E'};
+var STOPS=['#F3F4B8','#57B8A8','#2A3A8C'];
+var MODES={
+  cat:{label:'Category'},
+  phase:{label:'Phase at STP'},
+  en:{label:'Electronegativity',get:function(e){return e.en;},log:false,fmt:function(v){return v.toFixed(2);}},
+  mp:{label:'Melting point',get:function(e){return e.mp;},log:true,fmt:function(v){return tempStr(v);}},
+  bp:{label:'Boiling point',get:function(e){return e.bp;},log:true,fmt:function(v){return tempStr(v);}},
+  d:{label:'Density',get:function(e){return e.d;},log:true,fmt:function(v){return densStr(v);}},
+  mass:{label:'Atomic mass',get:function(e){return e.mass;},log:false,fmt:function(v){return String(Math.round(v));}}
+};
+Object.keys(MODES).forEach(function(k){
+  var m=MODES[k];if(!m.get)return;
+  var mn=Infinity,mx=-Infinity;
+  EL.forEach(function(e){var v=m.get(e);if(v==null)return;var x=m.log?Math.log10(v):v;if(x<mn)mn=x;if(x>mx)mx=x;});
+  m.mn=mn;m.mx=mx;m.rawMn=m.log?Math.pow(10,mn):mn;m.rawMx=m.log?Math.pow(10,mx):mx;
+});
+function hex2rgb(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function rampAt(t){
+  t=Math.max(0,Math.min(1,t));
+  var seg=t*(STOPS.length-1),i=Math.min(STOPS.length-2,Math.floor(seg)),f=seg-i;
+  var a=hex2rgb(STOPS[i]),b=hex2rgb(STOPS[i+1]);
+  var c=[0,1,2].map(function(j){return Math.round(a[j]+(b[j]-a[j])*f);});
+  var lum=(0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255;
+  return{bg:'rgb('+c.join(',')+')',fg:lum>0.5?'#12202C':'#FFFFFF'};
+}
+function colorFor(e){
+  if(state.mode==='cat')return{bg:CATS[e.cat].color,fg:'#12202C'};
+  if(state.mode==='phase'){var c=PHASE_COL[e.phase];return c?{bg:c,fg:'#12202C'}:null;}
+  var m=MODES[state.mode],v=m.get(e);
+  if(v==null)return null;
+  var x=m.log?Math.log10(v):v;
+  return rampAt((x-m.mn)/(m.mx-m.mn));
+}
+function valueStr(e){
+  switch(state.mode){
+    case'cat':return massStr(e);
+    case'phase':return cap(e.phase);
+    default:var m=MODES[state.mode],v=m.get(e);return v==null?'—':m.fmt(v);
+  }
+}
+function matches(e,q){
+  if(!q)return true;
+  return e.name.toLowerCase().indexOf(q)>-1||e.sym.toLowerCase().indexOf(q)===0||String(e.z)===q;
+}
+function visibleEl(e){
+  var q=state.q.trim().toLowerCase();
+  if(!matches(e,q))return false;
+  if(state.mode==='cat'&&state.cat&&e.cat!==state.cat)return false;
+  return true;
+}
+
+/* ---------- atom renderer ---------- */
+var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var PAL=null;
+function pal(){
+  if(!PAL){
+    var s=getComputedStyle(document.documentElement);
+    PAL={ring:s.getPropertyValue('--ring').trim()||'rgba(0,0,0,.2)',el:s.getPropertyValue('--electron').trim()||'#3B5B7A',outer:s.getPropertyValue('--electron-outer').trim()||'#E8590C'};
+  }
+  return PAL;
+}
+var views=[];
+function hexA(h,a){var c=hex2rgb(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
+function resetPal(){PAL=null;views.forEach(function(v){v.dirty=true;});}
+
+function AtomView(canvas,interactive){
+  this.c=canvas;this.ctx=canvas.getContext('2d');this.el=null;
+  this.vx=-0.5;this.vy=0.6;this.t=0;this.playing=!reduceMotion;this.dirty=true;this.dragging=false;
+  this.resize();
+  var self=this;
+  if(window.ResizeObserver){new ResizeObserver(function(){self.resize();self.dirty=true;}).observe(canvas);}
+  if(interactive){
+    canvas.addEventListener('pointerdown',function(ev){
+      self.dragging=true;self.px=ev.clientX;self.py=ev.clientY;
+      try{canvas.setPointerCapture(ev.pointerId);}catch(_){}
+    });
+    canvas.addEventListener('pointermove',function(ev){
+      if(!self.dragging)return;
+      self.vy+=(ev.clientX-self.px)*0.01;
+      self.vx=Math.max(-1.4,Math.min(1.4,self.vx+(ev.clientY-self.py)*0.01));
+      self.px=ev.clientX;self.py=ev.clientY;self.dirty=true;
+    });
+    var end=function(){self.dragging=false;};
+    canvas.addEventListener('pointerup',end);
+    canvas.addEventListener('pointercancel',end);
+  }
+  views.push(this);
+}
+AtomView.prototype.resize=function(){
+  var r=this.c.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  this.w=r.width;this.h=r.height;
+  this.c.width=Math.round(r.width*dpr);this.c.height=Math.round(r.height*dpr);
+  this.ctx.setTransform(dpr,0,0,dpr,0,0);
+};
+AtomView.prototype.set=function(e){
+  this.el=e;this.shells=e.shells;this.color=CATS[e.cat].color;
+  var A=Math.round(e.mass),N,P;
+  if(A<=40){N=A;P=e.z;}else{N=40;P=Math.max(1,Math.round(40*e.z/A));}
+  var nuc=[];
+  for(var j=0;j<N;j++){
+    var y=N===1?0:1-(2*j+1)/N,rad=Math.sqrt(Math.max(0,1-y*y)),th=j*2.399963;
+    nuc.push({ux:N===1?0:Math.cos(th)*rad,uy:y,uz:N===1?0:Math.sin(th)*rad,p:Math.floor((j+1)*P/N)>Math.floor(j*P/N)});
+  }
+  this.nuc=nuc;this.nk=0.9/Math.cbrt(N);
+  this.dirty=true;
+};
+AtomView.prototype.visible=function(){
+  var r=this.c.getBoundingClientRect();
+  return r.width>0&&r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;
+};
+AtomView.prototype.draw=function(){
+  if(!this.el||!this.w)return;
+  var ctx=this.ctx,w=this.w,h=this.h,el=this.el,P=pal(),self=this;
+  ctx.clearRect(0,0,w,h);
+  var cx=w/2,cy=h/2,maxR=Math.min(w,h)*0.45,n=this.shells.length;
+  var rN=maxR*(0.075+0.055*Math.cbrt(el.z/118)),r0=rN*2.1;
+  var cX=Math.cos(this.vx),sX=Math.sin(this.vx),cY=Math.cos(this.vy),sY=Math.sin(this.vy),F=maxR*4.5;
+  function proj(x,y,z){
+    var x1=x*cY+z*sY,z1=-x*sY+z*cY,y1=y*cX-z1*sX,z2=y*sX+z1*cX,s=F/(F-z2);
+    return{x:cx+x1*s,y:cy+y1*s,z:z2,s:s};
+  }
+  var es=[];
+  ctx.lineWidth=1;ctx.strokeStyle=P.ring;
+  var eR=Math.max(2.2,Math.min(4.4,maxR*0.03));
+  for(var i=0;i<n;i++){
+    var r=n===1?(r0+maxR)*0.55:r0+(maxR-r0)*i/(n-1);
+    var tx=0.95+0.5*Math.sin(i*2.1+0.6),tz=i*0.9;
+    var cTx=Math.cos(tx),sTx=Math.sin(tx),cTz=Math.cos(tz),sTz=Math.sin(tz);
+    var sp=function(th){
+      var x=r*Math.cos(th),y=r*Math.sin(th)*cTx,z=r*Math.sin(th)*sTx;
+      return proj(x*cTz-y*sTz,x*sTz+y*cTz,z);
+    };
+    ctx.beginPath();
+    for(var k=0;k<=72;k++){var pp=sp(k/72*Math.PI*2);if(k)ctx.lineTo(pp.x,pp.y);else ctx.moveTo(pp.x,pp.y);}
+    ctx.stroke();
+    var cnt=this.shells[i],speed=0.9/Math.pow(i+1,0.65),ph=i*1.3;
+    for(var m=0;m<cnt;m++){
+      var q=sp(m/cnt*Math.PI*2+ph+this.t*speed);q.o=(i===n-1);es.push(q);
+    }
+  }
+  es.sort(function(a,b){return a.z-b.z;});
+  function dot(p){
+    ctx.beginPath();ctx.arc(p.x,p.y,eR*p.s,0,Math.PI*2);
+    ctx.fillStyle=p.o?P.outer:P.el;
+    if(p.o){ctx.shadowColor=P.outer;ctx.shadowBlur=8;}
+    ctx.fill();ctx.shadowBlur=0;
+  }
+  var idx=0;
+  while(idx<es.length&&es[idx].z<0){dot(es[idx]);idx++;}
+  // nucleus glow
+  var g=ctx.createRadialGradient(cx,cy,0,cx,cy,rN*2.8);
+  g.addColorStop(0,hexA(this.color,0.55));g.addColorStop(1,hexA(this.color,0));
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,rN*2.8,0,Math.PI*2);ctx.fill();
+  // nucleons
+  var nr=rN*this.nk,spread=rN-nr;
+  var np=this.nuc.map(function(q){var p=proj(q.ux*spread,q.uy*spread,q.uz*spread);p.p=q.p;return p;});
+  np.sort(function(a,b){return a.z-b.z;});
+  for(var j=0;j<np.length;j++){
+    var p=np[j],rr=nr*p.s;
+    ctx.beginPath();ctx.arc(p.x,p.y,rr,0,Math.PI*2);
+    ctx.fillStyle=p.p?'#E4573D':'#8DA2B8';ctx.fill();
+    ctx.beginPath();ctx.arc(p.x-rr*0.3,p.y-rr*0.3,rr*0.32,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,.45)';ctx.fill();
+  }
+  for(;idx<es.length;idx++)dot(es[idx]);
+};
+var last=0;
+function loop(ts){
+  var dt=Math.min(0.05,(ts-(last||ts))/1000);last=ts;
+  for(var i=0;i<views.length;i++){
+    var v=views[i];
+    if(!v.el||!v.visible())continue;
+    if(v.playing&&!v.dragging){v.t+=dt;v.vy+=dt*0.22;v.dirty=true;}
+    if(v.dirty){v.draw();v.dirty=false;}
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- DOM refs ---------- */
+var $=function(id){return document.getElementById(id);};
+var pt=$('pt'),listView=$('listView'),tableView=$('tableView'),legend=$('legend');
+var preview=document.createElement('div');preview.className='preview';
+
+/* ---------- build table ---------- */
+function showPreview(e){
+  if(!e){preview.innerHTML='<div class="pv-hint">Hover over an element for a quick look, or select one to open its atom model.</div>';return;}
+  preview.innerHTML='<div class="pv-name">'+e.name+'</div>'+
+    '<div class="pv-line">Atomic number '+e.z+', mass '+massStr(e)+'</div>'+
+    '<div class="pv-line">'+CATS[e.cat].label+', '+e.phase+' at STP</div>'+
+    '<div class="pv-cfg">'+e.cfg+'</div>';
+}
+function buildTable(){
+  pt.appendChild(preview);showPreview(null);
+  var g1=document.createElement('div');g1.className='ghost';g1.style.gridRow='6';g1.style.gridColumn='3';g1.textContent='57–71';pt.appendChild(g1);
+  var g2=document.createElement('div');g2.className='ghost';g2.style.gridRow='7';g2.style.gridColumn='3';g2.textContent='89–103';pt.appendChild(g2);
+  EL.forEach(function(e){
+    var b=document.createElement('button');
+    b.type='button';b.className='tile';
+    b.style.gridRow=e.row;b.style.gridColumn=e.col;
+    b.setAttribute('aria-label',e.name+', atomic number '+e.z);
+    b.innerHTML='<span class="num">'+e.z+'</span><span class="sym">'+e.sym+'</span><span class="nm">'+e.name+'</span>';
+    b.addEventListener('click',function(){openPanel(e.z,b);});
+    b.addEventListener('mouseenter',function(){showPreview(e);});
+    b.addEventListener('focus',function(){showPreview(e);});
+    e.tile=b;pt.appendChild(b);
+  });
+}
+function buildList(){
+  EL.forEach(function(e){
+    var b=document.createElement('button');
+    b.type='button';b.className='row';
+    b.innerHTML='<span class="badge">'+e.sym+'</span><span><span class="n1">'+e.name+'</span><br><span class="n2">Atomic number '+e.z+', '+CATS[e.cat].label.toLowerCase()+'</span></span><span class="val"></span>';
+    b.addEventListener('click',function(){openPanel(e.z,b);});
+    e.li=b;e.liBadge=b.firstChild;e.liVal=b.lastChild;listView.appendChild(b);
+  });
+  var em=document.createElement('p');em.className='empty';em.id='listEmpty';em.hidden=true;em.textContent='No element matches that search. Try a name, a symbol like Fe, or an atomic number.';
+  listView.appendChild(em);
+}
+
+/* ---------- paint ---------- */
+function paint(){
+  var any=false;
+  EL.forEach(function(e){
+    var c=colorFor(e),vis=visibleEl(e);
+    if(vis)any=true;
+    if(c){e.tile.style.background=c.bg;e.tile.style.color=c.fg;e.tile.classList.remove('nodata');
+          e.liBadge.style.background=c.bg;e.liBadge.style.color=c.fg;e.liBadge.classList.remove('nodata');}
+    else{e.tile.style.background='';e.tile.style.color='';e.tile.classList.add('nodata');
+         e.liBadge.style.background='';e.liBadge.style.color='';e.liBadge.classList.add('nodata');}
+    e.tile.classList.toggle('dim',!vis);
+    e.li.hidden=!vis;
+    e.liVal.textContent=valueStr(e);
+  });
+  $('listEmpty').hidden=any;
+}
+function buildLegend(){
+  legend.innerHTML='';
+  var m=state.mode;
+  if(m==='cat'){
+    Object.keys(CATS).forEach(function(k){
+      var b=document.createElement('button');b.type='button';b.className='chip';
+      b.setAttribute('aria-pressed',state.cat===k?'true':'false');
+      b.innerHTML='<span class="sw" style="background:'+CATS[k].color+'"></span>'+CATS[k].label;
+      b.addEventListener('click',function(){state.cat=state.cat===k?null:k;buildLegend();paint();});
+      legend.appendChild(b);
+    });
+  }else if(m==='phase'){
+    ['solid','liquid','gas','unknown'].forEach(function(k){
+      var s=document.createElement('span');s.className='chip';
+      var sw=PHASE_COL[k]?'background:'+PHASE_COL[k]:'background:repeating-linear-gradient(135deg,var(--nodata) 0 3px,transparent 3px 6px);border:1px solid var(--line)';
+      s.innerHTML='<span class="sw" style="'+sw+'"></span>'+cap(k);
+      legend.appendChild(s);
+    });
+  }else{
+    var mm=MODES[m];
+    var d=document.createElement('div');d.className='ramp';
+    d.innerHTML='<b>'+mm.fmt(mm.rawMn)+'</b><span class="bar" style="background:linear-gradient(90deg,'+STOPS.join(',')+')"></span><b>'+mm.fmt(mm.rawMx)+'</b>'+
+      '<span>'+(mm.log?'Log scale. ':'')+'Hatched means no data.</span>';
+    legend.appendChild(d);
+  }
+}
+
+/* ---------- panel ---------- */
+var panel=$('panel'),scrim=$('scrim'),atom=new AtomView($('atomCanvas'),true);
+var lastFocus=null;
+function fact(k,v){return '<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';}
+function renderPanel(e){
+  state.sel=e.z;
+  $('pSym').textContent=e.sym;$('pSym').style.background=CATS[e.cat].color;
+  $('pName').textContent=e.name;
+  $('pSub').textContent='Atomic number '+e.z+', '+CATS[e.cat].label.toLowerCase();
+  $('pCfg').innerHTML=e.cfg;
+  $('pShells').innerHTML=e.shells.map(function(n,i){return '<li><b>'+'KLMNOPQ'[i]+'</b>'+n+'</li>';}).join('');
+  $('pFacts').innerHTML=
+    fact('Atomic mass',massStr(e))+
+    fact('Phase at STP',cap(e.phase))+
+    fact('Group',e.f?'—':e.col)+
+    fact('Period',e.period)+
+    fact('Block',e.block)+
+    fact('Electronegativity',e.en==null?'—':e.en.toFixed(2))+
+    fact('Melting point',tempStr(e.mp))+
+    fact('Boiling point',tempStr(e.bp))+
+    fact('Density',densStr(e.d))+
+    fact('Protons and electrons',e.z);
+  var notes=[];
+  if(e.z>=104)notes.push('Elements this heavy exist for fractions of a second, so most of their properties are unmeasured. Electron configurations here are predictions.');
+  else if(bracketed(e))notes.push('The mass in brackets is the mass number of a long-lived isotope, because this element has no stable one.');
+  if(e.f)notes.push('Group is shown as a dash because this element belongs to the f-block series below the main table.');
+  $('pNote').textContent=notes.join(' ');
+  $('atomCanvas').setAttribute('aria-label',e.name+' atom model, electrons per shell: '+e.shells.join(', '));
+  atom.resize();atom.set(e);
+}
+function openPanel(z,from){
+  lastFocus=from||document.activeElement;
+  var e=EL[z-1];
+  panel.classList.add('open');scrim.classList.add('on');
+  document.documentElement.style.overflow='hidden';
+  renderPanel(e);
+  setTimeout(function(){atom.resize();atom.dirty=true;$('closeBtn').focus();},30);
+}
+function closePanel(){
+  panel.classList.remove('open');scrim.classList.remove('on');
+  document.documentElement.style.overflow='';
+  state.sel=null;
+  if(lastFocus&&document.contains(lastFocus))lastFocus.focus();
+}
+function step(d){
+  var z=state.sel;if(!z)return;
+  z=((z-1+d+118)%118)+1;renderPanel(EL[z-1]);
+}
+$('closeBtn').addEventListener('click',closePanel);
+scrim.addEventListener('click',closePanel);
+$('prevBtn').addEventListener('click',function(){step(-1);});
+$('nextBtn').addEventListener('click',function(){step(1);});
+$('playBtn').addEventListener('click',function(){
+  atom.playing=!atom.playing;this.textContent=atom.playing?'Pause':'Play';
+});
+if(reduceMotion)$('playBtn').textContent='Play';
+document.addEventListener('keydown',function(ev){
+  if(!panel.classList.contains('open'))return;
+  if(ev.key==='Escape'){closePanel();return;}
+  if(ev.key==='ArrowLeft'){step(-1);ev.preventDefault();}
+  if(ev.key==='ArrowRight'){step(1);ev.preventDefault();}
+  if(ev.key==='Tab'){
+    var f=panel.querySelectorAll('button:not([disabled])');
+    if(!f.length)return;
+    var first=f[0],lastEl=f[f.length-1];
+    if(ev.shiftKey&&document.activeElement===first){lastEl.focus();ev.preventDefault();}
+    else if(!ev.shiftKey&&document.activeElement===lastEl){first.focus();ev.preventDefault();}
+  }
+});
+
+/* ---------- controls ---------- */
+var modeSel=$('modeSel');
+Object.keys(MODES).forEach(function(k){
+  var o=document.createElement('option');o.value=k;o.textContent=MODES[k].label;modeSel.appendChild(o);
+});
+modeSel.addEventListener('change',function(){state.mode=this.value;state.cat=null;buildLegend();paint();});
+$('unitSel').addEventListener('change',function(){
+  state.unit=this.value;buildLegend();paint();
+  if(state.sel)renderPanel(EL[state.sel-1]);
+});
+function setView(v){
+  state.view=v;
+  tableView.hidden=v!=='table';listView.hidden=v!=='list';
+  $('vTable').setAttribute('aria-pressed',v==='table');
+  $('vList').setAttribute('aria-pressed',v==='list');
+}
+$('vTable').addEventListener('click',function(){setView('table');});
+$('vList').addEventListener('click',function(){setView('list');});
+$('q').addEventListener('input',function(){state.q=this.value;paint();});
+$('q').addEventListener('keydown',function(ev){
+  if(ev.key!=='Enter')return;
+  var f=EL.filter(visibleEl)[0];
+  if(f){ev.preventDefault();this.blur();openPanel(f.z,this);}
+});
+
+/* ---------- theme ---------- */
+function effectiveDark(){
+  var t=document.documentElement.getAttribute('data-theme');
+  if(t)return t==='dark';
+  return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+$('themeBtn').addEventListener('click',function(){
+  var next=effectiveDark()?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  try{localStorage.setItem('atomarium-theme',next);}catch(_){}
+  resetPal();
+});
+try{var saved=localStorage.getItem('atomarium-theme');if(saved)document.documentElement.setAttribute('data-theme',saved);}catch(_){}
+if(window.matchMedia){
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+  var onMq=function(){resetPal();};
+  if(mq.addEventListener)mq.addEventListener('change',onMq);
+}
+
+/* ---------- today's atom ---------- */
+var now=new Date();
+var doy=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(now.getFullYear(),0,0))/86400000);
+var tz=(doy*7)%118+1,tel=EL[tz-1];
+var todayView=new AtomView($('todayCanvas'),false);
+$('todayName').textContent=tel.name;
+$('todayInfo').textContent='Electrons per shell: '+tel.shells.join(', ');
+$('today').addEventListener('click',function(){openPanel(tel.z,$('today'));});
+
+/* ---------- init ---------- */
+buildTable();buildList();buildLegend();
+setView(window.innerWidth<800?'list':'table');
+paint();
+todayView.resize();todayView.set(tel);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
