@@ -34,3 +34,4 @@ footer{margin-top:14px}
 }
 @media (prefers-reduced-motion:reduce){#panel{transition:none}}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}

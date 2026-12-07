@@ -3,7 +3,7 @@ const SERVICE='https://gsi.geodata.gov.ie/server/rest/services/Marine/IE_GSI_MI_
 const $=id=>document.getElementById(id);
 const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([53.35,-8.3],7);
 L.control.zoom({position:'topright'}).addTo(map);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',maxZoom:18,subdomains:'abcd'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, className: 'dark-tiles' }).addTo(map);
 const DOT={radius:3.5,color:'#fff6e6',weight:1,fillColor:'#ffe4c5',fillOpacity:.95};
 const dots=L.layerGroup().addTo(map);let records=[], timer=null, minYear=1700, maxYear=new Date().getFullYear(), unlocated=0;
 function attr(a,...names){for(const n of names){const k=Object.keys(a).find(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')===n.toLowerCase().replace(/[^a-z0-9]/g,''));if(k&&a[k]!=null&&String(a[k]).trim()!=='')return a[k]}return null}

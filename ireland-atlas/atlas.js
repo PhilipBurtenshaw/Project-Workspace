@@ -8,9 +8,8 @@ const validCoord = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) &&
 
 const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([53.4, -8.0], 7);
 L.control.zoom({ position: 'topright' }).addTo(map);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-  attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 18, subdomains: 'abcd'
-}).addTo(map);
+// OpenStreetMap tiles (no API key needed), darkened in atlas.css
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, className: 'dark-tiles' }).addTo(map);
 
 const pinIcon = color => L.divIcon({
   className: '', iconSize: [14, 14], iconAnchor: [7, 7], popupAnchor: [0, -8],
@@ -152,7 +151,9 @@ $('play').addEventListener('click', () => {
    each stop belongs to, not a text search); falls back to SDCC open data (South Dublin only). */
 const LUAS_COLOR = { red: '#f15a50', green: '#2bd177', unknown: '#a8b1c5' };
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-const LUAS_QUERY = '[out:json][timeout:25];rel["route"="tram"]["network"~"Luas",i]->.r;.r out body;node(r.r)["name"];out body;';
+// Every tram stop in the Dublin area, plus the tram routes with their track geometry;
+// each stop is matched to the line whose track it sits on
+const LUAS_QUERY = '[out:json][timeout:25];node["railway"="tram_stop"](53.20,-6.50,53.45,-6.05);out body;rel["route"="tram"](53.20,-6.50,53.45,-6.05);out geom;';
 async function luasFromOSM() {
   let json, lastErr;
   for (const url of OVERPASS) {
@@ -163,18 +164,30 @@ async function luasFromOSM() {
     } catch (e) { lastErr = e; }
   }
   if (!json) throw lastErr;
-  const lineOf = new Map();                                    // node id -> 'red' | 'green'
+  // Track geometry of each route, keyed by line: [[lat, lng], ...] point runs
+  const tracks = { red: [], green: [] };
   for (const el of json.elements) {
     if (el.type !== 'relation') continue;
     const t = el.tags || {}, label = `${t.name || ''} ${t.ref || ''} ${t.colour || ''}`.toLowerCase();
     const line = label.includes('green') ? 'green' : label.includes('red') ? 'red' : null;
     if (!line) continue;
-    for (const m of el.members || []) if (m.type === 'node') lineOf.set(m.ref, line);
+    for (const m of el.members || []) if (m.type === 'way' && Array.isArray(m.geometry)) tracks[line].push(m.geometry.map(p => [p.lat, p.lon]));
   }
+  // Distance in metres from a stop to the nearest track segment (flat-earth approximation is fine at city scale)
+  const kx = 111320 * Math.cos(53.35 * Math.PI / 180), ky = 110540;
+  const segDist = (p, a, b) => {
+    const px = p[1] * kx, py = p[0] * ky, ax = a[1] * kx, ay = a[0] * ky, bx = b[1] * kx, by = b[0] * ky;
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+    const t = L2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)) : 0;
+    return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+  };
+  const distTo = (p, runs) => { let d = Infinity; for (const r of runs) for (let i = 1; i < r.length; i++) d = Math.min(d, segDist(p, r[i - 1], r[i])); return d; };
   const stops = new Map();                                     // one pin per stop name and line
   for (const el of json.elements) {
-    if (el.type !== 'node' || !lineOf.has(el.id) || !validCoord(el.lat, el.lon)) continue;
-    const name = el.tags.name.replace(/^Luas\s+/i, ''), line = lineOf.get(el.id), key = name + '|' + line;
+    if (el.type !== 'node' || !el.tags?.name || !validCoord(el.lat, el.lon)) continue;
+    const p = [el.lat, el.lon], dr = distTo(p, tracks.red), dg = distTo(p, tracks.green);
+    const line = Math.min(dr, dg) > 300 ? 'unknown' : dr < dg ? 'red' : 'green';
+    const name = el.tags.name.replace(/^Luas\s+/i, ''), key = name + '|' + line;
     const s = stops.get(key) || { name, line, lat: 0, lng: 0, k: 0 };
     s.lat += el.lat; s.lng += el.lon; s.k++; stops.set(key, s);
   }
