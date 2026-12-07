@@ -101,6 +101,11 @@
   }
   .chip:hover { border-color: rgba(220,226,240,0.35); }
   .chip.active { color: var(--text); border-color: var(--gold); }
+  .chip-label { align-self: center; font-size: 12px; color: var(--muted, #8b93a8); margin-left: 4px; }
+  .chip-group { display: inline-flex; align-items: center; }
+  .chip-group .chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .chip-x { background: none; color: var(--muted, #8b93a8); border: 1px solid rgba(220,226,240,0.18); border-left: none; border-radius: 0 999px 999px 0; padding: 0 9px; min-height: 100%; align-self: stretch; cursor: pointer; font-size: 15px; }
+  .chip-x:hover { color: var(--text); }
   .chip:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 2px; }
 
   .search-row { display: flex; gap: 8px; margin-top: 14px; }
@@ -293,7 +298,7 @@
     <div class="chip-row" id="chipRow"></div>
 
     <div class="search-row">
-      <input class="search-input" id="searchInput" type="text" placeholder="Search a city or place…" autocomplete="off" />
+      <input class="search-input" id="searchInput" type="text" placeholder="Add your city or town…" autocomplete="off" />
       <button class="search-btn" id="searchBtn">Search</button>
     </div>
     <div class="search-status" id="searchStatus"></div>
@@ -576,14 +581,15 @@ const TODAY = new Date(new Date().toISOString().slice(0, 10)); // today (UTC mid
 const TYPE_LABEL = { total: "Total", annular: "Annular", partial: "Partial", hybrid: "Hybrid" };
 
 const CITIES = [
-  { name: "New York", lat: 40.7128, lon: -74.006 },
-  { name: "Dublin", lat: 53.3498, lon: -6.2603 },
-  { name: "Reykjavík", lat: 64.1466, lon: -21.9426 },
-  { name: "London", lat: 51.5074, lon: -0.1278 },
   { name: "Cairo", lat: 30.0444, lon: 31.2357 },
+  { name: "Dublin", lat: 53.3498, lon: -6.2603 },
+  { name: "London", lat: 51.5074, lon: -0.1278 },
+  { name: "New York", lat: 40.7128, lon: -74.006 },
+  { name: "Reykjavík", lat: 64.1466, lon: -21.9426 },
   { name: "Sydney", lat: -33.8688, lon: 151.2093 },
   { name: "Tokyo", lat: 35.6762, lon: 139.6503 },
 ];
+const DEFAULT_CITY = CITIES.find((c) => c.name === "Dublin");
 
 // A larger offline gazetteer so common places resolve instantly, even if the
 // live Nominatim search is unreachable (e.g. blocked by a sandboxed preview).
@@ -651,7 +657,7 @@ function formatDate(iso) {
 
 const params = new URLSearchParams(location.search);
 let state = {
-  city: CITIES[0],
+  city: DEFAULT_CITY,
   useCustom: false,
   customLat: "",
   customLon: "",
@@ -659,6 +665,40 @@ let state = {
   openId: null,
   filter: "all", // all | solar | lunar
 };
+
+/* ---------- your places (kept in this browser only) ---------- */
+const PLACES_KEY = "eclipse-places", LAST_KEY = "eclipse-last";
+const store = {
+  get(k, fallback) { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch (_) { return fallback; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
+};
+let savedPlaces = store.get(PLACES_KEY, []).filter((p) => p && p.name && Number.isFinite(+p.lat) && Number.isFinite(+p.lon))
+  .slice(0, 8).sort((a, b) => a.name.localeCompare(b.name));
+function savePlace(name, lat, lon) {
+  if (!name || CITIES.some((c) => c.name.toLowerCase() === name.toLowerCase())) return;
+  // Keep the 8 most recently added, shown A to Z
+  const recent = [{ name, lat: +lat, lon: +lon, added: Date.now() }, ...savedPlaces.filter((p) => p.name.toLowerCase() !== name.toLowerCase())]
+    .sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 8);
+  savedPlaces = recent.sort((a, b) => a.name.localeCompare(b.name));
+  store.set(PLACES_KEY, savedPlaces);
+}
+function removePlace(name) {
+  savedPlaces = savedPlaces.filter((p) => p.name !== name);
+  store.set(PLACES_KEY, savedPlaces);
+}
+function useCustomPlace(name, lat, lon) {
+  state.useCustom = true;
+  state.customLat = String(lat);
+  state.customLon = String(lon);
+  state.customLabel = name;
+}
+
+// A shared link (?lat=&lon=) wins; otherwise reopen the last place this browser used
+const last = store.get(LAST_KEY, null);
+if (!(params.has("lat") && params.has("lon")) && last) {
+  if (last.custom && Number.isFinite(+last.lat) && Number.isFinite(+last.lon)) useCustomPlace(last.label || "", last.lat, last.lon);
+  else if (last.city) state.city = CITIES.find((c) => c.name === last.city) || DEFAULT_CITY;
+}
 
 if (params.has("lat") && params.has("lon")) {
   state.useCustom = true;
@@ -815,10 +855,8 @@ async function handleSearch() {
   const known = searchKnownPlaces(query);
   if (known) {
     const [name, lat, lon] = known;
-    state.useCustom = true;
-    state.customLat = String(lat);
-    state.customLon = String(lon);
-    state.customLabel = name.replace(/\b\w/g, (c) => c.toUpperCase());
+    useCustomPlace(name.replace(/\b\w/g, (c) => c.toUpperCase()), lat, lon);
+    savePlace(state.customLabel, lat, lon);
     status.textContent = `Found ${state.customLabel}`;
     status.className = "search-status";
     render();
@@ -829,10 +867,8 @@ async function handleSearch() {
   status.className = "search-status";
   try {
     const result = await geocode(query);
-    state.useCustom = true;
-    state.customLat = String(result.lat);
-    state.customLon = String(result.lon);
-    state.customLabel = result.label;
+    useCustomPlace(result.label, result.lat, result.lon);
+    savePlace(String(result.label).split(",")[0].trim(), result.lat, result.lon);
     status.textContent = `Found ${result.label}`;
     status.className = "search-status";
     render();
@@ -844,6 +880,30 @@ async function handleSearch() {
     }
     status.className = "search-status error";
   }
+}
+
+// Uses the browser's location only when asked; nothing is sent anywhere
+function useMyLocation() {
+  const status = document.getElementById("searchStatus");
+  if (!navigator.geolocation) {
+    status.textContent = "This browser can't share your location. Search for your city instead.";
+    status.className = "search-status error";
+    return;
+  }
+  status.textContent = "Finding your location…";
+  status.className = "search-status";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      useCustomPlace("My location", pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4));
+      status.textContent = "Using your location";
+      render();
+    },
+    () => {
+      status.textContent = "Location wasn't shared. Search for your city instead, and it will be saved under Your places.";
+      status.className = "search-status error";
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
+  );
 }
 
 document.getElementById("searchBtn").addEventListener("click", handleSearch);
@@ -929,8 +989,41 @@ function render() {
     });
     chipRow.appendChild(btn);
   });
+  const isActive = (name, lat, lon) => state.useCustom && Math.abs(+state.customLat - lat) < 1e-4 && Math.abs(+state.customLon - lon) < 1e-4;
+  let placeActive = false;
+  if (savedPlaces.length) {
+    const tag = document.createElement("span");
+    tag.className = "chip-label";
+    tag.textContent = "Your places";
+    chipRow.appendChild(tag);
+  }
+  savedPlaces.forEach((p) => {
+    const on = isActive(p.name, p.lat, p.lon);
+    placeActive = placeActive || on;
+    const group = document.createElement("span");
+    group.className = "chip-group";
+    const btn = document.createElement("button");
+    btn.className = "chip" + (on ? " active" : "");
+    btn.textContent = p.name;
+    btn.addEventListener("click", () => { useCustomPlace(p.name, p.lat, p.lon); render(); });
+    const x = document.createElement("button");
+    x.className = "chip-x";
+    x.setAttribute("aria-label", "Remove " + p.name);
+    x.textContent = "×";
+    x.addEventListener("click", () => { removePlace(p.name); render(); });
+    group.append(btn, x);
+    chipRow.appendChild(group);
+  });
+
+  const meBtn = document.createElement("button");
+  const meOn = state.useCustom && state.customLabel === "My location";
+  meBtn.className = "chip" + (meOn ? " active" : "");
+  meBtn.textContent = "📍 My location";
+  meBtn.addEventListener("click", useMyLocation);
+  chipRow.appendChild(meBtn);
+
   const coordBtn = document.createElement("button");
-  coordBtn.className = "chip" + (state.useCustom ? " active" : "");
+  coordBtn.className = "chip" + (state.useCustom && !placeActive && !meOn ? " active" : "");
   coordBtn.textContent = "Coordinates";
   coordBtn.addEventListener("click", () => {
     state.useCustom = true;
@@ -939,6 +1032,9 @@ function render() {
   chipRow.appendChild(coordBtn);
 
   document.getElementById("coordRow").classList.toggle("visible", state.useCustom);
+  store.set(LAST_KEY, state.useCustom
+    ? { custom: true, lat: state.customLat, lon: state.customLon, label: state.customLabel }
+    : { city: state.city.name });
   document.getElementById("listHeaderRight").textContent = `At ${valid ? label : "—"}`;
 
   renderShareRow();
