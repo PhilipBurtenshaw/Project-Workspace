@@ -103,27 +103,35 @@ addLayer({
 
 /* Railway stations: closed = Wikipedia (CC BY-SA), open = OpenStreetMap (ODbL); see build_railway_data.py */
 const RAIL_NOW = 2026;
+// Open = solid green dot; closed = small hollow amber ring (differs in shape as well as colour)
+const RAIL_STYLE = {
+  open: { radius: 5, color: '#0b1020', weight: 1.5, fillColor: '#57ffc2', fillOpacity: 1 },
+  closed: { radius: 3.5, color: '#ffb05c', weight: 1.5, fillColor: '#ffb05c', fillOpacity: 0.12 }
+};
 const rail = {
-  markers: RAILWAY.map(s => ({ s, m: L.circleMarker([s.lat, s.lng], { radius: s.source === 'osm' ? 4 : 3.5, weight: 1, fillOpacity: .9 }) })),
+  markers: RAILWAY.map(s => ({ s, m: L.circleMarker([s.lat, s.lng], RAIL_STYLE.open) })),
   timer: null
 };
 function drawRail() {
   const y = +$('year').value, group = layerById('railway').group;
+  const showOpen = $('railOpen').checked, showClosed = $('railClosed').checked;
   $('yearLabel').textContent = y;
   let open = 0, closed = 0, undated = 0;
   for (const { s, m } of rail.markers) {
-    let color;
-    if (s.opened == null) {                       // opening year not sourced: only show in the present day
-      if (y < RAIL_NOW) { group.removeLayer(m); continue; }
-      undated++; color = '#9aa3ad';
-    } else if (y < s.opened) { group.removeLayer(m); continue; }
-    else if (s.closed != null && y >= s.closed) { closed++; color = '#e85c4c'; }
-    else { open++; color = '#57ffc2'; }
-    m.setStyle({ color, fillColor: color });
+    // Stations with no sourced opening year (mostly open stations from OpenStreetMap) only appear in the present day
+    if (s.opened == null ? y < RAIL_NOW : y < s.opened) { group.removeLayer(m); continue; }
+    const state = s.closed != null && y >= s.closed ? 'closed' : 'open';
+    if (state === 'open') { open++; if (s.opened == null) undated++; } else closed++;
+    if (state === 'open' ? !showOpen : !showClosed) { group.removeLayer(m); continue; }
+    m.setStyle(RAIL_STYLE[state]).setRadius(RAIL_STYLE[state].radius);
     group.addLayer(m);
+    if (state === 'open') m.bringToFront();
   }
-  $('railCount').textContent = `${open} open · ${closed} closed` + (undated ? ` · ${undated} undated` : '');
+  $('railOpenCount').textContent = open;
+  $('railClosedCount').textContent = closed;
+  $('railCount').textContent = undated && y >= RAIL_NOW ? `${undated} open stations have no recorded opening year, so they appear only at ${RAIL_NOW}.` : '';
 }
+for (const id of ['railOpen', 'railClosed']) $(id).addEventListener('change', drawRail);
 rail.markers.forEach(({ s, m }) => m.bindPopup(() =>
   `<b>${esc(s.name)}</b><br>${esc([s.county, s.company].filter(Boolean).join(' · '))}` +
   `<br>Opened: ${s.opened ?? 'year not sourced'}<br>Closed: ${s.closed ?? (s.source === 'osm' ? 'open' : 'year not sourced')}` +
