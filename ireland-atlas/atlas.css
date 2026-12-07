@@ -25,6 +25,7 @@ footer{margin-top:14px}
 #toggle{display:none;position:absolute;z-index:1200;top:10px;left:10px}
 .leaflet-popup-content{color:#10182c;font:13px/1.5 system-ui,sans-serif}
 .leaflet-popup-content b{font-size:14px}
+.wcluster{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,228,197,.85);color:#3a2a14;font:600 12px system-ui,sans-serif;border:2px solid #fff6e6;box-shadow:0 0 0 4px rgba(255,228,197,.25)}
 .pin{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 8px currentColor}
 @media (max-width:760px){
   #toggle{display:block}

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ireland Atlas</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
 <link rel="stylesheet" href="atlas.css">
 </head>
 <body>
@@ -26,17 +27,18 @@
     <section id="shipControls" hidden>
       <label for="shipUrl">Ship tracker URL</label>
       <input id="shipUrl" type="url" value="http://127.0.0.1:8080/api/vessels">
-      <p class="muted">Needs the Irish Sea Tracker server running (<code>python server.py</code>).</p>
+      <p class="muted">Live ships come from the Irish Sea Tracker, a small Python server that runs on your own computer (<code>python server.py</code>), so this layer stays empty on the hosted site.</p>
     </section>
 
     <footer>
-      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at 2026. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Luas stops: SDCC open data.</p>
+      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at 2026. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Luas stops: OpenStreetMap contributors (SDCC open data as a fallback). The address bar keeps your layers and view, so you can share a link to exactly what you see.</p>
     </footer>
   </aside>
   <button id="toggle" type="button" aria-controls="panel" aria-expanded="true">☰ Layers</button>
   <main id="map" role="application" aria-label="Map of Ireland"></main>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="data/lighthouses.js"></script>
 <script src="data/railway.js"></script>
 <script src="data/darksky.js"></script>

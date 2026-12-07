@@ -122,7 +122,16 @@ def closed_stations():
             continue
         out.append({"name": name, "lat": round(lat, 5), "lng": round(lng, 5), "opened": opened,
                     "closed": closed, "county": county, "company": company, "source": "wikipedia"})
-    return out, skipped
+    # Wikipedia sometimes lists a station twice (e.g. Baldoyle): keep one row per name and place,
+    # with the latest closing year, since that is when the station finally shut
+    best = {}
+    for s in out:
+        key = (s["name"], s["lat"], s["lng"])
+        if key not in best or (s["closed"] or 0) > (best[key]["closed"] or 0):
+            best[key] = s
+    if len(best) < len(out):
+        skipped.append(("(duplicates)", f"{len(out) - len(best)} duplicate rows merged"))
+    return list(best.values()), skipped
 
 
 # ── OpenStreetMap open stations ───────────────────────────────────────────────

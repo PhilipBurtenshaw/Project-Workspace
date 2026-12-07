@@ -21,10 +21,12 @@ const pinIcon = color => L.divIcon({
 // Each layer: { id, label, color, group, load(): Promise<count>, onShow?, onHide? }
 const layers = [];
 function addLayer(def) {
-  def.group = L.layerGroup();
+  def.group = def.makeGroup ? def.makeGroup() : L.layerGroup();
   def.loaded = false;
+  def.loading = null;          // in-flight load promise, so re-ticking can't load twice
   layers.push(def);
 }
+const HOSTED = !/^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 
 /* Lighthouses */
 addLayer({
@@ -57,6 +59,16 @@ const yearOf = v => {
 };
 addLayer({
   id: 'wrecks', label: 'Shipwrecks', color: '#ffe4c5',
+  // Clustered: thousands of wrecks stay fast on phones; clusters split from zoom 11
+  makeGroup: () => window.L.markerClusterGroup
+    ? L.markerClusterGroup({
+        chunkedLoading: true, disableClusteringAtZoom: 11, showCoverageOnHover: false, maxClusterRadius: 50,
+        iconCreateFunction: c => {
+          const n = c.getChildCount(), s = n < 50 ? 30 : n < 500 ? 38 : 46;
+          return L.divIcon({ className: '', iconSize: [s, s], html: `<div class="wcluster" style="width:${s}px;height:${s}px">${n}</div>` });
+        }
+      })
+    : L.layerGroup(),
   async load() {
     const feats = [];
     for (let offset = 0; ; ) {
@@ -70,7 +82,7 @@ addLayer({
       offset += json.features.length;
       if (!json.exceededTransferLimit || !json.features.length) break;
     }
-    let n = 0;
+    const markers = [];
     for (const f of feats) {
       const a = f.attributes || {}, g = f.geometry || {};
       const lat = Number(g.y ?? attr(a, 'LATITUDE', 'LAT_DD_WGS', 'Y', 'LAT'));
@@ -80,13 +92,13 @@ addLayer({
       const type = attr(a, 'VESSELTYPE', 'VESSEL_TYP', 'TYPE') || 'Unknown';
       const year = yearOf(attr(a, 'DATELOSS', 'DATE_LOSS', 'DATEOFLOSS', 'YEAR_LOSS', 'YEAR'));
       const depth = attr(a, 'WATERDEPTH', 'WATER_DEPT', 'DEPTH');
-      L.circleMarker([lat, lng], { radius: 3.5, color: '#fff6e6', weight: 1, fillColor: '#ffe4c5', fillOpacity: .9 })
+      markers.push(L.circleMarker([lat, lng], { radius: 3.5, color: '#fff6e6', weight: 1, fillColor: '#ffe4c5', fillOpacity: .9 })
         .bindPopup(() => `<b>${esc(name)}</b><br>${esc(type)}<br>Year lost: ${year ?? 'unknown'}` +
-          (depth ? `<br>Depth: ${esc(depth)}` : '')).addTo(this.group);
-      n++;
+          (depth ? `<br>Depth: ${esc(depth)}` : '')));
     }
-    if (!n) throw new Error('no valid coordinates');
-    return n;
+    if (!markers.length) throw new Error('no valid coordinates');
+    if (this.group.addLayers) this.group.addLayers(markers); else markers.forEach(m => this.group.addLayer(m));
+    return markers.length;
   }
 });
 
@@ -124,40 +136,74 @@ addLayer({
   onHide() { $('railControls').hidden = true; stopRail(); }
 });
 const stopRail = () => { clearInterval(rail.timer); rail.timer = null; $('play').textContent = '▶ Play'; };
-$('year').addEventListener('input', drawRail);
+$('year').addEventListener('input', () => { drawRail(); saveHash(); });
 $('play').addEventListener('click', () => {
   if (rail.timer) return stopRail();
   if (+$('year').value >= 2026) $('year').value = 1834;
   $('play').textContent = '❚❚ Pause';
   rail.timer = setInterval(() => {
     const y = +$('year').value + 1;
-    if (y > 2026) return stopRail();
+    if (y > 2026) { stopRail(); saveHash(); return; }
     $('year').value = y; drawRail();
   }, 180);
 });
 
-/* Luas stops (SDCC open data GeoJSON) */
+/* Luas stops: whole network from OpenStreetMap route relations (the line comes from the route
+   each stop belongs to, not a text search); falls back to SDCC open data (South Dublin only). */
+const LUAS_COLOR = { red: '#f15a50', green: '#2bd177', unknown: '#a8b1c5' };
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const LUAS_QUERY = '[out:json][timeout:25];rel["route"="tram"]["network"~"Luas",i]->.r;.r out body;node(r.r)["name"];out body;';
+async function luasFromOSM() {
+  let json, lastErr;
+  for (const url of OVERPASS) {
+    try {
+      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: LUAS_QUERY }), signal: AbortSignal.timeout(25000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      json = await res.json(); break;
+    } catch (e) { lastErr = e; }
+  }
+  if (!json) throw lastErr;
+  const lineOf = new Map();                                    // node id -> 'red' | 'green'
+  for (const el of json.elements) {
+    if (el.type !== 'relation') continue;
+    const t = el.tags || {}, label = `${t.name || ''} ${t.ref || ''} ${t.colour || ''}`.toLowerCase();
+    const line = label.includes('green') ? 'green' : label.includes('red') ? 'red' : null;
+    if (!line) continue;
+    for (const m of el.members || []) if (m.type === 'node') lineOf.set(m.ref, line);
+  }
+  const stops = new Map();                                     // one pin per stop name and line
+  for (const el of json.elements) {
+    if (el.type !== 'node' || !lineOf.has(el.id) || !validCoord(el.lat, el.lon)) continue;
+    const name = el.tags.name.replace(/^Luas\s+/i, ''), line = lineOf.get(el.id), key = name + '|' + line;
+    const s = stops.get(key) || { name, line, lat: 0, lng: 0, k: 0 };
+    s.lat += el.lat; s.lng += el.lon; s.k++; stops.set(key, s);
+  }
+  return [...stops.values()].map(s => ({ name: s.name, line: s.line, lat: s.lat / s.k, lng: s.lng / s.k }));
+}
+async function luasFromSDCC() {
+  const res = await fetch('https://data-sdublincoco.opendata.arcgis.com/api/download/v1/items/d6ee8361e4ab49a69fb13f27f3f481b8/geojson?layers=2', { signal: AbortSignal.timeout(25000) });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return ((await res.json()).features || []).filter(f => f.geometry?.type === 'Point').map(f => {
+    const p = f.properties || {}, [lng, lat] = f.geometry.coordinates;
+    return { name: p.Name || p.STOP_NAME || p.name || p.Stop_Name || 'Luas stop', line: 'unknown', lat, lng };
+  });
+}
 addLayer({
   id: 'luas', label: 'Luas stops', color: '#2bd177',
   async load() {
-    const res = await fetch('https://data-sdublincoco.opendata.arcgis.com/api/download/v1/items/d6ee8361e4ab49a69fb13f27f3f481b8/geojson?layers=2', { signal: AbortSignal.timeout(25000) });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const feats = (await res.json()).features || [];
+    let stops, partial = false;
+    try { stops = await luasFromOSM(); if (!stops.length) throw new Error('no stops'); }
+    catch (e) { console.warn('Overpass failed, using SDCC data', e); stops = await luasFromSDCC(); partial = true; }
     let n = 0;
-    for (const f of feats) {
-      if (f.geometry?.type !== 'Point') continue;
-      const [lng, lat] = f.geometry.coordinates;
-      if (!validCoord(lat, lng)) continue;
-      const p = f.properties || {};
-      const text = Object.values(p).join(' ').toLowerCase();
-      const kind = text.includes('green') ? 'green' : text.includes('red') ? 'red' : 'unknown';
-      const color = kind === 'red' ? '#f15a50' : kind === 'green' ? '#2bd177' : '#a8b1c5';
-      const name = p.Name || p.STOP_NAME || p.name || p.Stop_Name || 'Luas stop';
-      L.circleMarker([lat, lng], { radius: 5, color, fillColor: color, fillOpacity: .8, weight: 1 })
-        .bindPopup(`<b>${esc(name)}</b><br>${kind === 'unknown' ? 'Luas' : (kind === 'red' ? 'Red' : 'Green') + ' Line'} stop`).addTo(this.group);
+    for (const s of stops) {
+      if (!validCoord(s.lat, s.lng)) continue;
+      const color = LUAS_COLOR[s.line];
+      L.circleMarker([s.lat, s.lng], { radius: 5, color, fillColor: color, fillOpacity: .8, weight: 1 })
+        .bindPopup(`<b>${esc(s.name)}</b><br>${s.line === 'unknown' ? 'Luas' : (s.line === 'red' ? 'Red' : 'Green') + ' Line'} stop`).addTo(this.group);
       n++;
     }
     if (!n) throw new Error('no stop points');
+    if (partial) setTimeout(() => setState(this, 'South Dublin stops only (OpenStreetMap busy)'), 0);
     return n;
   }
 });
@@ -201,10 +247,13 @@ addLayer({
   },
   onHide() { $('shipControls').hidden = true; clearInterval(ships.timer); ships.timer = null; }
 });
+const SHIPS_OFFLINE = HOSTED
+  ? 'Needs the Irish Sea Tracker running on your own computer'
+  : 'Tracker server unreachable (is it running?)';
 async function refreshShips() {
   const def = layerById('ships');
   try { setState(def, `${await pollShips()} vessels · ${new Date().toLocaleTimeString()}`); }
-  catch (e) { setState(def, 'Tracker server unreachable (is it running?)', true); }
+  catch (e) { setState(def, SHIPS_OFFLINE, !HOSTED); }
 }
 
 /* Dark-sky / telescope sites */
@@ -257,22 +306,47 @@ function buildPanel() {
 }
 
 async function toggle(def) {
+  saveHash();
   if (!def.box.checked) { def.group.remove(); def.onHide?.(); return; }
   def.group.addTo(map);
   def.onShow?.();
-  if (def.loaded) return;
+  if (def.loaded || def.loading) return;     // already loaded, or a load is in flight: don't start another
   setState(def, 'Loading…');
+  def.loading = def.load();
   try {
-    const n = await def.load();
+    const n = await def.loading;
     def.loaded = true;
     def.countEl.textContent = n.toLocaleString();
     setState(def, def.id === 'ships' ? `${n} vessels` : '');
     if (def.poll) refreshShips();
   } catch (e) {
     console.error(def.id, e);
-    setState(def, def.id === 'ships' ? 'Tracker server unreachable (is it running?)' : 'Could not load: ' + e.message, true);
+    if (def.id === 'ships') setState(def, SHIPS_OFFLINE, !HOSTED);
+    else setState(def, 'Could not load: ' + e.message, true);
+  } finally {
+    def.loading = null;                        // a failed load can be retried by re-ticking
   }
 }
+
+/* ── Shareable views: #layers=a,b&year=1900&view=53.40,-8.00,7 ── */
+let hashReady = false;
+function saveHash() {
+  if (!hashReady) return;
+  const on = layers.filter(l => l.box.checked).map(l => l.id);
+  const c = map.getCenter();
+  const p = new URLSearchParams({ layers: on.join(','), view: `${c.lat.toFixed(3)},${c.lng.toFixed(3)},${map.getZoom()}` });
+  if (on.includes('railway')) p.set('year', $('year').value);
+  history.replaceState(null, '', '#' + p.toString().replace(/%2C/g, ','));
+}
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const view = (p.get('view') || '').split(',').map(Number);
+  if (view.length === 3 && view.every(Number.isFinite)) map.setView([view[0], view[1]], view[2]);
+  const y = +p.get('year');
+  if (y >= 1834 && y <= 2026) $('year').value = y;
+  return p.has('layers') ? p.get('layers').split(',').filter(id => layerById(id)) : null;
+}
+map.on('moveend', saveHash);
 
 $('toggle').addEventListener('click', () => {
   const open = $('panel').classList.toggle('open');
@@ -281,5 +355,8 @@ $('toggle').addEventListener('click', () => {
 $('shipUrl').addEventListener('change', () => { layerById('ships').loaded = false; if (layerById('ships').box.checked) toggle(layerById('ships')); });
 
 buildPanel();
-// Start with the offline-safe layers on
-for (const id of ['lighthouses', 'darksky']) { const d = layerById(id); d.box.checked = true; toggle(d); }
+// Open the layers from a shared link, or start with the offline-safe layers
+const startLayers = readHash() || ['lighthouses', 'darksky'];
+for (const id of startLayers) { const d = layerById(id); d.box.checked = true; toggle(d); }
+hashReady = true;
+saveHash();

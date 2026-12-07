@@ -1,4 +1,4 @@
-// name, lng, lat, light colour, period (s), flashes, overnight stay, verified
+// name, lng, lat, period (s), flashes, overnight stay, verified
 window.LIGHTHOUSES = [
   ["Fanad Head", -7.63, 55.28, 20, 5, true, true],
   ["Tory Island", -8.25, 55.27, 5, 2, false, false],
