@@ -896,7 +896,7 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
     document.getElementById('view-'+view).classList.add('active');
     if(view==='palette') renderPalette();
     if(view==='gradient') renderGradient();
-    if(view==='contrast') { syncContrastFromCurrent(); renderContrast(); }
+    if(view==='contrast') syncContrastFromCurrent(); // also re-renders
     if(view==='favorites') renderFavorites();
   });
 });
@@ -1225,7 +1225,9 @@ document.getElementById('removeStopBtn').addEventListener('click', ()=>{
 });
 
 /* ================= CONTRAST ================= */
-const contrastState = { fg:{r:255,g:255,b:255}, bg:{r:20,g:22,b:28} };
+// fgPinned: the user picked a foreground in the contrast tab, so don't overwrite
+// it with the current colour until they press "use current as foreground" again.
+const contrastState = { fg:{r:255,g:255,b:255}, bg:{r:20,g:22,b:28}, fgPinned:false };
 function relLuminance(r,g,b){
   const chan = [r,g,b].map(v=>{
     v/=255;
@@ -1263,18 +1265,20 @@ function renderContrast(){
   renderColorblind(fgHex,bgHex);
 }
 function syncContrastFromCurrent(){
-  contrastState.fg = {r:state.r,g:state.g,b:state.b};
+  if(!contrastState.fgPinned) contrastState.fg = {r:state.r,g:state.g,b:state.b};
+  renderContrast();
 }
 document.getElementById('useCurrentAsFg').addEventListener('click', ()=>{
+  contrastState.fgPinned = false;
   contrastState.fg = {r:state.r,g:state.g,b:state.b};
   renderContrast();
 });
 [['cFg','cFgHex','fg'],['cBg','cBgHex','bg']].forEach(([colorId,textId,key])=>{
   document.getElementById(colorId).addEventListener('input', e=>{
-    const rgb=hexToRgb(e.target.value); if(rgb){ contrastState[key]=rgb; renderContrast(); }
+    const rgb=hexToRgb(e.target.value); if(rgb){ contrastState[key]=rgb; if(key==='fg') contrastState.fgPinned=true; renderContrast(); }
   });
   document.getElementById(textId).addEventListener('change', e=>{
-    const rgb=hexToRgb(e.target.value); if(rgb){ contrastState[key]=rgb; renderContrast(); }
+    const rgb=hexToRgb(e.target.value); if(rgb){ contrastState[key]=rgb; if(key==='fg') contrastState.fgPinned=true; renderContrast(); }
   });
 });
 
@@ -1366,15 +1370,12 @@ function renderFavorites(){
 async function persistFavorites(){
   try{
     const json = JSON.stringify(state.favorites);
-    if(window.storage && window.storage.set) await window.storage.set('favorites', json, false);
-    else localStorage.setItem('chroma-bench-favorites', json);
+    localStorage.setItem('chroma-bench-favorites', json);
   }catch(err){ console.warn('Could not persist favorites', err); }
 }
 async function loadFavorites(){
   try{
-    let raw = null;
-    if(window.storage && window.storage.get){ const res = await window.storage.get('favorites', false); raw = res && res.value; }
-    else raw = localStorage.getItem('chroma-bench-favorites');
+    const raw = localStorage.getItem('chroma-bench-favorites');
     if(raw){ const f = JSON.parse(raw); if(f && typeof f==='object' && !Array.isArray(f)) state.favorites = f; }
   }catch(err){ /* no saved favorites yet */ }
 }

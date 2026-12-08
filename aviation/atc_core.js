@@ -266,7 +266,7 @@ class Aircraft {
     this.targetHdg  = config.hdg || 0;
     this.trueHdg    = config.hdg || 0;
     this.spd        = config.spd || 300;         // knots GS
-    this.targetSpd  = config.spd || 300;
+    this.targetSpd  = config.targetSpd || config.spd || 300;
     this.tas        = config.spd || 300;         // TAS (simplified = GS here)
     this.vs         = 0;                         // ft/min
     this.mach       = 0;
@@ -311,6 +311,31 @@ class Aircraft {
     return (this.spd / sos).toFixed(2);
   }
 
+  /** Distance (nm) still to fly along the route to the destination */
+  remainingNm() {
+    let nm = 0, lat = this.lat, lon = this.lon;
+    for (let i = this.routeIdx + 1; i < this.route.length; i++) {
+      const w = WAYPOINTS[this.route[i]];
+      if (!w) continue;
+      nm += distNm(lat, lon, w.lat, w.lon);
+      lat = w.lat; lon = w.lon;
+    }
+    if (this.routeIdx >= this.route.length - 1) {
+      const d = WAYPOINTS[this.dest];
+      if (d) nm = distNm(this.lat, this.lon, d.lat, d.lon);
+    }
+    return nm;
+  }
+
+  /** True once the aircraft has reached its destination and is below 1,000 ft above the field */
+  get hasLanded() {
+    const d = WAYPOINTS[this.dest];
+    if (!d) return false;
+    const agl = this.alt - (d.elev || 0);
+    const routeDone = this.route.length > 1 && this.routeIdx >= this.route.length - 1;
+    return agl < 1000 && (routeDone || distNm(this.lat, this.lon, d.lat, d.lon) <= 5);
+  }
+
   /**
    * Advance aircraft physics by dt seconds
    * @param {number} dt - seconds of simulation time
@@ -318,13 +343,14 @@ class Aircraft {
   advance(dt) {
     this.spawnTime += dt;
 
+    const routeDone = this.routeIdx >= this.route.length - 1;
     if (this.holding) {
-      // Racetrack holding pattern — left-hand orbit
-      this.targetHdg = (this.hdg + 3 * dt) % 360;
-    } else if (!this.atcHdg && this.routeIdx < this.route.length - 1) {
-      // Fly toward next waypoint
-      const nxtName = this.route[this.routeIdx + 1];
-      const nxt = WAYPOINTS[nxtName];
+      // Racetrack holding pattern — left-hand orbit (heading decreases)
+      this.targetHdg = (this.hdg - 3 * dt + 360) % 360;
+    } else if (!this.atcHdg) {
+      // Fly toward next waypoint; once the final fix is reached keep steering at the
+      // destination field so the aircraft cannot fly off and become a ghost
+      const nxt = routeDone ? WAYPOINTS[this.dest] : WAYPOINTS[this.route[this.routeIdx + 1]];
       if (nxt) {
         // Scale longitude difference by cos(lat) so heading/distance are in equal-angle units
         const dx = (nxt.lon - this.lon) * Math.cos(this.lat * Math.PI / 180);
@@ -333,8 +359,24 @@ class Aircraft {
         const distDeg = Math.sqrt(dx * dx + dy * dy);
         // Capture radius varies with speed (~3nm for jet)
         const capRad = this.spd > 300 ? 0.10 : 0.06;
-        if (distDeg < capRad) this.routeIdx++;
+        if (!routeDone && distDeg < capRad) this.routeIdx++;
       }
+    }
+
+    // ── Descent planning ──
+    // Follow a ~3° path (300 ft/nm) down to the destination field. A controller-assigned
+    // altitude (atcAlt) always takes precedence.
+    if (this.route.length > 1) {
+      const destElev = (WAYPOINTS[this.dest] && WAYPOINTS[this.dest].elev) || 0;
+      const remNm = this.remainingNm();
+      if (this.atcAlt != null) {
+        this.targetAlt = this.atcAlt;
+      } else {
+        const profile = destElev + remNm * 300;
+        if (profile < this.targetAlt) this.targetAlt = Math.max(destElev, profile);
+      }
+      // Slow down for the approach (only ever reduces the target speed)
+      if (remNm < 40 && this.alt < 12000) this.targetSpd = Math.min(this.targetSpd, remNm < 15 ? 180 : 250);
     }
 
     // ── Turn ──
@@ -458,8 +500,13 @@ function distNm(lat1, lon1, lat2, lon2) {
 // COMMS ENGINE
 // ───────────────────────────────────────────────────────────
 class CommsEngine {
-  constructor() {
+  /**
+   * @param {function(function, number)} [schedule] - schedule(fn, delayMs). ATCEngine passes a
+   *   sim-time scheduler so readbacks follow the sim clock (and pause with it); falls back to setTimeout.
+   */
+  constructor(schedule) {
     this._handlers = [];
+    this._schedule = schedule || ((fn, ms) => setTimeout(fn, ms));
   }
 
   on(event, fn) { this._handlers.push({ event, fn }); return this; }
@@ -478,7 +525,7 @@ class CommsEngine {
   atcMsg(ac, text, readback, delayMs = 1200) {
     const sector = SECTORS[ac.currentSector];
     this.emit('comms', { type: 'atc', from: sector ? sector.name : 'SHANWICK CTR', to: ac.callsign, text, time: Date.now() });
-    setTimeout(() => {
+    this._schedule(() => {
       this.emit('comms', { type: 'pilot', from: ac.callsign, to: 'ATC', text: readback, time: Date.now() });
     }, delayMs + Math.random() * 500);
   }
@@ -495,7 +542,12 @@ class ATCEngine {
   constructor(opts = {}) {
     this.opts   = opts;
     this.fleet  = [];
-    this.comms  = new CommsEngine();
+    // Pending actions run on sim time (not wall-clock setTimeout), so they pause with the
+    // sim and scale with simSpeed. Delays are given in sim milliseconds.
+    this._simElapsed = 0;
+    this._pending = [];
+    this.comms  = new CommsEngine((fn, ms) => this._schedule(fn, ms));
+    this.landed = 0;
     this.time   = opts.startTime || 7 * 3600; // seconds since midnight UTC
     this.wind   = { dir: 240, spd: 12 };
     this.qnh    = 1013;
@@ -529,16 +581,25 @@ class ATCEngine {
     if (this.time >= 86400) { this.time -= 86400; this._lastAutoComm = 0; }
     this._tick++;
 
-    // Advance all aircraft
-    this.fleet.forEach(ac => ac.advance(dtSim));
+    // Run any instructions / readbacks that are due on the sim clock
+    this._simElapsed += dtSim;
+    if (this._pending.length) {
+      const due = this._pending.filter(p => p.at <= this._simElapsed);
+      this._pending = this._pending.filter(p => p.at > this._simElapsed);
+      due.sort((a, b) => a.at - b.at).forEach(p => p.fn());
+    }
 
-    // Remove arrived aircraft
+    // Advance all aircraft (in steps of at most 2 s so large dt / simSpeed stays stable)
+    const nSteps = Math.max(1, Math.ceil(dtSim / 2));
+    for (let i = 0; i < nSteps; i++) this.fleet.forEach(ac => ac.advance(dtSim / nSteps));
+
+    // Remove aircraft that have landed (route complete and below 1,000 ft above the field)
     this.fleet = this.fleet.filter(ac => {
-      const destWP = WAYPOINTS[ac.dest];
-      if (!destWP) return true;
-      // Once the final fix is reached, descend to the field and remove on landing
-      if (ac.route.length && ac.routeIdx >= ac.route.length - 1 && ac.atcAlt == null) ac.targetAlt = destWP.elev || 0;
-      return distNm(ac.lat, ac.lon, destWP.lat, destWP.lon) > 5 || ac.alt > 2000;
+      if (!ac.hasLanded) return true;
+      this.landed++;
+      this.comms.emit('comms', { type: 'pilot', from: ac.callsign, to: 'ATC', text: `${ac.callsign} landed ${ac.dest}, vacating runway.`, time: Date.now() });
+      this.comms.emit('landed', ac.toJSON());
+      return false;
     });
 
     // Vary wind
@@ -549,6 +610,11 @@ class ATCEngine {
 
     // Emit state every tick
     this.comms.emit('tick', { time: this.time, timeStr: this._timeStr(), fleet: this.fleet.map(a => a.toJSON()), wind: this.wind, qnh: this.qnh });
+  }
+
+  /** Run fn after delayMs of simulation time (processed in tick) */
+  _schedule(fn, delayMs) {
+    this._pending.push({ at: this._simElapsed + delayMs / 1000, fn });
   }
 
   // ─── ATC INSTRUCTIONS ───────────────────────────────────
@@ -562,7 +628,7 @@ class ATCEngine {
       `${callsign}, turn heading ${h} for traffic.`,
       `Heading ${h}, ${callsign}.`
     );
-    setTimeout(() => { ac.targetHdg = hdgDeg; ac.atcHdg = hdgDeg; }, 1500);
+    this._schedule(() => { ac.targetHdg = hdgDeg; ac.atcHdg = hdgDeg; }, 1500);
     return true;
   }
 
@@ -576,7 +642,7 @@ class ATCEngine {
       `${callsign}, ${verb} ${fl}, QNH ${this.qnh}.`,
       `${fl}, ${callsign}.`
     );
-    setTimeout(() => { ac.targetAlt = altFt; ac.atcAlt = altFt; }, 1200);
+    this._schedule(() => { ac.targetAlt = altFt; ac.atcAlt = altFt; }, 1200);
     return true;
   }
 
@@ -588,7 +654,7 @@ class ATCEngine {
       `${callsign}, speed ${spdKt} knots.`,
       `Speed ${spdKt}, ${callsign}.`
     );
-    setTimeout(() => { ac.targetSpd = spdKt; }, 1100);
+    this._schedule(() => { ac.targetSpd = spdKt; }, 1100);
     return true;
   }
 
@@ -638,13 +704,13 @@ class ATCEngine {
     });
     // ATC response
     const nearest = this._nearestAirport(ac);
-    setTimeout(() => {
+    this._schedule(() => {
       this.comms.emit('comms', {
         type: 'atc', from: 'SHANWICK CTR',
         text: `${callsign}, MAYDAY acknowledged. All traffic clear. Nearest airport ${nearest.icao} bearing ${Math.round(bearing(ac.lat, ac.lon, nearest.lat, nearest.lon))}°, ${Math.round(distNm(ac.lat, ac.lon, nearest.lat, nearest.lon))} nm. Squawk 7700.`,
         time: Date.now()
       });
-      ac.targetAlt = 8000;
+      ac.atcAlt = null; ac.targetAlt = 8000;
     }, 1000);
     return true;
   }
@@ -736,6 +802,7 @@ class ATCEngine {
       lon: startWP.lon + (Math.random() - 0.5) * 0.08,
       alt: curAlt, targetAlt: tAlt,
       spd: progress < 0.1 ? 220 : perf.cruiseSpd,
+      targetSpd: perf.cruiseSpd,
       route: path, routeIdx: startIdx,
       homeAirport: route.origin,
       isOceanic: !!route.oceanic,

@@ -1,0 +1,3 @@
+# Third-party packages imported by the F1 Python scripts
+requests   # f1_client.py, live_standings.py, race_schedule.py
+pandas     # lap_time_analyzer.py

@@ -41,6 +41,8 @@ CLOSE_METERS = 100             # distance considered "you have arrived"
 FAR_METERS = 5000              # distance considered "just started detecting"
 
 POLL_SECONDS = 5               # how often to refresh GPS + recompute
+SWEEP_STEP_SECONDS = 0.08      # radar sweep animation speed (one LED per step)
+GPSD_RETRY_SECONDS = 3         # wait between gpsd reconnect attempts
 STORE_REFRESH_SECONDS = 300    # how often to re-query Overpass for stores
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
@@ -53,24 +55,75 @@ pixels = neopixel.NeoPixel(
     LED_PIN, LED_COUNT, brightness=LED_BRIGHTNESS_MAX, auto_write=False
 )
 
-session = gps.gps(mode=gps.WATCH_ENABLE)
+session = None  # gpsd connection, (re)opened by connect_gpsd()
+
+
+def connect_gpsd():
+    """Open (or reopen) the gpsd connection. Returns True on success."""
+    global session
+    try:
+        session = gps.gps(mode=gps.WATCH_ENABLE)
+        print("[info] connected to gpsd")
+        return True
+    except OSError as e:
+        print(f"[warn] can't connect to gpsd ({e}); retrying in {GPSD_RETRY_SECONDS}s")
+        session = None
+        return False
+
+
+def _drop_gpsd():
+    """Forget a dead gpsd connection so the next call reconnects."""
+    global session
+    try:
+        session.close()
+    except Exception:
+        pass
+    session = None
+
+
+def _tpv_fix(report):
+    """Return (lat, lon) from a TPV report, or None."""
+    if report.get("class") != "TPV":
+        return None
+    lat = getattr(report, "lat", None)
+    lon = getattr(report, "lon", None)
+    if lat is None or lon is None:
+        return None
+    return (lat, lon)
 
 
 def get_gps_fix(timeout=10):
-    """Block until we get a valid lat/lon fix or timeout. Returns (lat, lon) or None."""
-    start = time.time()
-    while time.time() - start < timeout:
-        try:
-            report = session.next()
-        except StopIteration:
-            time.sleep(0.1)   # avoid spinning at 100% CPU while waiting for GPS data
-            continue
-        if report["class"] == "TPV":
-            lat = getattr(report, "lat", None)
-            lon = getattr(report, "lon", None)
-            if lat is not None and lon is not None:
-                return (lat, lon)
-    return None
+    """
+    Return the NEWEST valid (lat, lon) fix, or None after `timeout` seconds.
+
+    gpsd sends a report roughly every second, but the main loop only calls
+    this every POLL_SECONDS. Reading just one report per call would fall
+    further and further behind the queue, so drain everything that is
+    already waiting and keep the most recent fix. If gpsd goes away (daemon
+    restarted, GPS unplugged), drop the connection and reconnect next time.
+    """
+    if session is None and not connect_gpsd():
+        time.sleep(GPSD_RETRY_SECONDS)
+        return None
+
+    latest = None
+    deadline = time.time() + timeout
+    try:
+        while True:
+            # drain everything already queued
+            while session.waiting():
+                fix = _tpv_fix(session.next())
+                if fix is not None:
+                    latest = fix
+            if latest is not None or time.time() >= deadline:
+                return latest
+            # nothing usable yet: block briefly for new data (no busy-spin)
+            session.waiting(timeout=0.5)
+    except (StopIteration, OSError) as e:
+        # gps.next() raises StopIteration when the gpsd socket closes
+        print(f"[warn] lost connection to gpsd ({e or 'socket closed'}); reconnecting")
+        _drop_gpsd()
+        return latest
 
 
 def haversine_meters(lat1, lon1, lat2, lon2):
@@ -150,8 +203,27 @@ def set_leds(color, brightness_fraction, spin_index=None):
         pixels.fill(color)
     else:
         pixels.fill((0, 0, 0))
-        pixels[spin_index % LED_COUNT] = color
+        # lit LED plus a fading trail behind it
+        for back, fade in ((0, 1.0), (1, 0.4), (2, 0.15)):
+            pixels[(spin_index - back) % LED_COUNT] = tuple(int(c * fade) for c in color)
     pixels.show()
+
+
+def show_radar(color, brightness_fraction, seconds, arrived=False):
+    """
+    Display the radar for `seconds`: a sweeping beam while a store is detected
+    but not yet reached, solid when arrived, off when nothing is in range.
+    """
+    if color == (0, 0, 0) or arrived:
+        set_leds(color, brightness_fraction)
+        time.sleep(seconds)
+        return
+    end = time.time() + seconds
+    i = 0
+    while time.time() < end:
+        set_leds(color, brightness_fraction, spin_index=i)
+        i += 1
+        time.sleep(SWEEP_STEP_SECONDS)
 
 
 # ---------------------------------------------------------------------------
@@ -200,11 +272,10 @@ def main():
             dist = haversine_meters(lat, lon, slat, slon)
 
             color, brightness = distance_to_color(dist)
-            set_leds(color, brightness)
-
             print(f"[info] nearest: {name} -- {dist:.0f}m away")
 
-            time.sleep(POLL_SECONDS)
+            # sweep (or hold solid / off) until the next GPS poll
+            show_radar(color, brightness, POLL_SECONDS, arrived=dist <= CLOSE_METERS)
 
     except KeyboardInterrupt:
         print("\nShutting down, turning off LEDs.")

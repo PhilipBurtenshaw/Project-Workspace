@@ -1,8 +1,10 @@
 import sys
+from pathlib import Path
 
 import pandas as pd
 
-CSV_PATH = "lap_times.csv"  # any public dataset (e.g. Kaggle F1 / Ergast dump)
+# Resolved next to this script, not the current working directory.
+CSV_PATH = Path(__file__).resolve().parent / "lap_times.csv"  # any public dataset (e.g. Kaggle F1 / Ergast dump)
 
 
 def main() -> None:

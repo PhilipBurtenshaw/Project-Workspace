@@ -148,6 +148,22 @@ body {
 .status-bar  { font-size: 11px; color: #444; margin-top: 12px; text-align: right; }
 .loading-row { text-align: center; padding: 20px; color: #444; font-size: 12px; }
 
+/* ── API key field ── */
+.key-row   { margin-bottom: 12px; }
+.key-row label { display: block; font-size: 11px; color: #555; letter-spacing: .1em; margin-bottom: 6px; }
+.key-input {
+  width: 100%;
+  background: #111;
+  border: 1px solid #1f1f1f;
+  border-radius: 4px;
+  color: #ccc;
+  padding: 10px 12px;
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 13px;
+}
+.key-input:focus { outline: none; border-color: #E8002D; }
+.key-note  { font-size: 11px; color: #555; margin-top: 6px; line-height: 1.5; }
+
 /* ── Streaming cursor ── */
 .cursor {
   display: inline-block;
@@ -189,6 +205,12 @@ body {
   </div>
 </div>
 
+<div class="key-row">
+  <label for="apiKey">ANTHROPIC API KEY (for the AI prediction)</label>
+  <input class="key-input" id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+  <div class="key-note">Your key is sent only to api.anthropic.com from this browser and is kept in this tab's sessionStorage (cleared when the tab closes). It is never saved in this file. Don't paste a key on a page hosted somewhere you don't trust. Standings and form work without a key.</div>
+</div>
+
 <button class="predict-btn" id="predictBtn" disabled>Predict this race</button>
 
 <div class="prediction-panel" id="predictionPanel">
@@ -206,12 +228,22 @@ body {
 const JOLPICA   = 'https://api.jolpi.ca/ergast/f1';
 const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
 
-// NOTE: For local use only. Never expose an API key in a public-facing site.
-// Set your Anthropic API key here when running locally:
-const ANTHROPIC_API_KEY = 'YOUR_ANTHROPIC_API_KEY';
+// The API key is never hardcoded: the user pastes it into the field above.
+// It lives only in sessionStorage for this tab.
+const KEY_STORE = 'f1predictor:anthropicKey';
+const keyInput  = document.getElementById('apiKey');
+try { keyInput.value = sessionStorage.getItem(KEY_STORE) || ''; } catch {}
+keyInput.addEventListener('input', () => {
+  try {
+    const v = keyInput.value.trim();
+    if (v) sessionStorage.setItem(KEY_STORE, v); else sessionStorage.removeItem(KEY_STORE);
+  } catch {}
+});
+const getApiKey = () => keyInput.value.trim();
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let standingsData = [], recentRaces = [], nextRace = null, maxPts = 1;
+let seasonOver = false, finalRace = null;
 
 async function loadData() {
   try {
@@ -230,7 +262,9 @@ async function loadData() {
 
     const races = schJson.MRData.RaceTable.Races;
     const today = new Date().toISOString().slice(0, 10);
-    nextRace = races.find(r => r.date >= today) || races[races.length - 1];
+    nextRace = races.find(r => r.date >= today) || null;
+    seasonOver = !nextRace;
+    finalRace  = races.length ? races[races.length - 1] : null;
 
     // Find the most recent completed round number
     const lastRes = await fetch(`${JOLPICA}/current/last/results.json`);
@@ -257,7 +291,13 @@ async function loadData() {
     renderRace();
     renderStandings();
     renderForm();
-    document.getElementById('predictBtn').disabled = false;
+    const btn = document.getElementById('predictBtn');
+    if (seasonOver) {
+      btn.textContent = 'Season complete — no race to predict';
+      btn.disabled = true;
+    } else {
+      btn.disabled = false;
+    }
 
   } catch (e) {
     document.getElementById('timingTower').innerHTML =
@@ -268,6 +308,14 @@ async function loadData() {
 }
 
 function renderRace() {
+  if (seasonOver) {
+    document.querySelector('.race-eyebrow').textContent = 'Season complete';
+    document.getElementById('raceName').textContent = 'No more races this season';
+    document.getElementById('raceMeta').innerHTML = finalRace
+      ? `Final round was the <span>${esc(finalRace.raceName)}</span> (${esc(finalRace.date)}). Check back when the next calendar is published.`
+      : 'Check back when the next calendar is published.';
+    return;
+  }
   if (!nextRace) return;
   document.getElementById('raceName').textContent = nextRace.raceName;
   const d = new Date(nextRace.date + 'T' + (nextRace.time || '12:00:00Z'));
@@ -278,23 +326,29 @@ function renderRace() {
      <span>${fmt}</span>`;
 }
 
+const teamName = e => (Array.isArray(e?.Constructors) && e.Constructors[0]?.name) || '—';
+
 function renderStandings() {
   const tower = document.getElementById('timingTower');
   tower.innerHTML = '';
   standingsData.slice(0, 8).forEach((entry, i) => {
-    const pts  = parseFloat(entry.points);
+    try {
+    const pts  = parseFloat(entry.points) || 0;
     const barW = Math.round((pts / maxPts) * 100);
     const row  = document.createElement('div');
     row.className = 'timing-row' + (i === 0 ? ' leader' : '');
     row.innerHTML = `
-      <div class="pos">${entry.position}</div>
+      <div class="pos">${esc(entry.position ?? i + 1)}</div>
       <div>
-        <div class="driver-name">${esc(entry.Driver.givenName[0])}. ${esc(entry.Driver.familyName)}</div>
-        <div class="driver-team">${esc(entry.Constructors[0].name)}</div>
+        <div class="driver-name">${esc(entry.Driver?.givenName?.[0] ?? '')}. ${esc(entry.Driver?.familyName ?? 'Unknown')}</div>
+        <div class="driver-team">${esc(teamName(entry))}</div>
         <div class="pts-bar"><div class="pts-fill" style="width:${barW}%"></div></div>
       </div>
-      <div class="pts">${esc(entry.points)}</div>`;
+      <div class="pts">${esc(entry.points ?? '0')}</div>`;
     tower.appendChild(row);
+    } catch (err) {
+      console.warn('Skipping malformed standings row', entry, err);
+    }
   });
 }
 
@@ -323,7 +377,7 @@ function renderForm() {
 function buildFormSummary() {
   return recentRaces.map(race => {
     const top3 = race.Results.slice(0, 3).map((r, i) =>
-      `P${i + 1}: ${r.Driver.givenName} ${r.Driver.familyName} (${r.Constructor.name})`
+      `P${i + 1}: ${r.Driver.givenName} ${r.Driver.familyName} (${r.Constructor?.name ?? '—'})`
     ).join(', ');
     return `${race.raceName} (Rd ${race.round}): ${top3}`;
   }).join('\n');
@@ -343,7 +397,7 @@ async function predict() {
   statusBar.textContent = '';
 
   const top6 = standingsData.slice(0, 6).map(e =>
-    `${e.position}. ${e.Driver.givenName} ${e.Driver.familyName} (${e.Constructors[0].name}) — ${e.points} pts`
+    `${e.position}. ${e.Driver?.givenName ?? ''} ${e.Driver?.familyName ?? ''} (${teamName(e)}) — ${e.points} pts`
   ).join('\n');
 
   const prompt = `You are an expert F1 analyst with deep knowledge of circuits, team strategies, and driver form.
@@ -370,12 +424,13 @@ Using the championship standings AND the recent race results to assess current f
 Be direct, specific, and analytical. Reference actual recent performance patterns, not just standings. Under 300 words.`;
 
   try {
-    if (!ANTHROPIC_API_KEY || ANTHROPIC_API_KEY === 'YOUR_ANTHROPIC_API_KEY') throw new Error('Set ANTHROPIC_API_KEY in the script first');
+    const apiKey = getApiKey();
+    if (!apiKey) throw new Error('Paste your Anthropic API key in the field above to use the AI prediction');
     const resp = await fetch(ANTHROPIC, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY,
+        'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
         'anthropic-dangerous-direct-browser-access': 'true'
       },
@@ -419,13 +474,18 @@ Be direct, specific, and analytical. Reference actual recent performance pattern
     predText.innerHTML = fmtText(fullText);
 
     // Extract podium names from the AI response to populate the podium graphic
-    const p1m = fullText.match(/P1[:\s\*]+([A-Z][a-z]+ [A-Z][a-z]+)/);
-    const p2m = fullText.match(/P2[:\s\*]+([A-Z][a-z]+ [A-Z][a-z]+)/);
-    const p3m = fullText.match(/P3[:\s\*]+([A-Z][a-z]+ [A-Z][a-z]+)/);
+    // Unicode-aware: handles accents (Pérez, Hülkenberg), apostrophes/hyphens and
+    // multi-part names (Andrea Kimi Antonelli, Nyck de Vries).
+    const NAME = "\\p{Lu}[\\p{L}\\p{M}'’-]+(?:\\s+(?:(?:de|da|di|van|von|der|den|le|la)\\s+)*\\p{Lu}[\\p{L}\\p{M}'’-]+){1,3}";
+    const podiumRe = n => new RegExp(`P${n}[:\\s\\*\\-–—.)]+(${NAME})`, 'u');
+    const surname  = m => m ? m[1].trim().split(/\s+/).pop() : '—';
+    const p1m = fullText.match(podiumRe(1));
+    const p2m = fullText.match(podiumRe(2));
+    const p3m = fullText.match(podiumRe(3));
     if (p1m || p2m || p3m) {
-      document.getElementById('p1name').textContent = p1m ? p1m[1].split(' ')[1] : '—';
-      document.getElementById('p2name').textContent = p2m ? p2m[1].split(' ')[1] : '—';
-      document.getElementById('p3name').textContent = p3m ? p3m[1].split(' ')[1] : '—';
+      document.getElementById('p1name').textContent = surname(p1m);
+      document.getElementById('p2name').textContent = surname(p2m);
+      document.getElementById('p3name').textContent = surname(p3m);
       document.getElementById('podiumPreview').style.display = 'grid';
     }
 

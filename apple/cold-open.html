@@ -594,14 +594,31 @@ function nextEp(show){
 }
 function totalEps(show){return show.seasons.reduce(function(n,s){return n+s.eps.length;},0);}
 
+/* storage keys are namespaced so other pages on the same origin can't collide */
+var LS_PREFIX="coldopen:";
+/* one-time migration from the old un-prefixed keys ("theme", "seen:<id>") */
+(function(){
+  try{
+    var ls=window.localStorage,old=[],i,k;
+    for(i=0;i<ls.length;i++){k=ls.key(i);if(k&&k.indexOf("seen:")===0)old.push(k);}
+    old.forEach(function(k){
+      if(ls.getItem(LS_PREFIX+k)===null)ls.setItem(LS_PREFIX+k,ls.getItem(k));
+      ls.removeItem(k);
+    });
+    /* "theme" is generic enough that another page may own it: copy, don't delete */
+    var t=ls.getItem("theme");
+    if((t==="light"||t==="dark")&&ls.getItem(LS_PREFIX+"theme")===null)ls.setItem(LS_PREFIX+"theme",t);
+  }catch(e){}
+})();
+
 /* watched tracker: kept in memory, saved to this browser when allowed */
 var MEM={};
 function getSeen(id){
   if(MEM[id])return MEM[id];
-  var a=[];try{a=JSON.parse(localStorage.getItem("seen:"+id)||"[]");}catch(e){a=[];}
+  var a=[];try{a=JSON.parse(localStorage.getItem(LS_PREFIX+"seen:"+id)||"[]");}catch(e){a=[];}
   MEM[id]=a;return a;
 }
-function setSeen(id,a){MEM[id]=a;try{localStorage.setItem("seen:"+id,JSON.stringify(a));}catch(e){}}
+function setSeen(id,a){MEM[id]=a;try{localStorage.setItem(LS_PREFIX+"seen:"+id,JSON.stringify(a));}catch(e){}}
 
 /* ---------- views ---------- */
 var app=document.getElementById("app"),pills=document.getElementById("pills");
@@ -764,7 +781,7 @@ app.addEventListener("change",function(e){
 /* theme toggle */
 (function(){
   var root=document.documentElement,btn=document.getElementById("tt");
-  try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")root.setAttribute("data-theme",t);}catch(e){}
+  try{var t=localStorage.getItem(LS_PREFIX+"theme");if(t==="light"||t==="dark")root.setAttribute("data-theme",t);}catch(e){}
   function effective(){
     var t=root.getAttribute("data-theme");
     if(t)return t;
@@ -774,7 +791,7 @@ app.addEventListener("change",function(e){
   btn.addEventListener("click",function(){
     var n=effective()==="dark"?"light":"dark";
     root.setAttribute("data-theme",n);
-    try{localStorage.setItem("theme",n);}catch(e){}
+    try{localStorage.setItem(LS_PREFIX+"theme",n);}catch(e){}
     label();
   });
   label();

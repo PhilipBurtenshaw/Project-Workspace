@@ -479,7 +479,7 @@
   });
 
   // Drag to pan
-  let dragging = false, dragStart = null, vbStart = null;
+  let dragging = false, dragMoved = false, dragStart = null, vbStart = null;
   function svgPoint(evt){
     const rect = svg.getBoundingClientRect();
     const cx = (evt.touches ? evt.touches[0].clientX : evt.clientX) - rect.left;
@@ -489,13 +489,14 @@
       y: viewBox.y + (cy / rect.height) * viewBox.h
     };
   }
-  svg.addEventListener('mousedown', e => { dragging = true; dragStart = svgPoint(e); vbStart = {...viewBox}; });
-  svg.addEventListener('touchstart', e => { dragging = true; dragStart = svgPoint(e); vbStart = {...viewBox}; }, {passive:true});
+  svg.addEventListener('mousedown', e => { dragging = true; dragMoved = false; dragStart = svgPoint(e); vbStart = {...viewBox}; });
+  svg.addEventListener('touchstart', e => { dragging = true; dragMoved = false; dragStart = svgPoint(e); vbStart = {...viewBox}; }, {passive:true});
   window.addEventListener('mousemove', e => {
     if(!dragging) return;
     const p = svgPoint(e);
     viewBox.x = vbStart.x - (p.x - dragStart.x);
     viewBox.y = vbStart.y - (p.y - dragStart.y);
+    if(viewBox.x !== vbStart.x || viewBox.y !== vbStart.y) dragMoved = true;
     applyViewBox();
   });
   window.addEventListener('touchmove', e => {
@@ -503,10 +504,18 @@
     const p = svgPoint(e);
     viewBox.x = vbStart.x - (p.x - dragStart.x);
     viewBox.y = vbStart.y - (p.y - dragStart.y);
+    if(viewBox.x !== vbStart.x || viewBox.y !== vbStart.y) dragMoved = true;
     applyViewBox();
   }, {passive:true});
-  window.addEventListener('mouseup', () => { dragging = false; render(); });
-  window.addEventListener('touchend', () => { dragging = false; render(); });
+  // Only re-render after a real drag; re-rendering on every mouseup replaced
+  // list rows/markers between mouseup and click, so clicks were lost.
+  function endDrag(){
+    const moved = dragging && dragMoved;
+    dragging = false; dragMoved = false;
+    if(moved) render();
+  }
+  window.addEventListener('mouseup', endDrag);
+  window.addEventListener('touchend', endDrag);
 
   // Filter + search state
   const activeFilters = new Set(['operational','pipeline','appeal']);

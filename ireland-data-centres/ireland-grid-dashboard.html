@@ -355,6 +355,25 @@ function renderAdvice(co2, share, bestSlot) {
     <div class="advice-body">${a.body}</div>`;
 }
 
+// Shown when the core series can't be fetched. A TypeError from fetch() almost always
+// means the browser blocked the request (CORS: EirGrid doesn't allow other sites to read
+// its API) or the network is down; an HTTP error means the API itself refused/changed.
+function renderError(e) {
+  const blocked = e instanceof TypeError;
+  const why = blocked
+    ? 'Your browser blocked the request to the EirGrid API. EirGrid does not send the CORS headers that let other websites read its data, so this page can only load it when opened from an origin the API allows (or through a proxy you run yourself). It may also simply be a network problem.'
+    : `The EirGrid API returned an error (${e && e.message ? e.message : 'unknown'}). It may be temporarily down or its format may have changed.`;
+  const msg = `<p style="font-size:13px;color:var(--text-muted);padding:8px 0">Live data unavailable.</p>`;
+  document.getElementById('heroCards').innerHTML =
+    `<div class="metric" style="grid-column:1/-1"><div class="metric-label">Live EirGrid data unavailable</div>
+      <div class="metric-unit" style="line-height:1.5;margin-top:6px">${why}
+      You can still view the figures directly on the
+      <a href="https://www.smartgriddashboard.com" target="_blank" rel="noopener noreferrer">Smart Grid Dashboard</a>.</div></div>`;
+  document.getElementById('mixPanel').innerHTML = msg;
+  document.getElementById('forecastRow').innerHTML = msg;
+  document.getElementById('adviceBox').style.display = 'none';
+}
+
 async function loadAll() {
   const status = document.getElementById('lastUpdated');
   status.textContent = 'Updating…';
@@ -391,7 +410,8 @@ async function loadAll() {
 
     status.textContent = `Updated ${fmtTime(new Date())} · data to ${w ? fmtTime(w.t) : '—'}`;
   } catch (e) {
-    status.textContent = 'Could not load EirGrid data — check your connection (the API may block this page’s origin)';
+    status.textContent = 'Could not load EirGrid data — see note above';
+    renderError(e);
     console.error(e);
   }
 }

@@ -132,13 +132,19 @@
     applyRot();
   }
   function up(){dragging=false;}
-  stage.addEventListener('mousedown', e=>down(e.clientX,e.clientY));
-  addEventListener('mousemove', e=>move(e.clientX,e.clientY));
-  addEventListener('mouseup', up);
-  stage.addEventListener('touchstart', e=>{const t=e.touches[0]; down(t.clientX,t.clientY);}, {passive:true});
-  stage.addEventListener('touchmove', e=>{const t=e.touches[0]; move(t.clientX,t.clientY);}, {passive:true});
-  stage.addEventListener('touchend', up);
-  stage.addEventListener('touchcancel', up);
+  // Pointer events cover mouse, pen and touch; track one pointer at a time
+  let dragId = null;
+  stage.addEventListener('pointerdown', e=>{
+    if(dragId!==null) return;
+    dragId = e.pointerId;
+    try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+    down(e.clientX,e.clientY);
+  });
+  stage.addEventListener('pointermove', e=>{ if(e.pointerId===dragId) move(e.clientX,e.clientY); });
+  function release(e){ if(e.pointerId===dragId){ dragId=null; up(); } }
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+  stage.addEventListener('lostpointercapture', release);
 
   // layer rotation
   let animating = false;

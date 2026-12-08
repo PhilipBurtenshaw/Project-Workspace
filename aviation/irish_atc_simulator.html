@@ -140,6 +140,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height
 /* Airport badge */
 .apt-badge{display:inline-block;font-size:8px;padding:1px 4px;border-radius:2px;
   background:#0d200d;border:1px solid var(--dim);color:var(--txt2);margin-right:3px;}
+
+/* Narrow screens: stack the sidebar below the radar and let the page scroll */
+@media (max-width:760px){
+  body{height:auto;min-height:100vh;overflow:auto;}
+  #hdr{flex-wrap:wrap;gap:4px 10px;padding:5px 10px;}
+  #hdr-left{flex-wrap:wrap;gap:6px 12px;}
+  #airport-tabs{flex-wrap:wrap;}
+  #main{flex-direction:column;overflow:visible;}
+  #radar-wrap{flex:none;height:60vh;min-height:280px;border-right:none;border-bottom:1px solid var(--border);}
+  #sidebar{width:100%;overflow:visible;}
+  .spanel.active{height:300px;}
+}
 </style>
 </head>
 <body>
@@ -217,8 +229,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height
       </div>
       <div class="cr" style="margin-top:2px">
         <span class="cl">Sim ×</span>
-        <input type="range" min="1" max="30" value="5" id="ss" oninput="SIM_SPEED=+this.value;document.getElementById('spd-lbl').textContent=this.value+'×'">
-        <span id="spd-lbl">5×</span>
+        <input type="range" min="1" max="120" value="20" id="ss" oninput="SIM_SPEED=+this.value;document.getElementById('spd-lbl').textContent=this.value+'×'">
+        <span id="spd-lbl">20×</span>
       </div>
       <div class="cr">
         <button class="cb" id="pause-btn" style="flex:1" onclick="togglePause()" title="Pause / resume (P)">PAUSE</button>
@@ -430,10 +442,25 @@ function pickAirline(acTypes) {
 // AIRCRAFT CLASS
 // ═══════════════════════════════════════════════════════════
 let uidCounter=0;
-// Position update: 1 kt = 1/216000 degrees of latitude per second in real time.
-// The sim moves traffic SIM_POS_SCALE times faster so aircraft visibly cross the radar.
-const SIM_POS_SCALE=62.2;
-const DEG_PER_KT_PER_SEC=SIM_POS_SCALE/216000;   // ~0.000288
+// Position update: 1 kt = 1/216000 degrees of latitude per second of sim time.
+// Movement, turns, climbs and acceleration all run on the same sim clock; the Sim × slider
+// (SIM_SPEED) is the only time compression, so the clock and the traffic agree.
+const DEG_PER_KT_PER_SEC=1/216000;
+// Descent planning: ~300 ft per nm is a standard 3° path
+const DESCENT_FT_PER_NM=300;
+// Remaining distance (nm) from the aircraft along its route to the last fix
+function routeRemainingNm(ac){
+  let nm=0, lat=ac.lat, lon=ac.lon;
+  for(let i=ac.routeIdx+1;i<ac.route.length;i++){
+    const w=WP[ac.route[i]]; if(!w) continue;
+    nm+=Math.hypot((w.lon-lon)*Math.cos(lat*Math.PI/180),w.lat-lat)*60;
+    lat=w.lat; lon=w.lon;
+  }
+  if(ac.routeIdx>=ac.route.length-1){ // final fix reached: distance to the field itself
+    const w=WP[ac.dest]; if(w) nm=Math.hypot((w.lon-ac.lon)*Math.cos(ac.lat*Math.PI/180),w.lat-ac.lat)*60;
+  }
+  return nm;
+}
 class Aircraft {
   constructor(cfg){
     this.uid      = ++uidCounter;
@@ -450,7 +477,7 @@ class Aircraft {
     this.hdg      = cfg.hdg||0;
     this.targetHdg= cfg.hdg||0;
     this.spd      = cfg.spd||300;
-    this.targetSpd= cfg.spd||300;
+    this.targetSpd= cfg.targetSpd||cfg.spd||300;
     this.vs       = 0;
     this.squawk   = cfg.squawk||randomSquawk();
     this.emergency= false;
@@ -478,20 +505,31 @@ class Aircraft {
   advance(dt){
     this.age+=dt;
     if(this.holding){
-      // Racetrack hold: turn at 3deg/s
-      this.targetHdg=(this.hdg+3*dt)%360;
-    } else if(!this.atcHdg && this.routeIdx<this.route.length-1){
-      const nxt=WP[this.route[this.routeIdx+1]];
+      // Left-hand orbit: turn left (decreasing heading) at 3deg/s
+      this.targetHdg=(this.hdg-3*dt+360)%360;
+    } else if(!this.atcHdg){
+      const done=this.routeIdx>=this.route.length-1;
+      // Fly to the next fix; after the final fix keep steering at the destination field
+      const nxt=done?WP[this.dest]:WP[this.route[this.routeIdx+1]];
       if(nxt){
         const dx=(nxt.lon-this.lon)*Math.cos(this.lat*Math.PI/180), dy=nxt.lat-this.lat; // equal-angle units
         this.targetHdg=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
         const dist=Math.sqrt(dx*dx+dy*dy);
-        if(dist<0.12) this.routeIdx++;
+        if(!done && dist<0.12) this.routeIdx++;
       }
     }
-    // Final fix reached: descend to the field so the arrival is removed
-    if(!this.holding && this.routeIdx>=this.route.length-1 && this.route.length>1){
-      const a=AIRPORTS[this.dest]; this.targetAlt=a?a.elev:0;
+    // Descent planning: follow a ~3° path down to the destination field unless the
+    // controller has assigned an altitude (atcAlt), which is always respected.
+    if(this.route.length>1){
+      const a=AIRPORTS[this.dest], elev=a?a.elev:0;
+      const remNm=routeRemainingNm(this);
+      if(this.atcAlt!=null) this.targetAlt=this.atcAlt;
+      else {
+        const profile=elev+remNm*DESCENT_FT_PER_NM;
+        if(profile<this.targetAlt) this.targetAlt=Math.max(elev,profile);
+      }
+      // Slow down for the approach (only ever reduces the target)
+      if(remNm<40 && this.alt<12000) this.targetSpd=Math.min(this.targetSpd,remNm<15?180:250);
     }
     // Turn
     let dd=((this.targetHdg-this.hdg+540)%360)-180;
@@ -505,14 +543,16 @@ class Aircraft {
     } else this.vs=0;
     // Spd
     const ds=this.targetSpd-this.spd;
-    if(Math.abs(ds)>1) this.spd+=Math.sign(ds)*Math.min(4,Math.abs(ds))*dt/60;
+    if(Math.abs(ds)>1) this.spd+=Math.sign(ds)*Math.min(2*dt,Math.abs(ds)); // ~2 kt/s (stray /60 removed)
     // Move
     const spdDeg=this.spd*DEG_PER_KT_PER_SEC;
     const rad=this.hdg*Math.PI/180;
     this.lat+=Math.cos(rad)*spdDeg*dt;
     this.lon+=Math.sin(rad)*spdDeg*dt/Math.cos(this.lat*Math.PI/180);
-    // Trail
-    if(TICK%5===0){
+    // Trail (one afterglow dot every 12 s of sim time, like a radar return)
+    this._trailT=(this._trailT||0)+dt;
+    if(this._trailT>=12){
+      this._trailT=0;
       this.trail.push({lat:this.lat,lon:this.lon});
       if(this.trail.length>10) this.trail.shift();
     }
@@ -525,7 +565,7 @@ class Aircraft {
 let fleet=[];
 let selectedCS=null;
 let focusFilter='ALL';
-let SIM_SPEED=5;
+let SIM_SPEED=20;
 let SIM_TIME=7*3600;
 let TICK=0;
 let lastTs=null;
@@ -557,7 +597,12 @@ let canvas,ctx,W,H;
 let windDir=240,windSpd=12;
 let callsignCounters={};
 
-function randomSquawk(){return Array.from({length:4},()=>Math.floor(Math.random()*8)).join('');} // octal digits only
+function randomSquawk(){ // octal digits only; never the reserved 7500/7600/7700 (or 0000)
+  let sq;
+  do sq=Array.from({length:4},()=>Math.floor(Math.random()*8)).join('');
+  while(['7500','7600','7700','0000'].includes(sq));
+  return sq;
+}
 
 function genCallsign(al){
   callsignCounters[al]=callsignCounters[al]||100;
@@ -565,15 +610,15 @@ function genCallsign(al){
   return al+callsignCounters[al];
 }
 
-function spawnFromRoute(routeKey, homeAirport){
+function spawnFromRoute(routeKey, homeAirport, forceStartIdx){
   const route=ROUTES[routeKey];
   if(!route||route.length<2) return null;
   const acInfo=pickACType();
   const alCandidates=AIRLINES.filter(a=>a.types.includes(acInfo.t));
   const al=alCandidates.length? alCandidates[Math.floor(Math.random()*alCandidates.length)] : AIRLINES[0];
   const cs=genCallsign(al.cs);
-  // Start midway for variety
-  const startIdx=Math.floor(Math.random()*(route.length-2));
+  // Start midway for variety (or at a given fix, e.g. 0 for a fresh departure)
+  const startIdx=forceStartIdx!=null?forceStartIdx:Math.floor(Math.random()*(route.length-2));
   const startWP=WP[route[startIdx]];
   if(!startWP) return null;
   const destWP=WP[route[route.length-1]];
@@ -589,15 +634,21 @@ function spawnFromRoute(routeKey, homeAirport){
     lat:startWP.lat+((Math.random()-.5)*.05),
     lon:startWP.lon+((Math.random()-.5)*.05),
     alt:curAlt, targetAlt:tAlt,
-    spd:startIdx===0?200:acInfo.spd, routeIdx:startIdx,
+    spd:startIdx===0?200:acInfo.spd, targetSpd:acInfo.spd, routeIdx:startIdx,
     route, squawk:randomSquawk(), homeAirport
   });
   return ac;
 }
 
+let respawnQueue=0;
 function initFleet(){
-  // Populate with a busy picture across all Irish airports
-  const spawns=[
+  INIT_SPAWNS.forEach(([rk,ha])=>{
+    const ac=spawnFromRoute(rk,ha);
+    if(ac) fleet.push(ac);
+  });
+}
+// Populate with a busy picture across all Irish airports
+const INIT_SPAWNS=[
     // DUBLIN — busiest (30+ movements/hr)
     ['DUB_LHR','EIDW'],['DUB_LHR','EIDW'],['DUB_LHR','EIDW'],
     ['DUB_STN','EIDW'],['DUB_STN','EIDW'],
@@ -632,11 +683,6 @@ function initFleet(){
     // CONNAUGHT
     ['NOC_DUB','EINC'],['NOC_LHR','EINC'],
   ];
-  spawns.forEach(([rk,ha])=>{
-    const ac=spawnFromRoute(rk,ha);
-    if(ac) fleet.push(ac);
-  });
-}
 
 // ═══════════════════════════════════════════════════════════
 // VIEW / PROJECTION
@@ -990,7 +1036,7 @@ function issueAlt(){
   if(!v||v<1000||v>41000){addComm('sys','SYSTEM','Invalid altitude.');return;}
   const fl=Math.round(v/100);
   addComm('atc','SHANWICK CTR',`${ac.callsign}, climb/descend FL${fl.toString().padStart(3,'0')}, QNH 1013.`);
-  setTimeout(()=>{ac.targetAlt=v;addComm('pilot',ac.callsign,`FL${fl.toString().padStart(3,'0')}, ${ac.callsign}.`);},900);
+  setTimeout(()=>{ac.targetAlt=v;ac.atcAlt=v;addComm('pilot',ac.callsign,`FL${fl.toString().padStart(3,'0')}, ${ac.callsign}.`);},900);
 }
 function issueSpd(){
   const ac=getSelAC();if(!ac)return;
@@ -1011,7 +1057,7 @@ function doEmrg(){
   ac.emergency=true;ac.squawk='7700';
   addComm('pilot',ac.callsign,`MAYDAY MAYDAY MAYDAY, ${ac.callsign}, declaring emergency, request immediate diversion.`);
   addComm('atc','SHANWICK CTR',`${ac.callsign}, MAYDAY acknowledged. All traffic clear. Nearest airport: ${nearestIrishAirport(ac)}. Squawk 7700.`);
-  ac.targetAlt=8000;
+  ac.atcAlt=null; ac.targetAlt=8000;
 }
 function doHold(){
   const ac=getSelAC();if(!ac)return;
@@ -1088,7 +1134,7 @@ function varyWind(){
 // ═══════════════════════════════════════════════════════════
 // AUTO COMMS (periodic)
 // ═══════════════════════════════════════════════════════════
-let lastAutoComm=0;
+let autoCommTimer=0; // real seconds, so chatter stays readable at any Sim ×
 const AUTO_COMMS_POOL=[
   ac=>`${ac.callsign}, Shannon Control, identified FL${Math.round(ac.alt/100).toString().padStart(3,'0')}, continue on route.`,
   ac=>`${ac.callsign}, confirm heading ${Math.round(ac.hdg).toString().padStart(3,'0')}?`,
@@ -1096,9 +1142,10 @@ const AUTO_COMMS_POOL=[
   ac=>`${ac.callsign}, route direct ${ac.route[Math.min(ac.routeIdx+2,ac.route.length-1)]||ac.dest} approved.`,
   ac=>`${ac.callsign}, winds at FL${Math.round(ac.alt/100).toString().padStart(3,'0')} are ${Math.round(windDir).toString().padStart(3,'0')} at ${Math.round(windSpd)} knots.`,
 ];
-function doAutoComm(){
-  if(SIM_TIME-lastAutoComm<45) return;
-  lastAutoComm=SIM_TIME;
+function doAutoComm(dtReal){
+  autoCommTimer+=dtReal;
+  if(autoCommTimer<9) return;
+  autoCommTimer=0;
   if(fleet.length===0) return;
   const ac=fleet[Math.floor(Math.random()*fleet.length)];
   const msg=AUTO_COMMS_POOL[Math.floor(Math.random()*AUTO_COMMS_POOL.length)](ac);
@@ -1130,18 +1177,33 @@ function loop(ts){
   SIM_TIME+=dtSim;
   if(SIM_TIME>=86400) SIM_TIME-=86400;
   TICK++;
-  fleet.forEach(ac=>ac.advance(dtSim));
-  // Remove aircraft that have reached destination
+  // Integrate in steps of at most 2 s of sim time so high Sim × stays stable
+  const nSteps=Math.max(1,Math.ceil(dtSim/2));
+  for(let i=0;i<nSteps;i++) fleet.forEach(ac=>ac.advance(dtSim/nSteps));
+  // Land aircraft that have reached their destination (below 1,000 ft above the field)
   fleet=fleet.filter(ac=>{
     const destWP=WP[ac.dest];
     if(!destWP) return true;
+    const elev=(AIRPORTS[ac.dest]&&AIRPORTS[ac.dest].elev)||0;
     const d=Math.hypot(destWP.lat-ac.lat,(destWP.lon-ac.lon)*Math.cos(ac.lat*Math.PI/180));
     const done=ac.route.length>1&&ac.routeIdx>=ac.route.length-1;
-    if(done&&ac.alt<=1000) return false; // route finished and on the ground
-    return d>0.08||ac.alt>1000;
+    if((done||d<=0.08)&&ac.alt-elev<1000){
+      addComm('pilot',ac.callsign,`${ac.dest}, ${ac.callsign} landed, vacating runway.`);
+      if(selectedCS===ac.callsign) selectAC(ac.callsign); // deselect
+      respawnQueue++;
+      return false;
+    }
+    return true;
   });
+  // Replace each landed aircraft with a fresh departure so the picture does not empty out
+  while(respawnQueue>0){
+    respawnQueue--;
+    const [rk,ha]=INIT_SPAWNS[Math.floor(Math.random()*INIT_SPAWNS.length)];
+    const ac=spawnFromRoute(rk,ha,0);
+    if(ac){ fleet.push(ac); addComm('sys','SYSTEM',`${ac.callsign} departing ${ac.origin} for ${ac.dest}.`); }
+  }
   varyWind();
-  doAutoComm();
+  doAutoComm(dtReal);
   draw(ts);
   if(TICK%8===0){
     updateStrips();

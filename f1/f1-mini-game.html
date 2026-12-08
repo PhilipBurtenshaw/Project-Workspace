@@ -401,9 +401,25 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     el('card').hidden=false;lights.className='lights';
   }
 
-  var prev=0;
+  var prev=0,paused=false;
+  function pause(){
+    keys.up=keys.down=keys.left=keys.right=false;
+    if(paused||(state!=='countdown'&&state!=='racing'))return;
+    paused=true;
+    if(AC&&AC.state==='running')AC.suspend();
+    toast('Paused');
+  }
+  function resume(){
+    if(!paused||document.hidden)return;
+    paused=false;
+    if(AC&&AC.state==='suspended')AC.resume();
+    toast('Resumed');
+  }
+  document.addEventListener('visibilitychange',function(){if(document.hidden)pause();else resume();});
+  window.addEventListener('focus',resume);
   function frame(now){
     var dt=Math.min(0.05,(now-prev)/1000||0.016);prev=now;
+    if(paused){draw();requestAnimationFrame(frame);return;}
     if(state==='countdown'){
       cdT+=dt;
       var lit=Math.min(5,Math.floor(cdT/0.8));if(lit>lastLit){beep(440,0.18);lastLit=lit;}
@@ -427,10 +443,15 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
   var map={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
   window.addEventListener('keydown',function(e){
     if(map[e.code]){keys[map[e.code]]=true;e.preventDefault();}
-    else if((e.code==='Enter'||e.code==='Space')&&(state==='ready'||state==='finished')){e.preventDefault();startRace();}
+    else if((e.code==='Enter'||e.code==='Space')&&(state==='ready'||state==='finished')){
+      // A focused button/control handles Enter/Space itself (native click);
+      // don't also start the race from here.
+      var t=e.target;if(t&&t.closest&&t.closest('button,a,input,select,textarea,[role="button"]'))return;
+      e.preventDefault();startRace();
+    }
   });
   window.addEventListener('keyup',function(e){if(map[e.code]){keys[map[e.code]]=false;e.preventDefault();}});
-  window.addEventListener('blur',function(){keys.up=keys.down=keys.left=keys.right=false;});
+  window.addEventListener('blur',pause);
   el('goBtn').addEventListener('click',startRace);
   Array.prototype.forEach.call(document.querySelectorAll('.pads button'),function(btn){
     var k=btn.getAttribute('data-k');

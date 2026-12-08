@@ -612,7 +612,7 @@
     </div>
 
     <svg viewBox="0 0 640 200" width="100%" role="img" aria-label="Electrical draw needed to produce cabin heat">
-      <text x="320" y="24" text-anchor="middle" font-size="12" fill="#8B9198" id="climHeadline">To produce 5 kW of cabin heat...</text>
+      <text x="320" y="24" text-anchor="middle" font-size="12" fill="#8B9198" id="climHeadline">To produce 3.5 kW of cabin heat at 5°C...</text>
       <rect x="140" y="60" width="120" height="100" fill="none" stroke="#2A2F34"/>
       <rect id="climBar" x="146" y="154" width="108" height="0" fill="#4CE0D2"/>
       <text x="200" y="180" text-anchor="middle" font-size="11" fill="#8B9198">Electrical draw</text>
@@ -1097,8 +1097,13 @@
   const rangeVal = document.getElementById('climRangeVal');
   const note = document.getElementById('climNote');
 
-  const HEAT_DEMAND_KW = 5; // rough cabin heat demand on a cold day
-  const BAR_MAX_KW = 6;     // scale for the bar chart
+  // Cabin heat demand scales with how far outside temp is below the cabin target
+  // (rough: ~0.22 kW per degree -> ~3.5 kW at 5°C, ~6.8 kW at -10°C, 0 at 21°C+).
+  const CABIN_TARGET_C = 21;
+  const KW_PER_DEG = 0.22;
+  const CRUISE_KW = 15;     // ~average cruising power
+  const BAR_MAX_KW = 7;     // scale for the bar chart
+  const heatDemandKw = t => Math.max(0, (CABIN_TARGET_C - t) * KW_PER_DEG);
 
   let mode = 'hp';
 
@@ -1111,17 +1116,21 @@
   function render() {
     const t = parseInt(tempInput.value, 10);
     tempOut.textContent = t + '°C';
-    headline.textContent = 'To produce ' + HEAT_DEMAND_KW + ' kW of cabin heat...';
+    const demandKw = heatDemandKw(t);
+    headline.textContent = demandKw > 0
+      ? 'To produce ' + demandKw.toFixed(1) + ' kW of cabin heat at ' + t + '°C...'
+      : 'At ' + t + '°C the cabin needs no heating.';
 
     const cop = mode === 'hp' ? copForTemp(t) : 1;
-    const drawKw = HEAT_DEMAND_KW / cop;
+    const drawKw = demandKw / cop;
     const barH = Math.min(100, (drawKw / BAR_MAX_KW) * 100);
     bar.setAttribute('height', barH);
     bar.setAttribute('y', 154 - (barH / 100) * 94);
     barVal.textContent = drawKw.toFixed(1) + ' kW';
 
-    // range cost: rough estimate, heating draw as a share of ~15kW average cruising power
-    const rangeCostPct = Math.min(60, (drawKw / 15) * 100);
+    // range cost: heating's share of total power draw (cruise + heater), since
+    // range scales with 1 / total power: loss = draw / (cruise + draw)
+    const rangeCostPct = Math.min(60, (drawKw / (CRUISE_KW + drawKw)) * 100);
     const rangeBarH = Math.min(100, (rangeCostPct / 60) * 100);
     rangeBar.setAttribute('height', rangeBarH);
     rangeBar.setAttribute('y', 154 - (rangeBarH / 100) * 94);
@@ -1134,7 +1143,7 @@
           ? 'Getting cold — COP down to ' + cop.toFixed(1) + 'x, still ahead of resistive.'
           : 'Very cold — COP near ' + cop.toFixed(1) + 'x, barely better than resistive. This is where the PTC backup element steps in.';
     } else {
-      note.textContent = 'Resistive heating: COP is always 1x, so draw is fixed regardless of outside temperature.';
+      note.textContent = 'Resistive heating: COP is always 1x, so every kW of cabin heat costs a full kW from the battery — and colder weather needs more heat.';
     }
   }
 

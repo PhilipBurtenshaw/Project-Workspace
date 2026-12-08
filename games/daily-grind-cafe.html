@@ -1,6 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Daily Grind Café</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<style>html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
 /* Layout: HUD strip on top, café canvas in the middle, order tickets below, overlay for title / end-of-day shop. */
@@ -54,6 +58,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .up div{min-width:0}.up b{display:block}.up span{font-size:12px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
+</head>
+<body>
 
 <div class="wrap">
   <header>
@@ -94,8 +100,19 @@ const TABLES=[[170,280],[400,280],[630,280],[170,420],[400,420],[630,420]];
 const MACH={x:110,y:46,w:110,h:78}, CASE={x:330,y:56,w:150,h:64};
 const HOME={x:400,y:150}, DOOR={x:400,y:520};
 
-let S=load()||{day:1,cash:0,rep:50,up:{machine:0,tables:3,plants:0,music:0}};
-function load(){try{const j=localStorage.getItem('dailygrind');return j?JSON.parse(j):null}catch(e){return null}}
+let S=load();
+function load(){
+  // Merge any saved data over the defaults so old or corrupt saves (e.g. missing `up`) can't brick the game.
+  const d={day:1,cash:0,rep:50,up:{machine:0,tables:3,plants:0,music:0}};
+  let j=null;try{j=JSON.parse(localStorage.getItem('dailygrind'))}catch(e){}
+  if(!j||typeof j!=='object')return d;
+  for(const k of ['day','cash','rep'])if(Number.isFinite(j[k]))d[k]=j[k];
+  if(j.up&&typeof j.up==='object')for(const k in d.up)if(Number.isFinite(j.up[k]))d.up[k]=j.up[k];
+  d.up.machine=Math.max(0,Math.min(2,Math.floor(d.up.machine)));
+  d.up.tables=Math.max(1,Math.min(6,Math.floor(d.up.tables)));
+  d.day=Math.max(1,Math.floor(d.day));
+  return d;
+}
 function save(){try{localStorage.setItem('dailygrind',JSON.stringify(S))}catch(e){}}
 
 let G,P,HL,paused=false,hover=false,tNow=0,audio=null;
@@ -411,7 +428,7 @@ function showTitle(){
   if(S.day>1){const r=document.createElement('button');r.textContent='Start over';r.onclick=()=>{S={day:1,cash:0,rep:50,up:{machine:0,tables:3,plants:0,music:0}};save();showTitle()};c.appendChild(r)}
   ov.appendChild(c);
 }
-function startDay(){$('ov').hidden=true;paused=false;$('pause').textContent='Pause';newDay();hud()}
+function startDay(){GameHub.recordPlay('daily-grind');$('ov').hidden=true;paused=false;$('pause').textContent='Pause';newDay();hud()}
 
 let last=performance.now();
 function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;tNow=n/1000;update(dt);draw();hud();requestAnimationFrame(frame)}
@@ -420,4 +437,5 @@ showTitle();requestAnimationFrame(frame);
 })();
 </script>
 
-</body></html>
+</body>
+</html>

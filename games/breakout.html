@@ -577,7 +577,7 @@ function shade(hex, amt) {
 document.addEventListener('keydown', e => {
   keys[e.key] = true;
   if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)) pointerX = null; // keyboard overrides stale pointer
-  if (e.key === ' ' ) { e.preventDefault(); if (running) launchBall(); }
+  if (e.key === ' ' ) { e.preventDefault(); if (running && !GameHub.paused) launchBall(); }
   if (['ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
 });
 document.addEventListener('keyup', e => { keys[e.key] = false; });
@@ -589,7 +589,7 @@ function canvasX(clientX) {
 
 canvas.addEventListener('mousemove', e => { pointerX = canvasX(e.clientX); });
 canvas.addEventListener('mouseleave', () => { pointerX = null; });
-canvas.addEventListener('click', () => { if (running) launchBall(); });
+canvas.addEventListener('click', () => { if (running && !GameHub.paused) launchBall(); });
 
 canvas.addEventListener('touchmove', e => {
   e.preventDefault();
@@ -598,7 +598,7 @@ canvas.addEventListener('touchmove', e => {
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
   pointerX = canvasX(e.touches[0].clientX);
-  if (running) launchBall();
+  if (running && !GameHub.paused) launchBall();
 }, { passive: false });
 
 GameHub.pausable({

@@ -235,7 +235,7 @@
     justify-content: center;
     user-select: none;
     -webkit-user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
     transition: background 0.1s;
   }
 
@@ -719,15 +719,19 @@ document.addEventListener('keyup', e => { keys[e.key] = false; });
 window.addEventListener('blur', () => { keys = {}; });
 
 function bindHold(el, fn, isKey) {
-  el.addEventListener('touchstart', e => {
+  // Pointer events cover touch, mouse and pen alike
+  el.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (!running || GameHub.paused) return;
+    if (el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
     if (isKey) { keys[isKey] = true; }
     fn();
-  }, { passive: false });
+  });
   if (isKey) {
-    el.addEventListener('touchend', () => { keys[isKey] = false; });
-    el.addEventListener('touchcancel', () => { keys[isKey] = false; });
+    const release = () => { keys[isKey] = false; };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
   }
 }
 bindHold(document.getElementById('t-left'), () => {}, 'ArrowLeft');

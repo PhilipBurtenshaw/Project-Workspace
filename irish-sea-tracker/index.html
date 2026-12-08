@@ -50,8 +50,14 @@ async function refresh() {
     if (!res.ok) throw new Error(res.status);
     const list = await res.json();
     const seen = new Set();
+    let shown = 0;
     for (const v of list) {
+      // Skip missing / 'not available' (91, 181) / out-of-range coordinates
+      const lat = Number(v.lat), lon = Number(v.lon);
+      if (v.lat == null || v.lon == null || !Number.isFinite(lat) || !Number.isFinite(lon) ||
+          Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
       seen.add(v.mmsi);
+      shown++;
       const [label, color] = kind(v.type);
       const html = `<b>${esc(v.name || 'MMSI ' + v.mmsi)}</b><br>${label}<br>` +
         `${esc(v.sog ?? '?')} kn, heading ${Math.round(v.hdg ?? 0)}°<br>` +
@@ -62,8 +68,8 @@ async function refresh() {
     }
     for (const id in markers) if (!seen.has(+id)) { map.removeLayer(markers[id]); delete markers[id]; }
     document.getElementById('status').textContent =
-      `${list.length} vessels · ${new Date().toLocaleTimeString()}` +
-      (list.length ? '' : ' (waiting for first reports…)');
+      `${shown} vessels · ${new Date().toLocaleTimeString()}` +
+      (shown ? '' : ' (waiting for first reports…)');
   } catch (e) {
     document.getElementById('status').textContent = 'Server unreachable';
   }

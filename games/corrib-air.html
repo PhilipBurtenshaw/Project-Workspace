@@ -1,6 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Corrib Air</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<style>html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
@@ -116,6 +120,8 @@ button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 .stats b{font:600 18px/1.2 var(--display);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 </style>
+</head>
+<body>
 
 <div class="app" id="app">
   <header class="top" id="top">
@@ -489,7 +495,7 @@ overlay.addEventListener('click',function(e){
   var el=e.target.closest?e.target.closest('[data-act]'):null;
   if(!el||el.disabled)return;
   var a=el.getAttribute('data-act'),arg=el.getAttribute('data-arg');
-  if(a==='start'){ensureAudio();S.state='playing';overlay.hidden=true;}
+  if(a==='start'){ensureAudio();S.state='playing';overlay.hidden=true;GameHub.recordPlay('corrib-air');}
   else if(a==='resume'){S.state='playing';overlay.hidden=true;}
   else if(a==='route'){ROUTE=ROUTES.filter(function(r){return r.id===arg;})[0]||ROUTE;toStart();}
   else if(a==='shop'){showShop();}
@@ -720,4 +726,5 @@ requestAnimationFrame(frame);
 })();
 </script>
 
-</body></html>
+</body>
+</html>

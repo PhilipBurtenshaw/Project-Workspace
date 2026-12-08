@@ -27,6 +27,15 @@ HERE = Path(__file__).parent
 vessels: dict = {}   # MMSI -> latest known state
 
 
+def valid_position(lat, lon) -> bool:
+    """AIS uses lat 91 / lon 181 for 'not available'; reject those and any junk."""
+    return (
+        isinstance(lat, (int, float)) and isinstance(lon, (int, float))
+        and not isinstance(lat, bool) and not isinstance(lon, bool)
+        and -90 <= lat <= 90 and -180 <= lon <= 180
+    )
+
+
 def handle(msg: dict) -> None:
     """Merge one AIS message into the vessel table."""
     meta = msg.get("MetaData", {})
@@ -35,7 +44,10 @@ def handle(msg: dict) -> None:
     if not mmsi or not kind:
         return
     body = msg.get("Message", {}).get(kind, {})
+    if kind == "PositionReport" and not valid_position(body.get("Latitude"), body.get("Longitude")):
+        return   # position not available: ignore rather than plot it at 91N 181E
     v = vessels.setdefault(mmsi, {"mmsi": mmsi})
+    v["heard"] = time.time()   # any message keeps the entry alive (static data may precede a position)
 
     if kind == "PositionReport":
         hdg = body.get("TrueHeading")
@@ -99,7 +111,10 @@ async def purge_stale_vessels(app: web.Application) -> None:
     while True:
         await asyncio.sleep(CLEANUP_INTERVAL)
         cutoff = time.time() - STALE_SECS
-        stale = [mmsi for mmsi, v in vessels.items() if v.get("seen", 0) < cutoff]
+        # Use "heard" (any message), not "seen" (position only), so a vessel whose
+        # static data arrived before its first position isn't purged prematurely.
+        stale = [mmsi for mmsi, v in vessels.items()
+                 if max(v.get("heard", 0), v.get("seen", 0)) < cutoff]
         for mmsi in stale:
             del vessels[mmsi]
         if stale:
@@ -110,7 +125,7 @@ async def vessels_api(request: web.Request) -> web.Response:
     cutoff = time.time() - STALE_SECS
     fresh = [
         v for v in vessels.values()
-        if v.get("lat") is not None and v.get("seen", 0) > cutoff
+        if valid_position(v.get("lat"), v.get("lon")) and v.get("seen", 0) > cutoff
     ]
     return web.json_response(fresh, headers={
         "Cache-Control": "no-store",

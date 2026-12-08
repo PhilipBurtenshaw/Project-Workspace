@@ -12,7 +12,7 @@ const DEVICE_TYPES = [
     label: "iPhone",
     hasBattery: true,
     latest: "iPhone 17 / 17 Pro",
-    note: "iPhone 18 Pro, Pro Max, and Apple's first foldable are rumored for September 2026.",
+    note: "New iPhones usually arrive each September, so check Apple's current lineup before buying — it may be newer than listed here.",
   },
   {
     id: "ipad",
@@ -26,14 +26,14 @@ const DEVICE_TYPES = [
     label: "Mac laptop",
     hasBattery: true,
     latest: "MacBook Pro / Air (M5)",
-    note: "A redesigned MacBook Pro is rumored for later this year.",
+    note: "Mac laptops are refreshed periodically — check Apple's current lineup for anything newer than listed here.",
   },
   {
     id: "mac-desktop",
     label: "Mac desktop",
     hasBattery: false,
     latest: "Mac mini / Studio / iMac (M4)",
-    note: "Refreshed Mac mini and Mac Studio (M5) are rumored for 2026.",
+    note: "Mac desktops are refreshed periodically — check Apple's current lineup for anything newer than listed here.",
   },
   {
     id: "watch",
@@ -47,21 +47,21 @@ const DEVICE_TYPES = [
     label: "AirPods",
     hasBattery: true,
     latest: "AirPods Pro 3",
-    note: "AirPods Pro 4 and an AirPods Max update are rumored to be in the works.",
+    note: "AirPods are updated on an irregular schedule — check Apple's current lineup before buying.",
   },
   {
     id: "appletv",
     label: "Apple TV",
     hasBattery: false,
     latest: "Apple TV 4K (2022)",
-    note: "A new Apple TV 4K with an A17 Pro chip is expected around September 2026 — it's been ready and waiting on the new Siri.",
+    note: "Apple TV hardware is updated infrequently — check whether a newer model has been released since this guide was written.",
   },
   {
     id: "homepod",
     label: "HomePod",
     hasBattery: false,
     latest: "HomePod / HomePod mini",
-    note: "A HomePod mini 2 and a new full-size HomePod are rumored for fall 2026, alongside the new Siri.",
+    note: "HomePod hardware is updated infrequently — check whether a newer model has been released since this guide was written.",
   },
 ];
 
@@ -375,7 +375,7 @@ export default function UpgradeAdvisor() {
                 </div>
                 {device && (
                   <div className="text-xs text-neutral-400 mt-4 leading-relaxed">
-                    Current lineup: {DEVICE_TYPES.find((d) => d.id === device)?.latest}.
+                    Latest when this guide was written: {DEVICE_TYPES.find((d) => d.id === device)?.latest}.
                     {DEVICE_TYPES.find((d) => d.id === device)?.note ? (
                       <span> {DEVICE_TYPES.find((d) => d.id === device)?.note}</span>
                     ) : null}
@@ -540,8 +540,8 @@ export default function UpgradeAdvisor() {
                 <p className="text-sm text-neutral-300 leading-relaxed">
                   {result.timingNote}{" "}
                   {result.verdict !== "upgrade"
-                    ? "If you're not in a rush, it may be worth waiting to see what's announced."
-                    : "If your current device is damaged or unreliable, don't wait on a rumor — but if it's just aging, a short wait could pay off."}
+                    ? "If you're not in a rush, check what's newest now or wait for Apple's next announcement."
+                    : "If your current device is damaged or unreliable, don't hold out for a future release — but if it's just aging, checking the newest models first could pay off."}
                 </p>
               </div>
             )}

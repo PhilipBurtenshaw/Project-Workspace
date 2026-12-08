@@ -6,8 +6,17 @@
 <title>Galactic Atlas v4.2 Foundation</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#02040a;color:#fff;font-family:Segoe UI,Arial,sans-serif}
-#hud{position:absolute;left:16px;top:16px;width:340px;max-height:calc(100vh - 32px);padding:16px;background:rgba(8,18,40,.82);border:1px solid #3aa7ff55;border-radius:14px;backdrop-filter:blur(8px);z-index:10;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
+#hud{position:absolute;left:16px;top:16px;width:340px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);padding:16px;background:rgba(8,18,40,.82);border:1px solid #3aa7ff55;border-radius:14px;backdrop-filter:blur(8px);z-index:10;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column}
 #hud h1{margin:0;color:#ffd86b;font-size:24px}
+#hudHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#hudToggle{display:none;background:#0c1830;color:#fff;border:1px solid #3aa7ff55;border-radius:6px;padding:4px 10px;font-size:13px;cursor:pointer}
+canvas{display:block;touch-action:none}
+@media (max-width:600px){
+#hud{padding:12px}
+#hud h1{font-size:20px}
+#hudToggle{display:block}
+#hud.collapsed #filterRow,#hud.collapsed #info,#hud.collapsed #hudSub{display:none}
+}
 #filterRow{margin-top:12px;display:flex;align-items:center;gap:8px;font-size:13px}
 #factionFilter{flex:1;background:#0c1830;color:#fff;border:1px solid #3aa7ff55;border-radius:6px;padding:4px 6px;font-size:13px}
 #info{margin-top:12px;padding:12px;background:#ffffff10;border-radius:8px;overflow-y:auto}
@@ -20,8 +29,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#02040a;color:#fff;fon
 </head>
 <body>
 <div id="hud">
-<h1>Galactic Atlas v4.2</h1>
-<div>Foundation Edition</div>
+<div id="hudHead"><h1>Galactic Atlas v4.2</h1><button id="hudToggle" type="button" aria-expanded="true" aria-controls="hud">Hide</button></div>
+<div id="hudSub">Foundation Edition</div>
 <div id="filterRow">
 <label for="factionFilter">Faction</label>
 <select id="factionFilter"><option value="all">All</option></select>
@@ -31,7 +40,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#02040a;color:#fff;fon
 <div id="fallback">Couldn't start the 3D renderer. Your browser or device may not support WebGL.</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <script>
+// Collapsible HUD on small screens (works even if the 3D scene fails)
+(function(){
+ const hud=document.getElementById("hud"),btn=document.getElementById("hudToggle");
+ function set(c){hud.classList.toggle("collapsed",c);btn.textContent=c?"Show":"Hide";btn.setAttribute("aria-expanded",String(!c));}
+ btn.addEventListener("click",()=>set(!hud.classList.contains("collapsed")));
+ if(window.matchMedia&&matchMedia("(max-width:600px)").matches)set(true);
+})();
+
 try {
+
+if(typeof THREE==="undefined"){
+ const e=new Error("three.js did not load");e.code="NO_THREE";throw e;
+}
 
 const infoEl = document.getElementById("info");
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -138,16 +159,34 @@ window.addEventListener("wheel",e=>{targetZ=Math.max(300,Math.min(2200,targetZ+e
 
 let drag=false,last={x:0,y:0},downPos={x:0,y:0},moved=false;
 const DRAG_THRESHOLD=4; // px of movement before a pointerdown->up counts as a drag, not a click
+// Active pointers, for two-finger pinch zoom on touch screens
+const pointers=new Map();let pinchDist=0;
+const pinchSpan=()=>{const [a,b]=[...pointers.values()];return Math.hypot(a.x-b.x,a.y-b.y);};
 
 window.onpointerdown=e=>{
  if(e.target.closest&&e.target.closest("#hud"))return; // don't rotate/pick when interacting with the HUD
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){drag=false;moved=true;pinchDist=pinchSpan();return;}
  drag=true;
  last={x:e.clientX,y:e.clientY};
  downPos={x:e.clientX,y:e.clientY};
  moved=false;
 }
-window.onpointerup=()=>{drag=false;}
+const endPointer=e=>{
+ pointers.delete(e.pointerId);
+ if(pointers.size<2)pinchDist=0;
+ if(pointers.size===1){const r=[...pointers.values()][0];last={x:r.x,y:r.y};drag=true;} // keep rotating with the remaining finger
+ else drag=false;
+};
+window.onpointerup=endPointer;
+window.onpointercancel=endPointer;
 window.onpointermove=e=>{
+ if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2&&pinchDist>0){
+  const d=pinchSpan();
+  if(d>0){targetZ=Math.max(300,Math.min(2200,targetZ*pinchDist/d));pinchDist=d;}
+  return;
+ }
  if(!drag)return;
  if(Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y)>DRAG_THRESHOLD) moved=true;
  galaxy.rotation.y+=(e.clientX-last.x)*0.003;
@@ -183,7 +222,9 @@ onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix
 
 } catch (err) {
  console.error("Galactic Atlas failed to initialize:", err);
- document.getElementById("fallback").style.display = "flex";
+ const fb=document.getElementById("fallback");
+ if(err&&err.code==="NO_THREE")fb.textContent="Couldn't load the 3D library (three.js) from the CDN. Check your internet connection or content blocker, then reload.";
+ fb.style.display = "flex";
 }
 </script>
 </body>

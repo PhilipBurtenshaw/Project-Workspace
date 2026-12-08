@@ -68,11 +68,20 @@ const ctx = canvas.getContext('2d');
 let W, H, DPR;
 function resize() {
   DPR = window.devicePixelRatio || 1;
+  const oldW = W, oldGy = (H !== undefined) ? groundY() : undefined;
   W = window.innerWidth; H = window.innerHeight;
   canvas.width = W * DPR; canvas.height = H * DPR;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   // keep catapults anchored to the new ground line / width
-  if (typeof catapults !== 'undefined') catapults.forEach(c => { c.baseX = W * c.fx; c.baseY = groundY(); });
+  if (typeof catapults !== 'undefined' && catapults) {
+    catapults.forEach(c => { c.baseX = W * c.fx; c.baseY = groundY(); });
+    // keep resting rocks on the (moved) ground and scale their x with the width
+    const gy = groundY();
+    rocks.forEach(r => {
+      if (oldW) r.x = Math.max(r.r, Math.min(W - r.r, r.x * W / oldW));
+      if (r.settled || (oldGy !== undefined && r.y + r.r >= oldGy - 1)) r.y = gy - r.r;
+    });
+  }
 }
 window.addEventListener('resize', resize);
 resize();
@@ -262,9 +271,10 @@ class Catapult {
     ctx.fillStyle = '#3d2612';
     ctx.beginPath(); ctx.arc(tip.x, tip.y, 9, 0, 7); ctx.fill();
 
-    // loaded rock preview
-    if (this.rock && this.state !== 'firing') {
-      this.rock.x = tip.x; this.rock.y = tip.y - 4;
+    // rock in the cup: drawn while loaded AND during the swing (step() moves it
+    // with the cup while firing, so only reposition it when resting)
+    if (this.rock) {
+      if (this.state !== 'firing') { this.rock.x = tip.x; this.rock.y = tip.y - 4; }
       this.rock.draw();
     }
   }
@@ -362,15 +372,20 @@ function loop(t) {
       const dist = Math.hypot(dx,dy);
       const minDist = a.r+b.r;
       if (dist < minDist && dist > 0.001) {
-        const overlap = (minDist-dist)/2;
         const nx = dx/dist, ny = dy/dist;
-        a.x -= nx*overlap; a.y -= ny*overlap;
-        b.x += nx*overlap; b.y += ny*overlap;
-        // exchange velocity component along normal (simple)
-        const avn = a.vx*nx + a.vy*ny;
-        const bvn = b.vx*nx + b.vy*ny;
-        a.vx += (bvn-avn)*nx*0.5; a.vy += (bvn-avn)*ny*0.5;
-        b.vx += (avn-bvn)*nx*0.5; b.vy += (avn-bvn)*ny*0.5;
+        // separate in proportion to inverse mass (heavier rocks move less)
+        const ima = 1/a.mass, imb = 1/b.mass, imSum = ima + imb;
+        const overlap = minDist - dist;
+        a.x -= nx*overlap*ima/imSum; a.y -= ny*overlap*ima/imSum;
+        b.x += nx*overlap*imb/imSum; b.y += ny*overlap*imb/imSum;
+        // mass-weighted impulse along the normal, only if approaching
+        const rel = (b.vx-a.vx)*nx + (b.vy-a.vy)*ny;
+        if (rel < 0) {
+          const ROCK_RESTITUTION = 0.3;
+          const j = -(1 + ROCK_RESTITUTION) * rel / imSum;
+          a.vx -= j*ima*nx; a.vy -= j*ima*ny;
+          b.vx += j*imb*nx; b.vy += j*imb*ny;
+        }
         a.settled = false; b.settled = false;
       }
     }

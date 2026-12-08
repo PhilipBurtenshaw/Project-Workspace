@@ -398,7 +398,17 @@ let board = []; // ROWS x COLS letters
 let currentRow = 0, currentCol = 0;
 let running = false;
 let keyStatus = {};
+const STATS_KEY = 'wordle-stats';
 let stats = { played: 0, wins: 0, streak: 0, maxStreak: 0 };
+try {
+  const saved = JSON.parse(localStorage.getItem(STATS_KEY));
+  if (saved && typeof saved === 'object') {
+    for (const k in stats) if (Number.isFinite(saved[k]) && saved[k] >= 0) stats[k] = Math.floor(saved[k]);
+  }
+} catch (e) { /* storage unavailable or corrupt: start fresh */ }
+function saveStats() {
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* storage unavailable */ }
+}
 
 const boardEl = document.getElementById('board');
 const toastEl = document.getElementById('toast');
@@ -590,8 +600,10 @@ function finishGame(won, rowIndex) {
     stats.streak++;
     stats.maxStreak = Math.max(stats.maxStreak, stats.streak);
   } else {
+    GameHub.recordPlay('wordle');
     stats.streak = 0;
   }
+  saveStats();
   updateStatsHUD();
 
   const messages = ['GENIUS', 'MAGNIFICENT', 'IMPRESSIVE', 'SPLENDID', 'GREAT', 'PHEW'];
@@ -645,6 +657,7 @@ document.addEventListener('keydown', e => {
 
 buildBoard();
 buildKeyboard();
+updateStatsHUD();
 </script>
 </body>
 </html>

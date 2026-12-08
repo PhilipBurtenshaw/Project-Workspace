@@ -63,6 +63,9 @@ def simulate(start_compound: str = "soft") -> None:
         lap_time = c["base_time"] + degradation + random.uniform(-0.1, 0.1)
 
         event = ""
+        # Snapshot the tyre that actually ran this lap, so a pit-lap row shows
+        # the old compound's age/wear next to its own lap time.
+        row_label, row_age, row_wear = c["label"], tyre_age + 1, tyre_wear
 
         # Pit decision: compare the projected cost of staying out for the
         # rest of the race against pitting now (pit loss + fresh tyres).
@@ -84,7 +87,7 @@ def simulate(start_compound: str = "soft") -> None:
             total_time += lap_time
             tyre_age += 1
 
-        print(f"{lap:<5} {COMPOUNDS[compound]['label']:<10} {tyre_age:<10} {tyre_wear:<8.1f} {lap_time:>9.3f}s  {event}")
+        print(f"{lap:<5} {row_label:<10} {row_age:<10} {row_wear:<8.1f} {lap_time:>9.3f}s  {event}")
 
     print("-" * 60)
     print(f"Total race time : {total_time:.1f}s  ({total_time/60:.2f} min)")

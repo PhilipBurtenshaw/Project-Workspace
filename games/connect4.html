@@ -431,14 +431,17 @@ function checkWin(r, c) {
     document.getElementById('status-bar').textContent = `🏆 ${name} WINS!`;
     gameOver = true;
     if (currentPlayer === 1) { score1++; document.getElementById('score1').textContent = score1; }
-    if (currentPlayer === 1 || !aiEnabled) GameHub.recordWin('connect4');
     else { score2++; document.getElementById('score2').textContent = score2; }
+    // Hub "wins" = human beating the AI; other results (AI wins, 2-player games) count as plays.
+    if (currentPlayer === 1 && aiEnabled) GameHub.recordWin('connect4');
+    else GameHub.recordPlay('connect4');
     return;
   }
   if (board[0].every(c => c !== 0)) {
     document.getElementById('status-bar').style.color = 'var(--dim)';
     document.getElementById('status-bar').textContent = 'DRAW — THE GRID IS FULL';
     gameOver = true;
+    GameHub.recordPlay('connect4');
     return;
   }
   currentPlayer = currentPlayer === 1 ? 2 : 1;

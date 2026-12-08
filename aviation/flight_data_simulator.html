@@ -118,6 +118,24 @@ body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:12p
 input[type=range]{-webkit-appearance:none;appearance:none;width:100px;height:3px;background:var(--border);border-radius:2px;outline:none;}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;border-radius:50%;background:var(--accent);cursor:pointer;}
 #spd-val{font-size:9px;color:var(--amber);min-width:24px;}
+
+/* Narrow screens: wrap the stats, stack the panels, let wide tables scroll sideways */
+@media (max-width:760px){
+  #hdr{flex-wrap:wrap;gap:6px;}
+  #stats-bar{grid-template-columns:repeat(3,1fr);}
+  #main{grid-template-columns:1fr;}
+  #main>.panel{grid-row:auto!important;grid-column:auto!important;}
+  .pbody{overflow-x:auto;}
+  #sel-wrap{grid-template-columns:1fr;}
+  #ctrl-bar{flex-wrap:wrap;}
+  .ctrl-group{flex-wrap:wrap;}
+  .ctrl-sep{display:none;}
+}
+@media (max-width:420px){
+  #stats-bar{grid-template-columns:repeat(2,1fr);}
+  #apt-status{grid-template-columns:repeat(2,1fr)!important;}
+  .panel .pbody[style*="grid-template-columns"]{grid-template-columns:1fr!important;}
+}
 </style>
 </head>
 <body>
@@ -232,7 +250,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height
 <!-- CONTROL BAR -->
 <div id="ctrl-bar">
   <div class="ctrl-group"><span class="ctrl-lbl">SPEED</span>
-    <input type="range" min="1" max="30" value="5" id="sim-speed" oninput="SIM_SPEED=+this.value;document.getElementById('spd-val').textContent=this.value+'×'">
+    <input type="range" min="1" max="120" value="5" id="sim-speed" oninput="SIM_SPEED=+this.value;document.getElementById('spd-val').textContent=this.value+'×'">
     <span id="spd-val">5×</span>
   </div>
   <div class="ctrl-sep"></div>
@@ -286,7 +304,41 @@ const DESTS = ['EGLL','EGSS','EGCC','EGKK','LFPG','EDDF','LEBL','LEMD','EBBR','K
 const DEST_NAMES = {EGLL:'Heathrow',EGSS:'Stansted',EGCC:'Manchester',EGKK:'Gatwick',LFPG:'Paris CDG',EDDF:'Frankfurt',LEBL:'Barcelona',LEMD:'Madrid',EBBR:'Brussels',KJFK:'New York',KORD:'Chicago',KBOS:'Boston',CYYZ:'Toronto',LIRF:'Rome',LOWW:'Vienna',EPWA:'Warsaw'};
 
 const AIRLINES = ['EI','RYR','BAW','AFR','EZY','DLH','IBE','VLG','AUA','LOT','SAS','KLM','TAP','AAL','UAL','DAL'];
-const WP_CHAIN = ['DOGAL','LIFFY','PEPOD','ROSUN','DAWLY','AIRTN','BCN','MADOG','BIG','OCKAM'];
+// Waypoints and destination airports (same fixes as atc_core.js)
+const WP_POSITIONS={
+  DOGAL:{lat:53.10,lon:-5.80},LIFFY:{lat:52.80,lon:-5.40},PEPOD:{lat:52.50,lon:-4.90},
+  ROSUN:{lat:52.20,lon:-4.40},DAWLY:{lat:51.90,lon:-3.80},AIRTN:{lat:51.80,lon:-3.20},
+  BCN:{lat:51.72,lon:-2.66},MADOG:{lat:51.65,lon:-2.10},BIG:{lat:51.33,lon:-0.90},OCKAM:{lat:51.30,lon:-0.45},
+  SFD:{lat:51.00,lon:-0.12},HON:{lat:51.01,lon:0.22},TINAN:{lat:51.60,lon:0.40},
+  BURAK:{lat:51.30,lon:-6.80},BUNSA:{lat:50.80,lon:-4.00},TAKAS:{lat:49.50,lon:-5.00},SOVAT:{lat:48.00,lon:-3.00},
+  TOLNA:{lat:46.00,lon:-2.00},AMVAR:{lat:43.50,lon:-2.50},GAPLI:{lat:55.50,lon:-10.00},MIMKU:{lat:57.00,lon:-12.00},
+  EGLL:{lat:51.477,lon:-0.461},EGSS:{lat:51.885,lon:0.235},EGCC:{lat:53.365,lon:-2.272},EGKK:{lat:51.148,lon:-0.190},
+  LFPG:{lat:49.009,lon:2.548},EDDF:{lat:50.037,lon:8.562},LEBL:{lat:41.297,lon:2.078},LEMD:{lat:40.472,lon:-3.561},
+  EBBR:{lat:50.901,lon:4.484},KJFK:{lat:40.641,lon:-73.779},KORD:{lat:41.974,lon:-87.906},KBOS:{lat:42.364,lon:-71.005},
+  CYYZ:{lat:43.677,lon:-79.630},LIRF:{lat:41.800,lon:12.238},LOWW:{lat:48.110,lon:16.570},EPWA:{lat:52.165,lon:20.967},
+};
+// En-route fixes flown from Ireland to each destination (the origin airport is prepended)
+const DEST_FIXES={
+  EGLL:['PEPOD','ROSUN','DAWLY','AIRTN','BCN','MADOG','BIG','OCKAM'],
+  EGSS:['PEPOD','ROSUN','MADOG','BIG'],
+  EGCC:['DOGAL'],
+  EGKK:['PEPOD','ROSUN','BCN','SFD'],
+  LFPG:['PEPOD','BUNSA','TAKAS','SOVAT'],
+  EDDF:['PEPOD','BCN','HON','TINAN'],
+  LEBL:['BURAK','TAKAS','SOVAT','TOLNA','AMVAR'],
+  LEMD:['BURAK','TAKAS','SOVAT','TOLNA','AMVAR'],
+  EBBR:['PEPOD','BCN','MADOG','TINAN'],
+  KJFK:['GAPLI','MIMKU'],KORD:['GAPLI','MIMKU'],KBOS:['GAPLI','MIMKU'],CYYZ:['GAPLI','MIMKU'],
+  LIRF:['PEPOD','BCN','HON','TINAN'],LOWW:['PEPOD','BCN','HON','TINAN'],EPWA:['PEPOD','BCN','HON','TINAN'],
+};
+function wpPos(name){ return AIRPORTS[name]||WP_POSITIONS[name]; }
+function distNm(lat1,lon1,lat2,lon2){ return Math.hypot((lon2-lon1)*Math.cos(lat1*Math.PI/180),lat2-lat1)*60; }
+function randomSquawk(){ // octal digits only; never the reserved 7500/7600/7700 (or 0000)
+  let sq;
+  do sq=Array.from({length:4},()=>Math.floor(Math.random()*8)).join('');
+  while(['7500','7600','7700','0000'].includes(sq));
+  return sq;
+}
 
 // ── FLEET ───────────────────────────────────────────────────
 let fleet=[], selected=null, SIM_TIME=7*3600, SIM_SPEED=5;
@@ -331,44 +383,48 @@ function pickAirline(type){
 let csCounters={};
 function genCS(prefix){ csCounters[prefix]=(csCounters[prefix]||100)+Math.floor(Math.random()*5)+1; return prefix+csCounters[prefix]; }
 
-// Position update: 1 kt = 1/216000 degrees of latitude per second in real time.
-// The sim moves traffic SIM_POS_SCALE times faster so aircraft visibly cross the radar.
-const SIM_POS_SCALE=62.2;
-const DEG_PER_KT_PER_SEC=SIM_POS_SCALE/216000;   // ~0.000288
+// Position update: 1 kt = 1/216000 degrees of latitude per second of sim time. Movement,
+// turns, climbs and acceleration all share the sim clock; SPEED (SIM_SPEED) is the only time compression.
+const DEG_PER_KT_PER_SEC=1/216000;
 class Flight {
-  constructor(){
+  // atStart=true spawns a fresh departure at the origin airport
+  constructor(atStart){
     const type=pickType();
     const perf=AC_TYPES[type];
     const al=pickAirline(type);
     const originKey=Object.keys(AIRPORTS)[Math.floor(Math.random()*Object.keys(AIRPORTS).length)];
     const origin=AIRPORTS[originKey];
     const dest=DESTS[Math.floor(Math.random()*DESTS.length)];
-    const progress=Math.random();
-    const wIdx=Math.floor(progress*WP_CHAIN.length);
-    const wpName=WP_CHAIN[wIdx];
-    const wpCoords=WP_POSITIONS[wpName]||{lat:origin.lat,lon:origin.lon};
+    // Each flight flies its own route: origin -> en-route fixes -> destination
+    this.route=[originKey,...(DEST_FIXES[dest]||[]),dest];
+    // wpIdx = index of the last fix passed; the flight steers for route[wpIdx+1]
+    const wIdx=atStart?0:Math.floor(Math.random()*(this.route.length-1));
+    const progress=wIdx/(this.route.length-1);
+    const wpCoords=wpPos(this.route[wIdx])||{lat:origin.lat,lon:origin.lon};
 
     this.callsign=genCS(al);
     this.type=type;
     this.perf=perf;
     this.origin=originKey;
     this.dest=dest;
-    this.lat=wpCoords.lat+(Math.random()-.5)*.2;
-    this.lon=wpCoords.lon+(Math.random()-.5)*.2;
+    const jitter=wIdx===0?0.02:0.2;
+    this.lat=wpCoords.lat+(Math.random()-.5)*jitter;
+    this.lon=wpCoords.lon+(Math.random()-.5)*jitter;
     let tAlt=perf.cruiseFL*100;
-    let cAlt=progress<.1?4000+Math.random()*8000:progress>.85?6000+Math.random()*8000:tAlt+(Math.random()-.5)*2000;
+    let cAlt=wIdx===0?(atStart?1500:4000+Math.random()*8000):progress>.85?6000+Math.random()*8000:tAlt+(Math.random()-.5)*2000;
     this.alt=Math.max(1000,cAlt);
-    this.targetAlt=progress<.1?tAlt:progress>.85?3000:tAlt;
-    this.hdg=90+Math.random()*60;
+    this.targetAlt=tAlt;
+    this.wpIdx=wIdx;
+    const nxt=wpPos(this.route[wIdx+1]);
+    this.hdg=nxt?(Math.atan2((nxt.lon-this.lon)*Math.cos(this.lat*Math.PI/180),nxt.lat-this.lat)*180/Math.PI+360)%360:90;
     this.targetHdg=this.hdg;
-    this.spd=progress<.1?220:perf.cruiseKt+(Math.random()-.5)*20;
+    this.spd=wIdx===0?(atStart?160:220):perf.cruiseKt+(Math.random()-.5)*20;
+    this.targetSpd=perf.cruiseKt;
     this.vs=0;
-    this.squawk=Array.from({length:4},()=>Math.floor(Math.random()*8)).join(''); // octal digits only
+    this.squawk=randomSquawk();
     this.emergency=false;
     this.holding=false;
     this.trail=[];
-    this.routeProgress=progress;
-    this.wpIdx=wIdx;
     this.age=0;
     // Altitude profile history
     this.altHistory=[{t:0,alt:this.alt}];
@@ -383,10 +439,39 @@ class Flight {
     return 'cruise';
   }
   get fl(){ return Math.round(this.alt/100).toString().padStart(3,'0'); }
-  get mach(){ return (this.spd/573).toFixed(2); }
+  // Mach = TAS / local speed of sound (ISA): a = 38.967854*sqrt(T[K]) kt, T falls 1.98 K per 1,000 ft
+  // up to the tropopause (36,089 ft, 216.65 K) and is constant above it. GS is used as TAS here.
+  get mach(){
+    const T=Math.max(216.65,288.15-0.0019812*this.alt);
+    return (this.spd/(38.967854*Math.sqrt(T))).toFixed(2);
+  }
+  // Distance (nm) still to fly along the route to the destination
+  get remainingNm(){
+    let nm=0,lat=this.lat,lon=this.lon;
+    for(let i=this.wpIdx+1;i<this.route.length;i++){
+      const w=wpPos(this.route[i]); if(!w) continue;
+      nm+=distNm(lat,lon,w.lat,w.lon); lat=w.lat; lon=w.lon;
+    }
+    return nm;
+  }
+  get arrived(){ return this.wpIdx>=this.route.length-1 || (this.remainingNm<5 && this.alt<1500); }
   advance(dt){
     this.age+=dt;
-    // Auto-steer
+    // Steer for the next fix on the route (or the destination once the last fix is passed)
+    const nxt=wpPos(this.route[Math.min(this.wpIdx+1,this.route.length-1)]);
+    if(nxt){
+      const dx=(nxt.lon-this.lon)*Math.cos(this.lat*Math.PI/180), dy=nxt.lat-this.lat;
+      this.targetHdg=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
+      // Capture the fix within ~6 nm; the destination itself only once low enough to land
+      const isDest=this.wpIdx+1>=this.route.length-1;
+      if(Math.hypot(dx,dy)<0.1 && (!isDest || this.alt<1500)) this.wpIdx++;
+    }
+    // Descent planning: ~3° path (300 ft/nm) to the destination
+    const rem=this.remainingNm;
+    const profile=rem*300;
+    if(profile<this.targetAlt) this.targetAlt=Math.max(0,profile);
+    if(rem<40 && this.alt<12000) this.targetSpd=Math.min(this.targetSpd,rem<15?180:250);
+    // Turn (standard rate 3°/s)
     const err=((this.targetHdg-this.hdg+540)%360)-180;
     if(Math.abs(err)>.3) this.hdg=(this.hdg+Math.sign(err)*Math.min(3*dt,Math.abs(err))+360)%360;
     // Altitude
@@ -395,29 +480,22 @@ class Flight {
       const vs=Math.sign(da)*Math.min(da>0?this.perf.climbFpm:this.perf.descFpm,Math.abs(da)*60);
       this.vs=vs; this.alt=Math.max(0,this.alt+vs*dt/60);
     } else this.vs=0;
-    // Speed
-    if(Math.abs(this.perf.cruiseKt-this.spd)>2) this.spd+=Math.sign(this.perf.cruiseKt-this.spd)*Math.min(3,Math.abs(this.perf.cruiseKt-this.spd))*dt/60;
+    // Speed (~2 kt/s; the old code had a stray /60)
+    const ds=this.targetSpd-this.spd;
+    if(Math.abs(ds)>2) this.spd+=Math.sign(ds)*Math.min(2*dt,Math.abs(ds));
     // Move
     const deg=this.spd*DEG_PER_KT_PER_SEC;
     const r=this.hdg*Math.PI/180;
     this.lat+=Math.cos(r)*deg*dt;
     this.lon+=Math.sin(r)*deg*dt/Math.cos(this.lat*Math.PI/180);
-    // Alt history
-    if(TICK%10===0) this.altHistory.push({t:this.age,alt:this.alt});
+    // Alt history (one sample per 30 s of sim time)
+    this._histT=(this._histT||0)+dt;
+    if(this._histT>=30){ this._histT=0; this.altHistory.push({t:this.age,alt:this.alt}); }
     if(this.altHistory.length>60) this.altHistory.shift();
-    this.routeProgress+=dt/(3600*2);
-    if(this.routeProgress>1) this.routeProgress=0;
     this.trail.push({lat:this.lat,lon:this.lon});
     if(this.trail.length>8) this.trail.shift();
   }
 }
-
-// Waypoint positions for spawn
-const WP_POSITIONS={
-  DOGAL:{lat:53.10,lon:-5.80},LIFFY:{lat:52.80,lon:-5.40},PEPOD:{lat:52.50,lon:-4.90},
-  ROSUN:{lat:52.20,lon:-4.40},DAWLY:{lat:51.90,lon:-3.80},AIRTN:{lat:51.80,lon:-3.20},
-  BCN:{lat:51.72,lon:-2.66},MADOG:{lat:51.65,lon:-2.10},BIG:{lat:51.33,lon:-0.90},OCKAM:{lat:51.30,lon:-0.45}
-};
 
 // Init fleet
 function initFleet(){
@@ -620,15 +698,15 @@ function renderSelected(){
   // Route waypoints
   const rtl=document.getElementById('route-tl');
   rtl.innerHTML='';
-  WP_CHAIN.forEach((wp,i)=>{
-    const status=i<ac.wpIdx?'passed':i===ac.wpIdx?'active':'ahead';
+  ac.route.forEach((wp,i)=>{
+    const status=i<=ac.wpIdx?'passed':i===ac.wpIdx+1?'active':'ahead';
     const col=status==='active'?'var(--amber)':status==='passed'?'#1a2540':'#3a4a6a';
     const d=document.createElement('div');d.className='rtl-row';
     d.innerHTML=`<div class="rtl-dot" style="background:${col}"></div>
 <span class="rtl-name ${status}">${wp}</span>
-<span class="rtl-eta">${status==='passed'?'✓':status==='active'?'▶ NOW':'—'}</span>`;
+<span class="rtl-eta">${status==='passed'?'✓':status==='active'?'▶ NEXT':'—'}</span>`;
     rtl.appendChild(d);
-    if(i<WP_CHAIN.length-1){const l=document.createElement('div');l.className='rtl-line';rtl.appendChild(l);}
+    if(i<ac.route.length-1){const l=document.createElement('div');l.className='rtl-line';rtl.appendChild(l);}
   });
 }
 
@@ -701,8 +779,20 @@ function loop(ts){
   // FPS
   fpsCount++;
   if(ts-fpsTs>1000){ fpsVal=fpsCount;fpsCount=0;fpsTs=ts;document.getElementById('fps-display').textContent=fpsVal+' fps'; }
-  // Advance
-  fleet.forEach(a=>a.advance(dtSim));
+  // Advance (in steps of at most 2 s of sim time so high SPEED stays stable)
+  const nSteps=Math.max(1,Math.ceil(dtSim/2));
+  for(let i=0;i<nSteps;i++) fleet.forEach(a=>a.advance(dtSim/nSteps));
+  // Retire flights that have landed and replace each with a fresh departure
+  const landed=fleet.filter(a=>a.arrived);
+  if(landed.length){
+    fleet=fleet.filter(a=>!a.arrived);
+    landed.forEach(a=>{
+      addAlert('ok',a.callsign,'Landed '+a.dest+(DEST_NAMES[a.dest]?' ('+DEST_NAMES[a.dest]+')':'')+' — flight complete');
+      if(selected===a.callsign) selectFlight(a.callsign); // deselect
+      const nf=new Flight(true); fleet.push(nf);
+      addAlert('info',nf.callsign,'Departing '+nf.origin+' for '+nf.dest+' ('+nf.type+')');
+    });
+  }
   maybeAlert();
   // UI at 10fps
   if(TICK%3===0){

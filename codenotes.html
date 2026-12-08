@@ -236,6 +236,7 @@ main {
   cursor: pointer;
   user-select: none;
 }
+.note-header:focus-visible { outline: 2px solid var(--border2); outline-offset: -2px; }
 
 .note-lang-badge {
   font-family: var(--mono);
@@ -572,7 +573,7 @@ code { font-family: var(--mono); }
     </svg>
     <input id="search" type="text" aria-label="Search notes" placeholder="Search notes, tags, code…">
   </div>
-  <button class="btn-new-note" onclick="openModal()">
+  <button class="btn-new-note" onclick="openModal()" title="New note (Alt+N)">
     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
       <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
     </svg>
@@ -845,7 +846,7 @@ function makeNoteCard(note) {
   const dateStr = new Date(note.created).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
 
   card.innerHTML = `
-    <div class="note-header" onclick="toggleCard('${note.id}')">
+    <div class="note-header" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('${note.id}')" onkeydown="cardHeaderKey(event, '${note.id}')">
       <div class="note-lang-badge" style="background:${cfg.bg};color:${cfg.color}">${cfg.label}</div>
       <div class="note-title-group">
         <div class="note-title">${escHtml(note.title)}</div>
@@ -884,7 +885,15 @@ function renderStats() {
 // ── ACTIONS ────────────────────────────────────────────────
 function toggleCard(id) {
   const card = document.querySelector(`.note-card[data-id="${id}"]`);
-  if (card) card.classList.toggle('open');
+  if (!card) return;
+  const open = card.classList.toggle('open');
+  const header = card.querySelector('.note-header');
+  if (header) header.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function cardHeaderKey(e, id) {
+  if (e.target !== e.currentTarget) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(id); }
 }
 
 function copyCode(id) {
@@ -970,14 +979,23 @@ function escHtml(str) {
 // ── KEYBOARD SHORTCUTS ─────────────────────────────────────
 document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); document.getElementById('search').focus(); }
-  if ((e.metaKey || e.ctrlKey) && e.key === 'n') { e.preventDefault(); openModal(); }
+  // Alt+N (Ctrl/Cmd+N is reserved by the browser for a new window). Uses e.code
+  // so it also works on macOS, where Option+N types a dead key.
+  if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyN') { e.preventDefault(); openModal(); }
   if (e.key === 'Escape') closeModal();
 });
 
 document.getElementById('search').addEventListener('input', renderAll);
 
-// ── SEED NOTES (only if empty) ─────────────────────────────
-if (notes.length === 0) {
+// ── SEED NOTES (first visit only) ──────────────────────────
+// A "seeded" flag stops the samples coming back after the user deletes every note.
+const SEEDED_KEY = STORAGE_KEY + '-seeded';
+let shouldSeed = false;
+try {
+  shouldSeed = !localStorage.getItem(SEEDED_KEY) && localStorage.getItem(STORAGE_KEY) === null;
+  localStorage.setItem(SEEDED_KEY, '1');
+} catch { shouldSeed = notes.length === 0; }
+if (shouldSeed && notes.length === 0) {
   notes = [
     {
       id: '1', lang: 'python', tag: 'loops',

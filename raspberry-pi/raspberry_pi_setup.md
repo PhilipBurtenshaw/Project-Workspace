@@ -54,7 +54,8 @@ sudo modprobe -r dvb_usb_rtl28xxu 2>/dev/null || true
 
 ```bash
 # Install FlightAware's PiAware repo
-curl -L https://flightaware.com/adsb/piaware/files/packages/pool/piaware/p/piaware-support/piaware-repository_9.0_all.deb   # check flightaware.com/adsb/piaware/install for the current version -o /tmp/piaware.deb
+# (check flightaware.com/adsb/piaware/install for the current version of this .deb)
+curl -L -o /tmp/piaware.deb https://flightaware.com/adsb/piaware/files/packages/pool/piaware/p/piaware-support/piaware-repository_9.0_all.deb
 sudo dpkg -i /tmp/piaware.deb
 sudo apt update
 
@@ -81,6 +82,14 @@ are in range.
 
 This script reads dump1090's JSON feed and outputs data compatible
 with the Irish ATC simulator's format.
+
+> **Python packages and `sudo`/systemd:** packages installed with
+> `pip3 install --user` (or into a virtualenv) are only visible to the user
+> that installed them. If you run the script with `sudo python3 ...` or from a
+> systemd service as a different user, it won't find them. Install
+> system-wide so every user (including root) sees it — on Raspberry Pi OS
+> Bookworm: `sudo apt install python3-websockets` — or, if you use a venv,
+> point `ExecStart=` / `sudo` at that venv's `bin/python3` explicitly.
 
 ```python
 #!/usr/bin/env python3
@@ -194,9 +203,9 @@ def run_websocket_server(port):
     """Serve aircraft data over WebSocket for browser consumption."""
     try:
         import asyncio
-        import websockets  # pip3 install websockets
+        import websockets  # sudo apt install python3-websockets (see note above)
     except ImportError:
-        print("Install websockets: pip3 install websockets")
+        print("Install websockets: sudo apt install python3-websockets  (or pip into the venv you run this with)")
         sys.exit(1)
 
     async def handler(ws):
@@ -246,9 +255,23 @@ if __name__ == "__main__":
 To inject real ADS-B data into `irish_atc_simulator.html`, add this snippet
 just before the closing `</script>` tag:
 
+> **`ws://` vs `https://`:** browsers block plain `ws://` connections from a
+> page loaded over `https://` (mixed content). Load the simulator over
+> `http://` from the Pi (Step 6) or locally, or put the bridge behind TLS and
+> use `wss://`.
+>
+> **Callsigns are untrusted input** (they come straight off the radio). The
+> snippet below sanitises them; if the simulator puts callsigns into the page
+> with `innerHTML`, pass them through `escapeHTML()` there too.
+
 ```javascript
 // Connect to Raspberry Pi ADS-B WebSocket feed
 const WS_URL = 'ws://raspberrypi.local:8765'; // change to your Pi's hostname/IP
+
+// Radio data is untrusted: escape before any innerHTML, and keep callsigns to A-Z/0-9/-
+const escapeHTML = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cleanCallsign = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8) || 'UNKNOWN';
 
 function connectADSB() {
   const ws = new WebSocket(WS_URL);
@@ -258,6 +281,7 @@ function connectADSB() {
     if (msg.type !== 'aircraft_update') return;
     // Merge live aircraft into fleet
     msg.aircraft.forEach(liveAC => {
+      liveAC.callsign = cleanCallsign(liveAC.callsign);
       const existing = fleet.find(a => a.callsign === liveAC.callsign);
       if (existing) {
         // Update position

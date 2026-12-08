@@ -1,3 +1,11 @@
+# TEMPLATE -- this repo does NOT include the app this unit runs.
+# It expects you to provide, in WorkingDirectory (default /home/pi/meal-display):
+#   app.py     -- your display program (run with /usr/bin/python3)
+#   meals.csv  -- the meal data app.py reads
+# Neither file exists here yet; create them (or edit the paths below) before
+# installing:  sudo cp meal-display.service /etc/systemd/system/ &&
+#              sudo systemctl daemon-reload && sudo systemctl enable --now meal-display
+#
 [Unit]
 Description=Meal Tonight Display
 After=network-online.target

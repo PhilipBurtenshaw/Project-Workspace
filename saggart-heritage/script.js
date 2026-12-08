@@ -21,9 +21,26 @@
     const btn = item.querySelector('.tl-btn');
     if(!btn) return;
     btn.setAttribute('aria-expanded', 'false');
+    const body = item.querySelector('.tl-body');
+    if(body){
+      // After the open animation, drop the inline px height so content can grow freely.
+      body.addEventListener('transitionend', e => {
+        if(e.propertyName === 'max-height') body.style.maxHeight = '';
+      });
+    }
     btn.addEventListener('click', () => {
       const open = !item.classList.contains('open');
-      item.classList.toggle('open', open);
+      if(body){
+        const animated = parseFloat(getComputedStyle(body).transitionDuration) > 0;
+        // Animate between 0 and the content's real height instead of a fixed cap
+        body.style.maxHeight = open ? '0px' : body.scrollHeight + 'px';
+        item.classList.toggle('open', open);
+        void body.offsetHeight; // force reflow so the transition starts from the value above
+        body.style.maxHeight = open ? body.scrollHeight + 'px' : '0px';
+        if(!animated) body.style.maxHeight = '';
+      } else {
+        item.classList.toggle('open', open);
+      }
       btn.setAttribute('aria-expanded', String(open));
     });
   });

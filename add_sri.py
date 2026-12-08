@@ -47,11 +47,14 @@ def sri_for(url, algo="sha384"):
 
 
 def attr(tag, name):
-    m = re.search(rf'\b{name}\s*=\s*"([^"]*)"', tag, re.I)
-    return m.group(1) if m else None
+    """Value of attribute `name` in `tag`, whether double- or single-quoted."""
+    m = re.search(rf"""(?<![\w-]){name}\s*=\s*(?:"([^"]*)"|'([^']*)')""", tag, re.I)
+    if not m:
+        return None
+    return m.group(1) if m.group(1) is not None else m.group(2)
 
 
-def process(text, path, apply, report):
+def process(text, path, report):
     def repl(m):
         tag = m.group(0)
         kind = m.group(1).lower()
@@ -80,7 +83,8 @@ def process(text, path, apply, report):
             report.append(f"  pinned {url} -> {new_url}")
         extra = f' integrity="{digest}"' + ("" if re.search(r"\bcrossorigin\b", tag, re.I) else ' crossorigin="anonymous"')
         report.append(f"  + {path.name}: {new_url}")
-        return tag[:-1].rstrip() + extra + ">"
+        end = "/>" if tag.endswith("/>") else ">"
+        return tag[: -len(end)].rstrip() + extra + (" />" if end == "/>" else ">")
     return TAG.sub(repl, text)
 
 
@@ -92,16 +96,19 @@ def main():
     for path in sorted(ROOT.rglob("*.html")):
         if any(part.startswith("_backup") for part in path.parts):
             continue
-        text = path.read_text(encoding="utf-8")
+        # newline="" keeps the file's own line endings (CRLF or LF) untouched
+        with open(path, encoding="utf-8", newline="") as f:
+            text = f.read()
         report = []
-        new = process(text, path, args.apply, report)
+        new = process(text, path, report)
         if report:
             print(path.relative_to(ROOT))
             print("\n".join(report))
         if new != text:
             changed += 1
             if args.apply:
-                path.write_text(new, encoding="utf-8")
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.write(new)
     print(f"\n{changed} file(s) {'updated' if args.apply else 'would change'}."
           + ("" if args.apply else "  Re-run with --apply to write."))
 

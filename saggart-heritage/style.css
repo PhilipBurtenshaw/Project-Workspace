@@ -360,7 +360,8 @@
     transition:max-height .35s ease;
     padding-left:1.1rem;
   }
-  .tl-item.open .tl-body{max-height:700px;}
+  /* No fixed cap (long entries were clipped at 700px); script.js animates to the real scrollHeight. */
+  .tl-item.open .tl-body{max-height:none;}
   .tl-body p{
     color:var(--vellum-dim);
     font-size:0.96rem;

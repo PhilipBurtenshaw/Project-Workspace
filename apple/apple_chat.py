@@ -8,12 +8,13 @@ from openai import OpenAI
 # ---------- CONFIG ----------
 
 API_KEY = os.getenv("OPENAI_API_KEY")
-if not API_KEY:
-    raise EnvironmentError("OPENAI_API_KEY environment variable is not set.")
 
-client = OpenAI(api_key=API_KEY, timeout=60.0, max_retries=2)
+# Created in __main__ once the key is confirmed, so a missing key can be
+# reported in a Tk dialog instead of crashing before the window appears.
+client = None  # type: OpenAI | None
 
-HISTORY_FILE = "chat_history.json"
+# Stored next to this script, regardless of the current working directory.
+HISTORY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat_history.json")
 MAX_HISTORY_PAIRS = 20      # keep the last N user/assistant exchanges in memory
                              # (system prompt always stays at index 0)
 
@@ -101,12 +102,16 @@ class AppleChatGUI:
             "AirPods":     "Compare AirPods models and recommend one.",
         }
 
+        self.product_btns: list[tk.Button] = []
+        self.busy = False
         for name, prompt in products.items():
-            tk.Button(
+            btn = tk.Button(
                 sidebar, text=name, bg="#3a3a3c", fg="white",
                 font=("Helvetica", 12),
                 command=lambda p=prompt: self.send_product_prompt(p)
-            ).pack(fill=tk.X, padx=10, pady=5)
+            )
+            btn.pack(fill=tk.X, padx=10, pady=5)
+            self.product_btns.append(btn)
 
         # ---------- CHAT AREA ----------
         chat_frame = tk.Frame(main_frame)
@@ -177,18 +182,25 @@ class AppleChatGUI:
 
     def _set_input_enabled(self, enabled: bool) -> None:
         """Disable input while waiting for a response so the user can't double-send."""
+        self.busy = not enabled
         state = "normal" if enabled else "disabled"
         self.entry.config(state=state)
         self.send_btn.config(state=state)
+        for btn in self.product_btns:
+            btn.config(state=state)
 
     # ---------- PRODUCT BUTTON HANDLER ----------
 
     def send_product_prompt(self, prompt: str) -> None:
+        if self.busy:
+            return
         self._dispatch(prompt)
 
     # ---------- SEND MESSAGE ----------
 
     def send_message(self, event=None) -> None:
+        if self.busy:
+            return
         user_input = self.entry.get().strip()
         if not user_input:
             return
@@ -246,6 +258,16 @@ class AppleChatGUI:
 
 if __name__ == "__main__":
     root = tk.Tk()
+    if not API_KEY:
+        root.withdraw()
+        messagebox.showerror(
+            "Missing API key",
+            "The OPENAI_API_KEY environment variable is not set.\n\n"
+            "Set it and start the app again.",
+        )
+        root.destroy()
+        raise SystemExit(1)
+    client = OpenAI(api_key=API_KEY, timeout=60.0, max_retries=2)
     root.geometry("800x500")
     app = AppleChatGUI(root)
     root.mainloop()

@@ -11,10 +11,10 @@ A collection of small browser games with a shared hub. Nothing to install: open
 | Tetris | `tetris.html` | High score |
 | Breakout | `breakout.html` | High score |
 | Brickfall | `brickfall.html` | High score |
-| Connect 4 | `connect4.html` | Wins |
-| Wordle | `wordle.html` | Wins |
+| Connect 4 | `connect4.html` | Wins (beating the AI) |
+| Wordle | `wordle.html` | Wins (plus played / win % / streaks, kept in its own `wordle-stats` key) |
 | Hangman | `hangman-standalone.html` | Wins |
-| Corrib Air, Daily Grind Café, Sitter Mayhem | `corrib-air.html`, `daily-grind-cafe.html`, `sitter-mayhem.html` | Not tracked yet |
+| Corrib Air, Daily Grind Café, Sitter Mayhem | `corrib-air.html`, `daily-grind-cafe.html`, `sitter-mayhem.html` | Play count only |
 | Pocket Pal, Rubik's Cube | `pocket-pal.html`, `rubiks-cube.html` | Not tracked yet |
 
 Other files: `hangman-server.html` (the same game, loading words from `words.js`),
@@ -53,6 +53,7 @@ to Medium or to a random player.
 ```js
 GameHub.recordScore('snake', 120)    // -> { best, isNew }
 GameHub.recordWin('connect4')        // -> wins so far
+GameHub.recordPlay('corrib-air')     // count a play without a score or win
 GameHub.best('snake')                // high score
 GameHub.pausable({ isRunning, pause, resume })   // real-time games register this once
 ```
@@ -62,19 +63,21 @@ that browser only and survive blocked or private storage by simply not saving.
 
 To add a game: put its HTML in this folder, add an entry to the list at the top of
 `shared.js` (id, file, title, whether it records a score or wins, one-line blurb), include
-`<script src="shared.js"></script>`, and call `GameHub.recordScore` or `recordWin` when it ends.
+`<script src="shared.js"></script>`, and call `GameHub.recordScore`, `recordWin` or `recordPlay` when it ends (or starts).
 
 ## Known limits
 
 - Brickfall also keeps its old `brickfall-best` score key for compatibility.
 - Pocket Pal and the Rubik's Cube have navigation only: no pause, because they have no game loop
   to stop.
-- Connect 4 and Tetris touch controls use touch events only, so a mouse or pen doesn't work on
-  the on-screen buttons.
+- Tetris's on-screen buttons and the Rubik's Cube drag use pointer events, so touch, mouse and pen
+  all work. Tetris only shows its on-screen buttons on touch-first (coarse pointer) devices.
+- In Connect 4, two-player games update the on-screen score for both players but only count as a
+  play in the hub; hub wins are for beating the AI.
 - Scores aren't shared between browsers or devices.
 
 ## Ideas
 
 - A real score table (top 10) per game and per-day streaks.
-- High scores for Corrib Air, Daily Grind Café and Sitter Mayhem (the hub already has a play counter, `GameHub.recordPlay`, that they don't call yet).
+- High scores for Corrib Air, Daily Grind Café and Sitter Mayhem (they only record plays with `GameHub.recordPlay` so far).
 - One shared stylesheet, since each game currently carries its own.

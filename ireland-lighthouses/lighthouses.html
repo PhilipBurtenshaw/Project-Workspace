@@ -91,10 +91,10 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||(e.k
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!paused){autoPaused=true;setPaused(true)}}else if(autoPaused){autoPaused=false;setPaused(false)}});
 function pick(e){const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=32;
 for(const h of L){if(stayOnly&&!h.stay)continue;const[x,y]=P(h.lo,h.la),d=Math.hypot(x-mx,y-my);if(d<bd){bd=d;best=h}}
-sel=best;if(best){info.style.display='block';info.innerHTML='<b>'+best.n+'</b><br>'+best.k+' flash'+(best.k>1?'es':'')+' every '+best.T+'s'+(best.stay?'<br>You can stay overnight here':'')+'<br><span style="color:#8b93a3">'+(best.v?'flash pattern verified':'flash pattern approximate')+'</span>'}else info.style.display='none'}
+sel=best;if(best){info.style.display='block';info.innerHTML='<b>'+best.n+'</b><br>'+best.k+' flash'+(best.k>1?'es':'')+' every '+best.T+'s'+(best.stay?'<br>You can stay overnight here':'')+'<br><span style="color:#8b93a3">'+(best.v?'flash pattern verified':'flash pattern approximate')+'</span>'}else info.style.display='none';if(paused)render()}
 cv.addEventListener('pointerdown',pick);
 const sb=document.getElementById('stay'),fb=document.getElementById('fast');
-sb.onclick=()=>{stayOnly=!stayOnly;sb.classList.toggle('on',stayOnly);sb.setAttribute('aria-pressed',stayOnly);if(sel&&stayOnly&&!sel.stay){sel=null;info.style.display='none'}};
+sb.onclick=()=>{stayOnly=!stayOnly;sb.classList.toggle('on',stayOnly);sb.setAttribute('aria-pressed',stayOnly);if(sel&&stayOnly&&!sel.stay){sel=null;info.style.display='none'}if(paused)render()};
 const wn=document.getElementById('warn');
 function setSpd(v){spd=v;fb.textContent='Speed '+spd+'x';fb.classList.toggle('on',spd>1);wn.style.display=spd>=10?'inline':'none'}
 function applyRM(){if(RM.matches){setSpd(1);fb.disabled=true;fb.title='Faster speeds are disabled (reduced motion)'}else{fb.disabled=false;fb.title=''}}

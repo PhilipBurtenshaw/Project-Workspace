@@ -467,10 +467,10 @@
     <p class="sub">Browse every animated and live-action Star Wars series, follow the in-universe watch order alongside the films, and dig into episode-by-episode guides.</p>
   </header>
 
-  <div class="tabs">
-    <button class="tab-btn active" data-view="catalog">Catalog</button>
-    <button class="tab-btn" data-view="watchorder">Watch Order</button>
-    <button class="tab-btn" data-view="guides">Episode Guides</button>
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab-btn active" id="tab-catalog" data-view="catalog" role="tab" aria-selected="true" aria-controls="view-catalog">Catalog</button>
+    <button class="tab-btn" id="tab-watchorder" data-view="watchorder" role="tab" aria-selected="false" aria-controls="view-watchorder" tabindex="-1">Watch Order</button>
+    <button class="tab-btn" id="tab-guides" data-view="guides" role="tab" aria-selected="false" aria-controls="view-guides" tabindex="-1">Episode Guides</button>
   </div>
 
   <!-- ============ CATALOG VIEW ============ -->
@@ -557,19 +557,19 @@ const SHOWS = [
   {title:"Star Wars: Tales of the Empire", years:"2024", releaseYear:2024, format:"Animated", era:"Reign of the Empire", eraOrder:5, chronOrder:8, seasons:1, status:"Ended",
    blurb:"A companion anthology following two women, a former Jedi and a rising Imperial officer, navigating the early, brutal years of Imperial rule.",
    note:"Six shorts continuing the format introduced by Tales of the Jedi."},
-  {title:"Star Wars: Maul – Shadow Lord", years:"2026–", releaseYear:2026, format:"Animated", era:"Reign of the Empire", eraOrder:6, chronOrder:10, seasons:2, status:"Ongoing",
+  {title:"Star Wars: Maul – Shadow Lord", years:"2026–", releaseYear:2026, format:"Animated", era:"Reign of the Empire", eraOrder:7, chronOrder:10, seasons:2, status:"Ongoing",
    blurb:"A former Sith apprentice carves out his own power base in the galaxy's underworld as the Empire tightens its grip.",
    note:"Season 2 was ordered before season 1 finished airing, as part of a 20-episode order."},
-  {title:"Obi-Wan Kenobi", years:"2022", releaseYear:2022, format:"Live-Action", era:"Reign of the Empire", eraOrder:7, chronOrder:12, seasons:1, status:"Ended",
+  {title:"Obi-Wan Kenobi", years:"2022", releaseYear:2022, format:"Live-Action", era:"Reign of the Empire", eraOrder:8, chronOrder:12, seasons:1, status:"Ended",
    blurb:"A former Jedi Master living in exile on a desert world is drawn back into conflict with his old apprentice, now a feared Imperial enforcer.",
    note:"Billed as a limited series rather than an open-ended show."},
-  {title:"Andor", years:"2022–2025", releaseYear:2022, format:"Live-Action", era:"Reign of the Empire", eraOrder:8, chronOrder:13, seasons:2, status:"Ended",
+  {title:"Andor", years:"2022–2025", releaseYear:2022, format:"Live-Action", era:"Reign of the Empire", eraOrder:9, chronOrder:13, seasons:2, status:"Ended",
    blurb:"A grounded, slow-burn account of how ordinary people are radicalized into the rebellion that will eventually topple the Empire.",
    note:"Concluded exactly as planned after two seasons, ending right where the original 1977 film begins."},
-  {title:"Star Wars Rebels", years:"2014–2018", releaseYear:2014, format:"Animated", era:"Age of Rebellion", eraOrder:9, chronOrder:14, seasons:4, status:"Ended",
+  {title:"Star Wars Rebels", years:"2014–2018", releaseYear:2014, format:"Animated", era:"Age of Rebellion", eraOrder:10, chronOrder:14, seasons:4, status:"Ended",
    blurb:"A small crew of misfits and a former Jedi Padawan spark some of the earliest organized resistance against Imperial rule.",
    note:"Its finale feeds directly into the opening moments of the original trilogy."},
-  {title:"Star Wars: The Bad Batch", years:"2021–2024", releaseYear:2021, format:"Animated", era:"Reign of the Empire", eraOrder:10, chronOrder:9, seasons:3, status:"Ended",
+  {title:"Star Wars: The Bad Batch", years:"2021–2024", releaseYear:2021, format:"Animated", era:"Reign of the Empire", eraOrder:6, chronOrder:9, seasons:3, status:"Ended",
    blurb:"A squad of genetically unique clone troopers becomes outlaws for hire as the Republic collapses into Empire around them.",
    note:"Spun off from a story arc first introduced in The Clone Wars."},
   {title:"The Mandalorian", years:"2019–2023", releaseYear:2019, format:"Live-Action", era:"New Republic Era", eraOrder:11, chronOrder:19, seasons:3, status:"Ended",
@@ -629,17 +629,42 @@ const WATCH_ITEMS = [
   ...FILMS.map(f => ({...f, kind:"Film", releaseYear:f.year, years:String(f.year)}))
 ];
 
+// Escape text before it goes into innerHTML
+const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
 function eraStyle(eraKey){
   return ERAS.find(e => e.key === eraKey) || ERAS[ERAS.length-1];
 }
 
 /* ================= TABS ================= */
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById("view-" + btn.dataset.view).classList.add("active");
+const tabBtns = [...document.querySelectorAll(".tab-btn")];
+tabBtns.forEach(btn => {
+  const panel = document.getElementById("view-" + btn.dataset.view);
+  panel.setAttribute("role", "tabpanel");
+  panel.setAttribute("aria-labelledby", btn.id);
+});
+function selectTab(btn){
+  tabBtns.forEach(b => {
+    const on = b === btn;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + btn.dataset.view).classList.add("active");
+}
+tabBtns.forEach((btn, i) => {
+  btn.addEventListener("click", () => selectTab(btn));
+  btn.addEventListener("keydown", e => {
+    let j = null;
+    if(e.key === "ArrowRight") j = (i + 1) % tabBtns.length;
+    else if(e.key === "ArrowLeft") j = (i - 1 + tabBtns.length) % tabBtns.length;
+    else if(e.key === "Home") j = 0;
+    else if(e.key === "End") j = tabBtns.length - 1;
+    if(j === null) return;
+    e.preventDefault();
+    selectTab(tabBtns[j]);
+    tabBtns[j].focus();
   });
 });
 
@@ -668,7 +693,7 @@ function renderEraChips(){
   const el = document.getElementById("eraChips");
   el.innerHTML = eras.map(e => {
     const label = e === "All" ? "All" : eraStyle(e).short;
-    return `<button class="chip ${activeEra===e?'active':''}" data-era="${e}">${label}</button>`;
+    return `<button class="chip ${activeEra===e?'active':''}" data-era="${h(e)}">${h(label)}</button>`;
   }).join("");
   el.querySelectorAll(".chip").forEach(chip => {
     chip.addEventListener("click", () => { activeEra = chip.dataset.era; renderCatalog(); });
@@ -676,7 +701,9 @@ function renderEraChips(){
 }
 
 function renderStatusChips(){
-  const statuses = ["All", "Ongoing", "Upcoming", "Ended", "Cancelled"];
+  // Only show status chips that at least one show actually has (e.g. hide "Upcoming" when empty)
+  const statuses = ["All", ...["Ongoing", "Upcoming", "Ended", "Cancelled"].filter(st => SHOWS.some(s => s.status === st))];
+  if(!statuses.includes(activeStatus)) activeStatus = "All";
   const el = document.getElementById("statusChips");
   el.innerHTML = statuses.map(s =>
     `<button class="chip ${s!=="All"?'status-chip':''} ${activeStatus===s?'active':''}" data-status="${s}">${s}</button>`
@@ -725,15 +752,15 @@ function renderCatalog(){
   grid.innerHTML = sorted.map((s, i) => {
     const style = eraStyle(s.era);
     return `
-    <div class="card" data-index="${i}" tabindex="0" role="button" aria-expanded="false" aria-label="${s.title}, tap for details">
+    <div class="card" data-index="${i}" tabindex="0" role="button" aria-expanded="false" aria-label="${h(s.title)}, tap for details">
       <div class="card-top">
-        <h3>${s.title}</h3>
-        <span class="status-dot status-${s.status}" title="${s.status}"></span>
+        <h3>${h(s.title)}</h3>
+        <span class="status-dot status-${h(s.status)}" title="${h(s.status)}"></span>
       </div>
-      <div class="meta">${s.years} · ${s.seasons} season${s.seasons>1?'s':''} · ${s.format}</div>
-      <span class="era-pill" style="background:${style.bg}; color:${style.fg};">${s.era}</span>
-      <p class="blurb">${s.blurb}</p>
-      <p class="note">${s.note}</p>
+      <div class="meta">${h(s.years)} · ${h(s.seasons)} season${s.seasons>1?'s':''} · ${h(s.format)}</div>
+      <span class="era-pill" style="background:${h(style.bg)}; color:${h(style.fg)};">${h(s.era)}</span>
+      <p class="blurb">${h(s.blurb)}</p>
+      <p class="note">${h(s.note)}</p>
       <span class="expand-hint">${'\u25B8'} details</span>
     </div>`;
   }).join("");
@@ -790,7 +817,7 @@ function renderWatchOrder(){
   placed.forEach((item, idx) => {
     if(item.era !== lastEra){
       const style = eraStyle(item.era);
-      html += `<div class="era-heading"><span class="swatch" style="background:${style.fg}"></span>${item.era}</div>`;
+      html += `<div class="era-heading"><span class="swatch" style="background:${h(style.fg)}"></span>${h(item.era)}</div>`;
       lastEra = item.era;
     }
     const yearLabel = item.timelineYear ? item.timelineYear : item.years;
@@ -799,11 +826,11 @@ function renderWatchOrder(){
       <div class="wo-num">${idx+1}</div>
       <div class="wo-body">
         <div class="wo-top">
-          <span class="wo-title">${item.title}</span>
-          <span class="kind-badge ${item.kind}">${item.kind}</span>
-          <span class="wo-year">${yearLabel}</span>
+          <span class="wo-title">${h(item.title)}</span>
+          <span class="kind-badge ${h(item.kind)}">${h(item.kind)}</span>
+          <span class="wo-year">${h(yearLabel)}</span>
         </div>
-        <p class="wo-blurb">${item.blurb}</p>
+        <p class="wo-blurb">${h(item.blurb)}</p>
       </div>
     </div>`;
   });
@@ -817,11 +844,11 @@ function renderWatchOrder(){
         <div class="wo-num">—</div>
         <div class="wo-body">
           <div class="wo-top">
-            <span class="wo-title">${item.title}</span>
-            <span class="kind-badge ${item.kind}">${item.kind}</span>
-            <span class="wo-year">${item.years}</span>
+            <span class="wo-title">${h(item.title)}</span>
+            <span class="kind-badge ${h(item.kind)}">${h(item.kind)}</span>
+            <span class="wo-year">${h(item.years)}</span>
           </div>
-          <p class="wo-blurb">${item.blurb}</p>
+          <p class="wo-blurb">${h(item.blurb)}</p>
         </div>
       </div>`;
     });
@@ -1028,7 +1055,7 @@ let activeGuideShow = GUIDE_ORDER[0];
 function renderGuideList(){
   const el = document.getElementById("guideList");
   el.innerHTML = GUIDE_ORDER.map(t =>
-    `<button class="guide-list-btn ${t===activeGuideShow?'active':''}" data-title="${t}">${t}</button>`
+    `<button class="guide-list-btn ${t===activeGuideShow?'active':''}" data-title="${h(t)}">${h(t)}</button>`
   ).join("");
   el.querySelectorAll(".guide-list-btn").forEach(btn => {
     btn.addEventListener("click", () => { activeGuideShow = btn.dataset.title; renderGuidePanel(); renderGuideList(); });
@@ -1050,18 +1077,18 @@ function renderGuidePanel(){
         <div class="ep-row">
           <div class="ep-num">${idx+1}</div>
           <div>
-            <div class="ep-title">${ep.title}</div>
-            <p class="ep-synopsis">${ep.synopsis}</p>
+            <div class="ep-title">${h(ep.title)}</div>
+            <p class="ep-synopsis">${h(ep.synopsis)}</p>
           </div>
         </div>`).join("");
     } else {
-      body = `<p class="season-summary">${season.summary}</p>`;
+      body = `<p class="season-summary">${h(season.summary)}</p>`;
     }
     seasonsHtml += `
     <div class="season-block ${i===0 ? 'open':''}">
       <div class="season-header" tabindex="0" role="button" aria-expanded="${i===0 ? 'true' : 'false'}">
-        <h3>Season ${season.season}</h3>
-        <span class="sh-meta">${season.years} · ${countLabel}</span>
+        <h3>Season ${h(season.season)}</h3>
+        <span class="sh-meta">${h(season.years)} · ${h(countLabel)}</span>
         <span class="caret">${'\u25BE'}</span>
       </div>
       <div class="season-body">${body}</div>
@@ -1069,8 +1096,8 @@ function renderGuidePanel(){
   });
 
   panel.innerHTML = `
-    <h2>${activeGuideShow}</h2>
-    <p class="guide-sub">${show.years} · ${show.format} · ${show.era}</p>
+    <h2>${h(activeGuideShow)}</h2>
+    <p class="guide-sub">${h(show.years)} · ${h(show.format)} · ${h(show.era)}</p>
     ${seasonsHtml}
   `;
 
