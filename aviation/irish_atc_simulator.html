@@ -640,10 +640,47 @@ function spawnFromRoute(routeKey, homeAirport, forceStartIdx){
   return ac;
 }
 
+// Inbound traffic: fly an outbound route in reverse, entering a few fixes before the Irish airport
+function spawnArrival(routeKey){
+  const out=ROUTES[routeKey];
+  if(!out||out.length<2) return null;
+  const route=out.slice().reverse();
+  const dest=route[route.length-1];
+  const fixesOut=Math.min(route.length-1, 2+Math.floor(Math.random()*3));   // 2-4 fixes from home
+  const startIdx=Math.max(0, route.length-1-fixesOut);
+  const startWP=WP[route[startIdx]];
+  if(!startWP||!WP[dest]) return null;
+  const acInfo=pickACType();
+  const alCandidates=AIRLINES.filter(a=>a.types.includes(acInfo.t));
+  const al=alCandidates.length? alCandidates[Math.floor(Math.random()*alCandidates.length)] : AIRLINES[0];
+  const alt=fixesOut<=2? 14000+Math.random()*6000 : Math.min(acInfo.alt, 24000+Math.random()*10000);
+  return new Aircraft({
+    callsign:genCallsign(al.cs), actype:acInfo.t, airline:al.name,
+    origin:route[0], dest,
+    lat:startWP.lat+((Math.random()-.5)*.05), lon:startWP.lon+((Math.random()-.5)*.05),
+    alt, targetAlt:alt, spd:acInfo.spd, targetSpd:acInfo.spd, routeIdx:startIdx,
+    route, squawk:randomSquawk(), homeAirport:dest
+  });
+}
+// Keep new traffic ~9 nm clear of anyone at a similar level, so flights don't spawn stacked
+function clearOfTraffic(ac){
+  return !fleet.some(o=>Math.hypot(o.lat-ac.lat,(o.lon-ac.lon)*Math.cos(ac.lat*Math.PI/180))<0.15&&Math.abs(o.alt-ac.alt)<2500);
+}
+// A random arrival or departure, retried until it has room
+function spawnBalanced(fresh){
+  for(let tries=0;tries<12;tries++){
+    const [rk,ha]=INIT_SPAWNS[Math.floor(Math.random()*INIT_SPAWNS.length)];
+    const ac=Math.random()<0.5? spawnArrival(rk) : spawnFromRoute(rk,ha,fresh?0:undefined);
+    if(ac&&clearOfTraffic(ac)) return ac;
+  }
+  return null;
+}
+const isArrival=ac=>!!AIRPORTS[ac.dest];
+
 let respawnQueue=0;
 function initFleet(){
-  INIT_SPAWNS.forEach(([rk,ha])=>{
-    const ac=spawnFromRoute(rk,ha);
+  INIT_SPAWNS.forEach(()=>{
+    const ac=spawnBalanced(false);
     if(ac) fleet.push(ac);
   });
 }
@@ -768,7 +805,10 @@ function draw(ts){
   });
 
   // Aircraft
-  const visible=fleet.filter(ac=>inView(ac.lat,ac.lon)&&(focusFilter==='ALL'||ac.homeAirport===focusFilter||ac.origin===focusFilter||ac.dest===focusFilter));
+  const visible=fleet.filter(ac=>inView(ac.lat,ac.lon)&&(focusFilter==='ALL'||ac.homeAirport===focusFilter||ac.origin===focusFilter||ac.dest===focusFilter))
+    .sort((a,b)=>(b.callsign===selectedCS)-(a.callsign===selectedCS));   // selected aircraft picks its label spot first
+  const placed=[];                                                       // label boxes already drawn this frame
+  const overlaps=(r)=>placed.some(q=>r.x<q.x+q.w&&r.x+r.w>q.x&&r.y<q.y+q.h&&r.y+r.h>q.y);
   visible.forEach(ac=>{
     const {x,y}=ll2xy(ac.lat,ac.lon);
     const sel=ac.callsign===selectedCS;
@@ -794,11 +834,24 @@ function draw(ts){
     // Label
     const fl=Math.round(ac.alt/100).toString().padStart(3,'0');
     const spd2=Math.round(ac.spd/10);
+    // Declutter: try four spots around the blip and take the first that doesn't overlap another label
+    const w=Math.max(ac.callsign.length*5.6, 7*4.9)+2, h=19;
+    const spots=[[9,-13],[9,4],[-9-w,-13],[-9-w,4]];
+    let spot=spots[0], clear=false;
+    for(const s of spots){ const r={x:x+s[0],y:y+s[1],w,h}; if(!overlaps(r)){ spot=s; clear=true; break; } }
+    placed.push({x:x+spot[0],y:y+spot[1],w,h});
+    const lx=x+spot[0], ly=y+spot[1];
+    if(spot!==spots[0]){                 // leader line from blip to a moved label
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(spot[0]<0?lx+w:lx,ly+h/2);
+      ctx.strokeStyle=col+'44';ctx.lineWidth=0.7;ctx.stroke();
+    }
+    ctx.globalAlpha=clear||sel?1:0.45;   // nowhere clear: draw it faintly rather than on top
     ctx.fillStyle=col;ctx.font=sel?'bold 9px Courier New':'9px Courier New';
     ctx.textAlign='left';
-    ctx.fillText(ac.callsign,x+9,y-4);
+    ctx.fillText(ac.callsign,lx,ly+9);
     ctx.font='8px Courier New';ctx.fillStyle=col+'99';
-    ctx.fillText(`${fl} ${spd2}`,x+9,y+5);
+    ctx.fillText(`${fl} ${spd2}`,lx,ly+18);
+    ctx.globalAlpha=1;
     // Route line (sel only)
     if(sel && ac.routeIdx<ac.route.length-1){
       ctx.setLineDash([3,5]);ctx.strokeStyle='#00e5ff22';ctx.lineWidth=0.8;
@@ -892,7 +945,7 @@ function updateStrips(){
     const fl=Math.round(ac.alt/100).toString().padStart(3,'0');
     const tfl=Math.round(ac.targetAlt/100).toString().padStart(3,'0');
     const ph=ac.phaseLabel;
-    if(ph==='approach'||ph==='descent') arrCt++;
+    if(isArrival(ac)) arrCt++;
     else depCt++;
     if(ac.emergency) emrgCt++;
     const d=document.createElement('div');
@@ -963,7 +1016,7 @@ function updateStats(){
     const ph=ac.phaseLabel;
     const ha=ac.homeAirport;
     if(!byApt[ha]) byApt[ha]={dep:0,arr:0,types:{}};
-    if(ph==='approach'||ph==='descent') byApt[ha].arr++;
+    if(isArrival(ac)) byApt[ha].arr++;
     else byApt[ha].dep++;
     byApt[ha].types[ac.actype]=(byApt[ha].types[ac.actype]||0)+1;
   });
@@ -1197,10 +1250,11 @@ function loop(ts){
   });
   // Replace each landed aircraft with a fresh departure so the picture does not empty out
   while(respawnQueue>0){
+    const ac=spawnBalanced(true);
+    if(!ac) break;                       // no clear slot right now: try again next frame
     respawnQueue--;
-    const [rk,ha]=INIT_SPAWNS[Math.floor(Math.random()*INIT_SPAWNS.length)];
-    const ac=spawnFromRoute(rk,ha,0);
-    if(ac){ fleet.push(ac); addComm('sys','SYSTEM',`${ac.callsign} departing ${ac.origin} for ${ac.dest}.`); }
+    fleet.push(ac);
+    addComm('sys','SYSTEM',isArrival(ac)? `${ac.callsign} inbound to ${ac.dest} from ${ac.origin}.` : `${ac.callsign} departing ${ac.origin} for ${ac.dest}.`);
   }
   varyWind();
   doAutoComm(dtReal);
