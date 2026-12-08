@@ -158,9 +158,35 @@ def closed_stations():
 OVERPASS_QUERY = """
 [out:json][timeout:90];
 (area["ISO3166-1"="IE"];area["ISO3166-2"="GB-NIR"];)->.a;
-node["railway"="station"]["station"!~"subway|light_rail|tram"]["disused"!="yes"]["railway:historic"!~"."](area.a);
+node["railway"="station"]["station"!~"subway|light_rail|tram|miniature"]["railway:miniature"!~"."]["disused"!="yes"]["railway:historic"!~"."](area.a);
 out body;
 """
+
+
+# Miniature and amusement-park railways aren't part of rail history; leave them off the map
+MINIATURE = re.compile(r"miniature|model engineers|DSMEE|fun zone|leisureland|steam train express|amusement|"
+                       r"westport house|oakfield park|peatlands park|perks", re.I)
+
+
+def is_miniature(name, tags):
+    return bool(MINIATURE.search(name) or MINIATURE.search(tags.get("operator", "")) or tags.get("usage") == "tourism" and
+                MINIATURE.search(tags.get("description", "") + " " + tags.get("name:en", "")))
+
+
+def apply_overrides(stations):
+    """Hand-checked years from data/station_years.json (with sources) for stations every source misses."""
+    path = Path(__file__).parent / "data" / "station_years.json"
+    if not path.exists():
+        return 0
+    fixes = json.loads(path.read_text(encoding="utf-8")).get("stations", {})
+    n = 0
+    for s in stations:
+        f = fixes.get(s["name"])
+        if f and s["opened"] is None:
+            s["opened"] = f["opened"]
+            s["opened_source"] = "checked"
+            n += 1
+    return n
 
 
 def open_stations():
@@ -184,7 +210,7 @@ def open_stations():
     for el in data.get("elements", []):
         t = el.get("tags", {})
         name = t.get("name")
-        if not name or not in_ireland(el["lat"], el["lon"]) or name in seen:
+        if not name or not in_ireland(el["lat"], el["lon"]) or name in seen or is_miniature(name, t):
             continue
         seen.add(name)
         out.append({"name": name, "lat": round(el["lat"], 5), "lng": round(el["lon"], 5),
@@ -273,6 +299,10 @@ def main():
             print(f"OpenStreetMap request failed ({e}).\nNothing was written; data/railway.js is unchanged. "
                   "Try again in a few minutes, or use --no-osm for closed stations only.", file=sys.stderr)
             return 1
+
+    n = apply_overrides(stations)
+    if n:
+        print(f"Hand-checked years: {n} stations (data/station_years.json)")
 
     if not args.no_wikidata:
         missing = sum(1 for s in stations if s["opened"] is None)

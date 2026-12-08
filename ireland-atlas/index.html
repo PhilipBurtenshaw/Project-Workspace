@@ -6,7 +6,7 @@
 <title>Ireland Atlas</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
-<link rel="stylesheet" href="atlas.css?v=18">
+<link rel="stylesheet" href="atlas.css?v=24">
 </head>
 <body>
 <div class="app">
@@ -17,7 +17,13 @@
       <p>Lighthouses, shipwrecks, railways, roads, Luas, aircraft, data centres and dark-sky sites on one map.</p>
     </header>
     <div id="themes" class="themes" role="group" aria-label="Themes"></div>
+    <button id="storyStart" class="story-start" type="button">▶ Story: Getting around Dublin, 1834 to today</button>
 
+    <div class="find-wrap">
+      <label for="find" class="sr-only">Find a place</label>
+      <input id="find" type="search" placeholder="Find a station, lighthouse, road, wreck…" autocomplete="off" role="combobox" aria-controls="findResults" aria-expanded="false">
+      <ul id="findResults" role="listbox" hidden></ul>
+    </div>
     <div id="layers"></div>
 
     <section id="railControls" hidden>
@@ -32,11 +38,19 @@
     </section>
 
     <footer>
-      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at 2026. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Roads: OpenStreetMap contributors. Luas stops: OpenStreetMap contributors (SDCC open data as a fallback). The address bar keeps your layers and view, so you can share a link to exactly what you see.</p>
+      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at 2026. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Roads: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Luas stops: OpenStreetMap contributors (SDCC open data as a fallback). The address bar keeps your layers and view, so you can share a link to exactly what you see.</p>
     </footer>
   </aside>
   <button id="toggle" type="button" aria-controls="panel" aria-expanded="true">☰ Layers</button>
   <main id="map" role="application" aria-label="Map of Ireland"></main>
+  <div id="inview" aria-live="polite" hidden></div>
+  <section id="story" aria-live="polite" hidden>
+    <div class="story-top"><span id="storyYear" class="story-year"></span><span id="storyStep" class="story-step"></span>
+      <button id="storyClose" type="button" aria-label="Close story">×</button></div>
+    <h2 id="storyTitle"></h2>
+    <p id="storyText"></p>
+    <div class="story-nav"><button id="storyBack" type="button">← Back</button><button id="storyNext" type="button">Next →</button></div>
+  </section>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
@@ -46,6 +60,7 @@
 <script src="data/sites.js"></script>
 <script src="data/luas.js" onerror="void 0"></script>
 <script src="data/roads.js" onerror="void 0"></script>
-<script src="atlas.js?v=20"></script>
+<script src="data/trams.js" onerror="void 0"></script>
+<script src="atlas.js?v=25"></script>
 </body>
 </html>

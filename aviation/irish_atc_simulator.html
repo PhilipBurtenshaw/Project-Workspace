@@ -16,6 +16,22 @@ body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:12p
   height:100vh;overflow:hidden;display:flex;flex-direction:column;}
 
 /* HEADER */
+/* back link + help */
+#back{color:var(--mid);text-decoration:none;font-size:10px;letter-spacing:1px;border:1px solid var(--dim);padding:2px 8px;margin-right:4px}
+#back:hover{color:var(--glow);border-color:var(--mid)}
+#hdr-right{display:flex;align-items:center;gap:10px}
+#help-btn{width:24px;height:24px;border:1px solid var(--mid);background:#0a180a;color:var(--glow);font-family:var(--font);font-weight:bold;cursor:pointer;border-radius:50%}
+#help-btn:hover{background:#123012}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+#help[hidden]{display:none}
+#help-box{max-width:620px;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--mid);padding:20px 24px;color:var(--txt);font-size:12.5px;line-height:1.6;box-shadow:0 0 30px rgba(0,255,65,.12)}
+#help-box h2{color:var(--glow);font-size:15px;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px}
+#help-box ol{margin:10px 0 10px 18px}#help-box ul{margin:4px 0 4px 16px}
+#help-box li{margin:4px 0}#help-box b{color:var(--glow);font-weight:normal}
+.help-tip{color:var(--amber);border-left:2px solid var(--amber);padding-left:10px;margin:10px 0}
+#help-close{margin-top:8px;padding:8px 16px;background:#0a180a;border:1px solid var(--glow);color:var(--glow);font-family:var(--font);letter-spacing:2px;cursor:pointer}
+#help-close:hover{background:#123012}
+
 #hdr{display:flex;align-items:center;justify-content:space-between;
   padding:5px 14px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;}
 #hdr-left{display:flex;align-items:center;gap:16px;}
@@ -158,6 +174,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height
 
 <div id="hdr">
   <div id="hdr-left">
+    <a id="back" href="../portfolio/index.html" title="Back to portfolio">← Portfolio</a>
     <span id="title">⬡ Irish ATC — National Ops</span>
     <div id="airport-tabs">
       <button class="apt-tab active" onclick="focusAirport('ALL')">ALL</button>
@@ -171,7 +188,33 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height
   </div>
   <div id="paused-ind">PAUSED</div>
   <div id="emrg">⚠ SQUAWK 7700</div>
-  <div id="clock">00:00:00Z</div>
+  <div id="hdr-right"><button id="help-btn" type="button" onclick="openHelp()" title="How to play (H)" aria-label="How to play">?</button>
+  <div id="clock">00:00:00Z</div></div>
+</div>
+
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+  <div id="help-box">
+    <h2 id="help-title">How to play</h2>
+    <p>You're the radar controller for Irish airspace. Aircraft depart from and arrive at Dublin, Cork, Shannon, Kerry and the regional airports. Keep them moving safely along their routes.</p>
+    <ol>
+      <li><b>Pick an aircraft:</b> click its green arrow on the radar, or its card in the <b>STRIPS</b> list on the right. It turns cyan and its route shows as a dotted line.</li>
+      <li><b>Give instructions</b> at the bottom right:
+        <ul>
+          <li><b>Heading:</b> type 001–360 and press <b>HDG</b> to turn it.</li>
+          <li><b>Altitude:</b> type feet (e.g. 35000) and press <b>ALT</b> to climb or descend. Arrivals hold the level you give until you clear them lower.</li>
+          <li><b>Speed:</b> type 150–500 knots and press <b>SPD</b>.</li>
+          <li><b>HOLD</b> sends it into a left-hand holding orbit; press again to resume the route.</li>
+          <li><b>HANDOFF</b> passes it to the next sector (it turns grey); <b>EMRG</b> declares an emergency (it turns red).</li>
+        </ul>
+      </li>
+      <li><b>Read the labels:</b> callsign on top, then flight level (hundreds of feet) and speed (tens of knots), e.g. <i>350 45</i> = 35,000 ft at 450 kt.</li>
+      <li><b>Watch the strips:</b> each card shows route, aircraft type, level, target level, speed, heading, squawk and phase (CLIMB, CRUISE, DESCENT).</li>
+      <li><b>Filter by airport</b> with the DUB / ORK / SNN… tabs at the top, and follow the radio calls in <b>COMMS</b>.</li>
+      <li><b>Control time</b> with the <b>Sim ×</b> slider (1–120×); <b>P</b> or <b>PAUSE</b> pauses. The sim pauses itself when you switch tabs.</li>
+    </ol>
+    <p class="help-tip">Tip: arrivals descend and land on their own. Your job is to step in: space out converging traffic, hold aircraft when it gets busy, and keep everyone clear of each other.</p>
+    <button id="help-close" type="button" onclick="closeHelp()">Start controlling</button>
+  </div>
 </div>
 
 <div id="main">
@@ -582,8 +625,16 @@ function setPaused(p){
   const pb=document.getElementById('pause-btn'); if(pb) pb.textContent=p?'RESUME':'PAUSE';
 }
 function togglePause(){ autoPaused=false; setPaused(!PAUSED); }
+// How-to-play guide: opens on a first visit, and from the ? button or the H key
+let helpWasPaused=false;
+function openHelp(){ helpWasPaused=PAUSED; if(!PAUSED) setPaused(true); document.getElementById('help').hidden=false; document.getElementById('help-close').focus(); }
+function closeHelp(){ document.getElementById('help').hidden=true; try{localStorage.setItem('atc-help-seen','1');}catch(_){} if(!helpWasPaused) setPaused(false); }
 document.addEventListener('keydown',e=>{
+  const h=document.getElementById('help');
+  if(h&&!h.hidden&&(e.key==='Escape'||e.key==='Enter')){ e.preventDefault(); closeHelp(); return; }
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+  const t0=e.target, tn0=t0&&t0.tagName;
+  if((e.key==='h'||e.key==='H')&&!(tn0==='INPUT'||tn0==='TEXTAREA'||tn0==='SELECT')){ openHelp(); return; }
   if(e.key!=='p'&&e.key!=='P') return;
   const t=e.target, tn=t&&t.tagName;
   if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(t&&t.isContentEditable)) return;
@@ -647,7 +698,11 @@ function spawnArrival(routeKey){
   const route=out.slice().reverse();
   const dest=route[route.length-1];
   const fixesOut=Math.min(route.length-1, 2+Math.floor(Math.random()*3));   // 2-4 fixes from home
-  const startIdx=Math.max(0, route.length-1-fixesOut);
+  // Never start beyond the radar picture (e.g. at New York): use the first fix inside the Irish area
+  const inArea=k=>{ const w=WP[k]; return w&&w.lat>46&&w.lat<60&&w.lon>-22&&w.lon<6; };
+  const firstInArea=route.findIndex(inArea);
+  const startIdx=Math.max(0, firstInArea, route.length-1-fixesOut);
+  if(startIdx>=route.length-1) return null;
   const startWP=WP[route[startIdx]];
   if(!startWP||!WP[dest]) return null;
   const acInfo=pickACType();
@@ -1283,6 +1338,9 @@ addComm('sys','SYSTEM',`Fleet: ${fleet.length} aircraft. Airports: EIDW, EICK, E
 addComm('atc','SHANWICK CTR','All stations, Shanwick Control active on 131.150. QNH 1013.');
 
 rafId=requestAnimationFrame(loop);
+// First visit: show the how-to-play guide
+let helpSeen=false; try{ helpSeen=localStorage.getItem('atc-help-seen')==='1'; }catch(_){}
+if(!helpSeen) openHelp();
 </script>
 </body>
 </html>

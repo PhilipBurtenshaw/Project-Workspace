@@ -11,7 +11,7 @@ window.DC_SITES = [
     { name: "Equinix NW Business Park Unit 2", county: "Dublin", lat: 53.411288, lng: -6.347388, status: "operational", note: "Cloghran, near Dublin Airport.", rating: 4.4, ratingCount: 52, website: "https://www.equinix.com/data-centers/europe-colocation/ireland-colocation/dublin-data-centers/db3" },
     { name: "Three Data Centre", county: "Dublin", lat: 53.41192, lng: -6.353187, status: "operational", note: "Cloghran, near Dublin Airport.", rating: 4.2, ratingCount: 9, website: "http://www.three.ie/" },
     { name: "Amazon AWS Data Centre (Priorswood)", county: "Dublin", lat: 53.405996, lng: -6.225889, status: "operational", note: "Existing AWS Dublin facility, Priorswood.", rating: 2.8, ratingCount: 16 },
-    { name: "Vantage Data Centers Dublin", county: "Dublin", lat: 53.3891, lng: -6.4247, status: "operational", note: "Profile Park, Clondalkin, Dublin 22." },
+    { name: "Vantage Data Centers DUB1", county: "Dublin", lat: 53.3174, lng: -6.4444, status: "operational", note: "DUB1 campus, Profile Park, Nangor Road, Clondalkin, Dublin 22." },
     { name: "Interxion (Digital Realty) DUB1", county: "Dublin", lat: 53.334251, lng: -6.365538, status: "operational", note: "Unit 35 Lavery Avenue, Park West Business Park, Dublin 12 (DUB1-2)." },
     { name: "Echelon Data Centres Arklow", county: "Wicklow", lat: 52.7942, lng: -6.1547, status: "operational", note: "Co. Wicklow — outside the Dublin cluster." },
     { name: "Art Data Centres Ennis", county: "Clare", lat: 52.8436, lng: -8.9864, status: "operational", note: "Co. Clare — one of the few large sites outside Dublin/Leinster." },
