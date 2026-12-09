@@ -153,6 +153,7 @@ addLayer({
       const depth = attr(a, 'WATERDEPTH', 'WATER_DEPT', 'DEPTH');
       const named = !/unnamed|unidentified|unknown/i.test(name);
       const wm = L.circleMarker([lat, lng], { renderer: WRECK_RENDERER, radius: 4.5, color: '#fff6e6', weight: 1, fillColor: '#ffe4c5', fillOpacity: .9 });
+      wm.wreck = true;
       if (named) { wm.wreckName = name; wm.bindTooltip(esc(name), { direction: 'top', offset: [0, -4] }); }
       const webQ = `"${name}" shipwreck Ireland ${year ?? ''}`.trim();
       const webLink = `<a href="https://duckduckgo.com/?q=${encodeURIComponent(webQ)}" target="_blank" rel="noopener">Web search ↗</a>`;
@@ -177,6 +178,18 @@ addLayer({
         if (c.getChildCount() <= 12) c.spiderfy();
         else map.flyToBounds(c.getBounds().pad(0.2), { maxZoom: 10, duration: 0.6 });
       });
+      // Once zooming leaves a single wreck dot in view (and no clusters), open its details straight away
+      const group = this.group;
+      map.on('zoomend', () => setTimeout(() => {
+        if (!map.hasLayer(group)) return;
+        const view = map.getBounds();
+        let dot = null, count = 0;
+        map.eachLayer(l => {
+          if (count > 1 || !l.getLatLng || !view.contains(l.getLatLng())) return;
+          if (l.wreck || (L.MarkerCluster && l instanceof L.MarkerCluster && l._group === group)) { count++; dot = l.wreck ? l : null; }
+        });
+        if (count === 1 && dot && !dot.isPopupOpen()) dot.openPopup();
+      }, 350));   // after the cluster animation settles
     }
     return markers.length;
   }
