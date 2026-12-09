@@ -1,12 +1,54 @@
 {
   "_about": "Hand-checked opening years for stations the automatic sources miss. build_railway_data.py applies these after Wikipedia, OpenStreetMap and Wikidata. Add a station here with a source link when you confirm its year.",
   "stations": {
-    "Littleisland": { "opened": 1859, "source": "https://en.wikipedia.org/wiki/Little_Island_railway_station" },
-    "Woodbrook": { "opened": 2025, "source": "https://www.irishrail.ie/en-ie/news/minister-opens-woodbrook-station" },
-    "University": { "opened": 1968, "source": "https://en.wikipedia.org/wiki/University_railway_station_(Northern_Ireland)" },
-    "Dhu Varren": { "opened": 1969, "source": "https://en.wikipedia.org/wiki/Dhu_Varren_railway_station" },
-    "Stradbally": { "opened": 1969, "source": "https://en.wikipedia.org/wiki/Stradbally_Woodland_Railway" },
-    "Downpatrick": { "opened": 1987, "source": "https://en.wikipedia.org/wiki/Downpatrick_and_County_Down_Railway" },
-    "Downpatrick Loop Platform": { "opened": 1987, "source": "https://en.wikipedia.org/wiki/Downpatrick_Loop_Platform_railway_station" }
-  }
+    "Littleisland": {
+      "opened": 1859,
+      "source": "https://en.wikipedia.org/wiki/Little_Island_railway_station"
+    },
+    "Woodbrook": {
+      "opened": 2025,
+      "source": "https://www.irishrail.ie/en-ie/news/minister-opens-woodbrook-station"
+    },
+    "University": {
+      "opened": 1968,
+      "source": "https://en.wikipedia.org/wiki/University_railway_station_(Northern_Ireland)"
+    },
+    "Dhu Varren": {
+      "opened": 1969,
+      "source": "https://en.wikipedia.org/wiki/Dhu_Varren_railway_station"
+    },
+    "Stradbally": {
+      "opened": 1969,
+      "source": "https://en.wikipedia.org/wiki/Stradbally_Woodland_Railway"
+    },
+    "Downpatrick": {
+      "opened": 1987,
+      "source": "https://en.wikipedia.org/wiki/Downpatrick_and_County_Down_Railway"
+    },
+    "Downpatrick Loop Platform": {
+      "opened": 1987,
+      "source": "https://en.wikipedia.org/wiki/Downpatrick_Loop_Platform_railway_station"
+    },
+    "Fintown Railway": {
+      "opened": 1995,
+      "source": "https://en.wikipedia.org/wiki/Fintown_railway_station"
+    },
+    "Giant's Causeway": {
+      "opened": 2002,
+      "source": "https://en.wikipedia.org/wiki/Giant%27s_Causeway_and_Bushmills_Railway"
+    },
+    "Bushmills": {
+      "opened": 2002,
+      "source": "https://en.wikipedia.org/wiki/Giant%27s_Causeway_and_Bushmills_Railway"
+    },
+    "King Magnus' Halt": {
+      "opened": 1995,
+      "source": "https://en.wikipedia.org/wiki/King_Magnus%27_Halt_railway_station"
+    },
+    "Kilmeadan": {
+      "opened": 2003,
+      "source": "https://en.wikipedia.org/wiki/Waterford_Suir_Valley_Railway"
+    }
+  },
+  "_unresolved": "Bilberry and Mount Congreve Gardens (Waterford & Suir Valley Railway): sources disagree (2004 vs 2017), left undated."
 }

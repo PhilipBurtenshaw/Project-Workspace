@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Ireland Atlas was built · Philip Burtenshaw</title>
+<meta name="description" content="The story behind the Ireland Atlas: one map built from six open data sources, and the problems solved along the way.">
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--text:#e8eefc;--muted:#9fb0d0;--border:#2b3a5e;--accent:#6cb6ff;--gold:#e0b25c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px max(5vw,16px) 64px}
+a{color:var(--accent)}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:28px}
+.nav a{text-decoration:none;font-weight:600}
+h1{font-size:clamp(30px,5vw,40px);line-height:1.15;margin:0 0 10px}
+.lede{font-size:19px;color:var(--muted);margin:0 0 28px}
+h2{font-size:21px;margin:36px 0 8px}
+p{margin:0 0 14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0 8px}
+.facts div{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.facts b{display:block;font-size:24px;color:var(--gold)}
+.facts span{font-size:13px;color:var(--muted)}
+.problem{background:var(--panel);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:14px 16px;margin:14px 0}
+.problem h3{margin:0 0 6px;font-size:17px}
+.problem p{margin:0;color:var(--text);font-size:15.5px}
+ul{padding-left:20px}li{margin:4px 0}
+.cta{display:inline-block;margin-top:10px;padding:11px 18px;border:1px solid var(--accent);border-radius:8px;text-decoration:none;font-weight:600}
+footer{margin-top:40px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../portfolio/index.html">← Portfolio</a><a href="index.html">Open the Atlas ↗</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/tree/main/ireland-atlas">Source code ↗</a></div>
+
+  <h1>How the Ireland Atlas was built</h1>
+  <p class="lede">One map of Ireland that layers lighthouses, shipwrecks, 190 years of railway stations, old Dublin trams, roads, the Luas, data centres, dark-sky sites and live aircraft. Built in plain JavaScript and Python from open data.</p>
+
+  <div class="facts">
+    <div><b>9</b><span>map layers</span></div>
+    <div><b>8</b><span>open data sources</span></div>
+    <div><b>460+</b><span>railway stations, 1834 to today</span></div>
+    <div><b>€0</b><span>to run</span></div>
+  </div>
+
+  <h2>The question</h2>
+  <p>I kept making small single-purpose maps: lighthouses, shipwrecks, the railway timeline, data centres. Each answered one question, but the interesting stories sit between them. Where did the trams run before the Luas? Which coastal stations closed near the wrecks? So I pulled them onto one map, with themes, a search box and a guided story, so a visitor can explore without knowing where to start.</p>
+
+  <h2>Where the data comes from</h2>
+  <ul>
+    <li><b>Railway stations:</b> closed stations from Wikipedia, open stations from OpenStreetMap, opening years from Wikidata, plus a small hand-checked list with sources</li>
+    <li><b>Shipwrecks:</b> INFOMAR / Geological Survey Ireland seabed survey</li>
+    <li><b>Old Dublin trams:</b> OpenHistoricalMap and OpenStreetMap volunteers' mapping of the 1872 to 1949 network</li>
+    <li><b>Luas stops and roads:</b> OpenStreetMap</li>
+    <li><b>Live aircraft:</b> public ADS-B receiver networks (adsb.fi, adsb.lol, airplanes.live)</li>
+    <li><b>Lighthouses, data centres and dark-sky sites:</b> compiled by hand from public sources</li>
+  </ul>
+
+  <h2>Problems worth solving</h2>
+  <div class="problem"><h3>Busy public servers</h3><p>Fetching Luas stops, roads and railway data live from OpenStreetMap's free servers often failed. Python build scripts now fetch each dataset once and save it as a small file, so the map loads fast and never depends on a busy server. A scheduled GitHub job re-runs them monthly, and each script refuses to overwrite good data if its source is down.</p></div>
+  <div class="problem"><h3>Matching without false matches</h3><p>Over 200 stations had no opening year. Wikidata filled 176 of them, but only where the names share a word and the stations lie close together. A looser "nearest station" rule gave Belfast Grand Central (opened 2024) the 1839 date of the station it replaced, so I tightened it. The rest were checked by hand against sources, and two with conflicting dates stay blank rather than guessed.</p></div>
+  <div class="problem"><h3>Flight data the browser can't fetch</h3><p>Free flight-tracking feeds refuse requests from web pages. A tiny Cloudflare Worker fetches aircraft for the Irish area on the map's behalf. It only answers this site, only fetches the Irish area, and caches each answer for 10 seconds, so it can't be misused as an open relay.</p></div>
+  <div class="problem"><h3>Knowing what to cut</h3><p>A live ships layer died when its free feed (AISStream) shut down; a replacement shipping-density overlay didn't suit the map, so it went too. The first tram data covered only 6 km of a 150 km network, so the layer stays hidden unless enough track is mapped. It appeared once OpenHistoricalMap supplied the rest.</p></div>
+
+  <h2>Making it easy to explore</h2>
+  <ul>
+    <li><b>Themes:</b> one click sets up Sea, Getting around, History, Sky or Power</li>
+    <li><b>Story:</b> "Getting around Dublin, 1834 to today" walks through eight chapters, moving the map and the timeline for you</li>
+    <li><b>Search:</b> find any station, lighthouse, road, tram route or wreck by name</li>
+    <li><b>In this view:</b> a live count of what's on screen as you pan and zoom</li>
+    <li><b>Shareable links:</b> the address bar keeps your layers, year and view</li>
+  </ul>
+
+  <h2>What's next</h2>
+  <p>Live ships could return through a home AIS receiver on a Raspberry Pi feeding the AISHub network, and an Irish Rail live-trains layer would bring the railway story right up to the minute.</p>
+
+  <a class="cta" href="index.html">Explore the Atlas →</a>
+
+  <footer>Data: OpenStreetMap and OpenHistoricalMap contributors, Wikipedia, Wikidata, INFOMAR / Geological Survey Ireland, adsb.fi, adsb.lol, airplanes.live. Built by Philip Burtenshaw.</footer>
+</main>
+</body>
+</html>
