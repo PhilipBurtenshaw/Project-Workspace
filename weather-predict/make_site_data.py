@@ -1,0 +1,120 @@
+"""
+Build site/latest.json for the Weather Predict demo page (index.html).
+
+It holds:
+  - the next 48 hours of Met Éireann's forecast for Saggart, plus the corrected values where a
+    trained model exists (models/residual_<target>.joblib);
+  - the last 7 days of forecast error: what the forecast said vs what Dublin Airport recorded
+    (and the corrected forecast, where a model exists);
+  - status: how much history has been collected and the model's test scores.
+
+    python combine_data.py
+    python make_site_data.py
+"""
+
+import glob
+import json
+import os
+import sys
+
+import joblib
+import numpy as np
+import pandas as pd
+
+from config import (COMBINED_CSV, MIN_TRAIN_DAYS, MODEL_DIR, OBSERVATIONS_CSV, SITE_DATA, TARGETS)
+from features import prepare_forecast
+
+
+def load_models():
+    models = {}
+    for path in glob.glob(os.path.join(MODEL_DIR, "residual_*.joblib")):
+        b = joblib.load(path)
+        metrics_path = os.path.join(MODEL_DIR, f"metrics_{b['target']}.json")
+        b["metrics"] = json.load(open(metrics_path)) if os.path.exists(metrics_path) else {}
+        models[b["target"]] = b
+    return models
+
+
+def correct(df, target, models):
+    """Raw forecast plus learned residual, or None where no model exists."""
+    if target not in models or f"{target}_forecast" not in df.columns or df.empty:
+        return None
+    b = models[target]
+    return df[f"{target}_forecast"].to_numpy() + b["model"].predict(df.reindex(columns=b["features"]))
+
+
+def r(x, nd=1):
+    return None if x is None or (isinstance(x, float) and np.isnan(x)) else round(float(x), nd)
+
+
+def main() -> int:
+    if not os.path.exists(COMBINED_CSV):
+        print("No combined forecasts yet: run collect.py and combine_data.py first.", file=sys.stderr)
+        return 1
+    fc = prepare_forecast(pd.read_csv(COMBINED_CSV))
+    models = load_models()
+    now = pd.Timestamp.now(tz="UTC")
+
+    # 1. Next 48 hours from the newest forecast
+    latest = fc[fc["issued"] == fc["issued"].max()]
+    nxt = latest[(latest["valid"] >= now - pd.Timedelta(hours=1)) & (latest["valid"] <= now + pd.Timedelta(hours=48))].sort_values("valid")
+    cor = {t: correct(nxt, t, models) for t in TARGETS}
+    forecast = []
+    for i, (_, row) in enumerate(nxt.iterrows()):
+        item = {"time": row["valid"].strftime("%Y-%m-%dT%H:%M:%SZ")}
+        for t in TARGETS:
+            item[t] = r(row.get(f"{t}_forecast"))
+            if cor[t] is not None:
+                item[f"{t}_corrected"] = r(cor[t][i])
+        item["windSpeed_kmh"] = r(row.get("windSpeed_forecast", np.nan) * 3.6, 0)
+        forecast.append(item)
+
+    # 2. Last 7 days: forecast (issued 6-30 h ahead, the shortest such lead) vs Dublin Airport
+    error, summary, obs_days = [], {}, 0.0
+    if os.path.exists(OBSERVATIONS_CSV):
+        obs = pd.read_csv(OBSERVATIONS_CSV)
+        obs["timestamp"] = pd.to_datetime(obs["timestamp"], utc=True)
+        obs_days = (obs["timestamp"].max() - obs["timestamp"].min()).total_seconds() / 86400 if len(obs) else 0
+        week = obs[obs["timestamp"] >= now - pd.Timedelta(days=7)].dropna(subset=["temperature"]).sort_values("timestamp")
+        pool = fc[(fc["lead_hours"] >= 6) & (fc["lead_hours"] <= 30)].sort_values(["valid", "lead_hours"])
+        pool = pool.drop_duplicates(subset=["valid"], keep="first").sort_values("valid")
+        m = pd.merge_asof(week, pool, left_on="timestamp", right_on="valid", direction="nearest",
+                          tolerance=pd.Timedelta("30min")).dropna(subset=["temperature_forecast"])
+        tcor = correct(m, "temperature", models)
+        for i, (_, row) in enumerate(m.iterrows()):
+            e = {"time": row["timestamp"].strftime("%Y-%m-%dT%H:%M:%SZ"), "actual": r(row["temperature"]),
+                 "forecast": r(row["temperature_forecast"])}
+            if tcor is not None:
+                e["corrected"] = r(tcor[i])
+            error.append(e)
+        if len(m):
+            summary["raw_mae"] = r((m["temperature"] - m["temperature_forecast"]).abs().mean(), 2)
+            if tcor is not None:
+                summary["corrected_mae"] = r(np.abs(m["temperature"].to_numpy() - tcor).mean(), 2)
+            summary["hours"] = int(len(m))
+
+    out = {
+        "generated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "location": "Saggart, Co. Dublin",
+        "forecast_issued": fc["issued"].max().strftime("%Y-%m-%dT%H:%M:%SZ") if len(fc) else None,
+        "forecast": forecast,
+        "error_last_7_days": error,
+        "error_summary": summary,
+        "status": {
+            "history_days": round(obs_days, 1),
+            "min_train_days": MIN_TRAIN_DAYS,
+            "models": {t: {k: b["metrics"].get(k) for k in ("baseline_mae", "corrected_mae", "improvement_pct", "rows", "history_days", "by_lead_hours")}
+                       for t, b in models.items()},
+        },
+        "credits": "Forecast and observations: Met Éireann (CC BY 4.0). Corrections are experimental and learned from Dublin Airport observations.",
+    }
+    os.makedirs(os.path.dirname(SITE_DATA), exist_ok=True)
+    with open(SITE_DATA, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"Wrote {SITE_DATA}: {len(forecast)} forecast hours, {len(error)} error hours, "
+          f"{len(models)} model(s), {obs_days:.1f} days of observations")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

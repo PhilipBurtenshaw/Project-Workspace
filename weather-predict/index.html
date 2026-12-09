@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saggart Weather, Corrected · Philip Burtenshaw</title>
+<meta name="description" content="Met Éireann's forecast for Saggart alongside a machine-learning correction trained on what Dublin Airport actually recorded.">
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#1a2440;--text:#e8eefc;--muted:#9fb0d0;--border:#2b3a5e;--raw:#8fb4ff;--cor:#ffcf5c;--act:#57ffc2;--bad:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px max(4vw,16px) 56px}
+a{color:#6cb6ff}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:18px}.nav a{text-decoration:none;font-weight:600}
+h1{font-size:clamp(28px,4.5vw,38px);line-height:1.15;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:64ch}
+.status{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin:0 0 18px;font-size:15px}
+.status b{color:var(--cor)}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}
+.now div{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.now .k{font-size:12.5px;color:var(--muted)}.now .v{font-size:26px;font-weight:700}.now .v small{font-size:14px;color:var(--muted);font-weight:500}
+section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 18px 12px;margin:0 0 18px}
+section h2{font-size:18px;margin:0 0 2px}section p.note{margin:0 0 8px;color:var(--muted);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0 6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--muted);font-size:11px}
+.grid line{stroke:#24324f}
+.mae{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:6px 0 4px}.mae b{font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:600}
+td.num{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.how ol{margin:6px 0 10px 20px;padding:0}.how li{margin:4px 0}
+footer{font-size:13px;color:var(--muted);margin-top:24px}
+.empty{color:var(--muted);font-size:14px;padding:18px 0}
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../portfolio/index.html">← Portfolio</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/tree/main/weather-predict">Source code ↗</a></div>
+  <h1>Saggart weather, corrected</h1>
+  <p class="sub">Met Éireann's forecast covers a grid square, not my garden. This page compares that forecast with what the nearest weather station actually recorded, and learns to correct the forecast's habitual mistakes.</p>
+
+  <div class="status" id="status">Loading…</div>
+  <div class="now" id="now"></div>
+
+  <section>
+    <h2>Next 48 hours: temperature</h2>
+    <p class="note" id="fcNote">Met Éireann's forecast for Saggart<span id="fcCorNote"></span>.</p>
+    <div class="legend"><span><i style="background:var(--raw)"></i>Met Éireann forecast</span><span id="lgCor" hidden><i style="background:var(--cor)"></i>Corrected</span></div>
+    <div id="fcChart"></div>
+  </section>
+
+  <section>
+    <h2>How far off was the forecast? Last 7 days</h2>
+    <p class="note">Temperature at Dublin Airport (about 15 km away): what the forecast said 6 to 30 hours ahead, against what was recorded.</p>
+    <div class="legend"><span><i style="background:var(--act)"></i>Recorded</span><span><i style="background:var(--raw)"></i>Forecast</span><span id="lgCor2" hidden><i style="background:var(--cor)"></i>Corrected</span></div>
+    <div id="errChart"></div>
+    <div class="mae" id="mae"></div>
+  </section>
+
+  <section>
+    <h2>Next 12 hours</h2>
+    <div class="scroll"><table id="tbl"><thead><tr><th>Time</th><th>Temp °C</th><th id="thCor" hidden>Corrected °C</th><th>Wind km/h</th><th>Humidity %</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li>Every three hours a scheduled GitHub job fetches Met Éireann's forecast for Saggart and Dublin Airport's latest observations.</li>
+      <li>It pairs each forecast hour with what was actually recorded. The difference is the forecast's error.</li>
+      <li>A LightGBM model learns patterns in that error from the time of day, how far ahead the forecast was, the wind direction and the other forecast values.</li>
+      <li>The model is tested on the most recent period (with a 48-hour gap so neighbouring hours can't flatter the score) and is only used if it beats the raw forecast.</li>
+      <li>The corrected forecast is the raw forecast plus the model's predicted error.</li>
+    </ol>
+    <p class="note">Honest caveat: the corrections are learned from Dublin Airport's readings, so they nudge the forecast towards airport conditions. Saggart is higher and further inland, so treat the corrected values as an experiment.</p>
+  </section>
+
+  <footer id="credits">Forecast and observations: Met Éireann (CC BY 4.0).</footer>
+</main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tz={timeZone:'Europe/Dublin'};
+const fmtHour=t=>new Date(t).toLocaleTimeString('en-IE',{...tz,hour:'2-digit',minute:'2-digit'});
+const fmtDay=t=>new Date(t).toLocaleDateString('en-IE',{...tz,weekday:'short',day:'numeric'});
+const fmtFull=t=>new Date(t).toLocaleString('en-IE',{...tz,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+
+// Simple multi-line chart drawn as SVG at a fixed viewBox (scales to any width)
+function lineChart(el,series,{h=240}={}){
+  const pts=series.flatMap(s=>s.data.filter(d=>d.y!=null));
+  if(!pts.length){el.innerHTML='<p class="empty">Not enough data yet.</p>';return;}
+  const W=900,H=h,L=38,R=10,T=10,B=26;
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs);
+  let y0=Math.floor(Math.min(...ys)-1),y1=Math.ceil(Math.max(...ys)+1);
+  const X=v=>L+(x1===x0?0:(v-x0)/(x1-x0))*(W-L-R), Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  const step=Math.max(1,Math.ceil((y1-y0)/6));
+  let g='<g class="grid">';
+  for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step){g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}°</text>`;}
+  g+='</g>';
+  // day ticks at local midnight
+  const day=86400000;let t=new Date(x0);t.setUTCHours(0,0,0,0);let ticks='';
+  for(let v=t.getTime()+day;v<x1;v+=day){ticks+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="#2b3a5e" stroke-dasharray="3 4"/><text x="${X(v)+4}" y="${H-8}">${fmtDay(v)}</text>`;}
+  const paths=series.map(s=>{
+    let d='',pen=false;
+    s.data.forEach(p=>{ if(p.y==null){pen=false;return;} d+=(pen?'L':'M')+X(p.x).toFixed(1)+','+Y(p.y).toFixed(1); pen=true; });
+    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2.2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }).join('');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map(s=>s.name).join(', '))} chart">${g}${ticks}${paths}</svg>`;
+}
+
+fetch('site/latest.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{
+  const st=d.status||{}, m=(st.models||{}).temperature;
+  const days=st.history_days||0;
+  $('status').innerHTML = m && m.improvement_pct>0
+    ? `Correction model <b>active</b>: in testing it cut temperature error from ${m.baseline_mae.toFixed(2)} °C to ${m.corrected_mae.toFixed(2)} °C (<b>-${m.improvement_pct.toFixed(0)}%</b>), trained on ${Math.round(m.history_days||days)} days of data. Updated ${esc(fmtFull(d.generated))}.`
+    : days>=st.min_train_days
+    ? `<b>Learning:</b> ${days.toFixed(1)} days collected. The model is trained but doesn't beat the raw forecast yet, so no corrections are shown. Updated ${esc(fmtFull(d.generated))}.`
+    : `<b>Collecting data:</b> ${days.toFixed(1)} of ${st.min_train_days} days so far. Until the model has enough history to beat the raw forecast, this page shows Met Éireann's forecast and how far off it has been. Updated ${esc(fmtFull(d.generated))}.`;
+
+  const fc=d.forecast||[], hasCor=fc.some(f=>f.temperature_corrected!=null);
+  if(fc.length){
+    const f0=fc[0];
+    $('now').innerHTML=[
+      ['Temperature now', `${f0.temperature??'—'}<small> °C</small>`],
+      hasCor?['Corrected', `${f0.temperature_corrected}<small> °C</small>`]:null,
+      ['Wind', `${f0.windSpeed_kmh??'—'}<small> km/h</small>`],
+      ['Humidity', `${f0.humidity??'—'}<small> %</small>`],
+    ].filter(Boolean).map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  }
+  $('lgCor').hidden=!hasCor; $('thCor').hidden=!hasCor;
+  $('fcCorNote').textContent = hasCor ? ', with the learned correction' : ' (corrections appear once the model is trained)';
+  lineChart($('fcChart'),[
+    {name:'Forecast',color:'var(--raw)',data:fc.map(f=>({x:Date.parse(f.time),y:f.temperature}))},
+    ...(hasCor?[{name:'Corrected',color:'var(--cor)',data:fc.map(f=>({x:Date.parse(f.time),y:f.temperature_corrected}))}]:[])
+  ]);
+  $('tbl').querySelector('tbody').innerHTML = fc.slice(0,12).map(f=>
+    `<tr><td>${esc(fmtFull(f.time))}</td><td class="num">${f.temperature??'—'}</td>${hasCor?`<td class="num">${f.temperature_corrected??'—'}</td>`:''}<td class="num">${f.windSpeed_kmh??'—'}</td><td class="num">${f.humidity??'—'}</td></tr>`
+  ).join('') || '<tr><td colspan="5" class="empty">No forecast yet.</td></tr>';
+
+  const er=d.error_last_7_days||[], hasCor2=er.some(e=>e.corrected!=null);
+  $('lgCor2').hidden=!hasCor2;
+  lineChart($('errChart'),[
+    {name:'Recorded',color:'var(--act)',w:2.6,data:er.map(e=>({x:Date.parse(e.time),y:e.actual}))},
+    {name:'Forecast',color:'var(--raw)',data:er.map(e=>({x:Date.parse(e.time),y:e.forecast}))},
+    ...(hasCor2?[{name:'Corrected',color:'var(--cor)',data:er.map(e=>({x:Date.parse(e.time),y:e.corrected}))}]:[])
+  ]);
+  const s=d.error_summary||{};
+  $('mae').innerHTML = s.raw_mae!=null
+    ? `<span>Average forecast error <b>${s.raw_mae.toFixed(2)} °C</b></span>` + (s.corrected_mae!=null?`<span>After correction <b>${s.corrected_mae.toFixed(2)} °C</b></span>`:'') + `<span style="color:var(--muted)">over ${s.hours} hours</span>`
+    : '';
+  if(d.credits) $('credits').textContent=d.credits;
+}).catch(e=>{
+  $('status').innerHTML='The latest data couldn\'t be loaded right now. It refreshes every three hours.';
+  console.error(e);
+});
+})();
+</script>
+</body>
+</html>

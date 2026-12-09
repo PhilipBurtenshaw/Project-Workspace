@@ -25,12 +25,16 @@ from xml.etree import ElementTree as ET
 
 import requests
 
-from config import LATITUDE, LONGITUDE, MET_EIREANN_FORECAST_URL, RAW_FORECAST_DIR
+from config import LATITUDE, LONGITUDE, MET_EIREANN_FORECAST_URL, MET_EIREANN_FORECAST_URL_HTTP, RAW_FORECAST_DIR
 
 
 def fetch_raw_xml(lat: float, lon: float) -> str:
     params = {"lat": lat, "long": lon}
-    resp = requests.get(MET_EIREANN_FORECAST_URL, params=params, timeout=30)
+    try:
+        resp = requests.get(MET_EIREANN_FORECAST_URL, params=params, timeout=30)
+        resp.raise_for_status()
+    except requests.RequestException:
+        resp = requests.get(MET_EIREANN_FORECAST_URL_HTTP, params=params, timeout=30)
     resp.raise_for_status()
     return resp.text
 

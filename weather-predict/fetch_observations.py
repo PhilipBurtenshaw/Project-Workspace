@@ -17,7 +17,9 @@ from datetime import datetime, timezone
 
 import requests
 
-from config import MET_EIREANN_OBS_BASE, OBS_STATION, OBS_WIND_TO_MS, OBSERVATIONS_CSV
+from zoneinfo import ZoneInfo
+
+from config import MET_EIREANN_OBS_BASE, OBS_STATION, OBS_TIMEZONE, OBS_WIND_TO_MS, OBSERVATIONS_CSV
 
 FIELDS = ["timestamp", "temperature", "windSpeed", "windGust", "windDirection",
           "humidity", "pressure", "rainfall"]
@@ -38,8 +40,9 @@ def parse_observations(records: list[dict]) -> list[dict]:
     rows = []
     for r in records:
         try:
-            # Report times are UTC.
-            ts = datetime.strptime(f"{r['date']} {r['reportTime']}", "%d-%m-%Y %H:%M").replace(tzinfo=timezone.utc)
+            # Report times are read in OBS_TIMEZONE (see config.py and check_obs_timezone.py) and stored as UTC
+            ts = (datetime.strptime(f"{r['date']} {r['reportTime']}", "%d-%m-%Y %H:%M")
+                  .replace(tzinfo=ZoneInfo(OBS_TIMEZONE)).astimezone(timezone.utc))
         except (KeyError, ValueError):
             continue
         speed, gust = num(r.get("windSpeed")), num(r.get("windGust"))

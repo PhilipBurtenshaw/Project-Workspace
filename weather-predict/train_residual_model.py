@@ -26,7 +26,7 @@ import pandas as pd
 from lightgbm import LGBMRegressor
 from sklearn.metrics import mean_absolute_error
 
-from config import COMBINED_CSV, MAX_LEAD_HOURS, MODEL_DIR, OBSERVATIONS_CSV, TARGETS
+from config import COMBINED_CSV, MAX_LEAD_HOURS, MODEL_DIR, OBSERVATIONS_CSV, SPLIT_GAP_HOURS, TARGETS
 from features import feature_columns, prepare_forecast
 
 MIN_ROWS = 200
@@ -62,12 +62,21 @@ def train_one(args, target: str) -> bool:
     if len(data) < 20:
         return False
 
-    features = feature_columns(data)
     data = data.sort_values("valid")
-    split = int(len(data) * 0.8)            # chronological: earlier data trains, later data tests
-    train, test = data.iloc[:split], data.iloc[split:]
+    history_days = (data["valid"].max() - data["valid"].min()).total_seconds() / 86400
+    features = feature_columns(data, history_days)
+    # Chronological split: the last 20% of the period is the test set, and the SPLIT_GAP_HOURS before it
+    # are left out entirely so neighbouring (correlated) hours can't leak between training and test.
+    split_time = data["valid"].quantile(0.8)
+    train = data[data["valid"] < split_time - pd.Timedelta(hours=SPLIT_GAP_HOURS)]
+    test = data[data["valid"] >= split_time]
+    if len(train) < 20 or len(test) < 10:
+        print(f"[{target}] Not enough history for a {SPLIT_GAP_HOURS} h gap between training and test yet; keep collecting.")
+        return False
 
-    model = LGBMRegressor(n_estimators=200, max_depth=4, learning_rate=0.05, verbose=-1)
+    def new_model():
+        return LGBMRegressor(n_estimators=200, max_depth=4, learning_rate=0.05, verbose=-1)
+    model = new_model()
     model.fit(train[features], train["residual"])
 
     # Compare against the uncorrected forecast on the same held-out rows
@@ -80,11 +89,26 @@ def train_one(args, target: str) -> bool:
         print(f"[{target}] The correction does NOT beat the raw forecast yet; not saving it.")
         return False
 
+    # Error by forecast lead time on the held-out period (how much the correction helps day 1 vs day 2)
+    test = test.assign(abs_raw=test["residual"].abs(), abs_cor=(test["residual"] - model.predict(test[features])).abs(),
+                       lead_band=pd.cut(test["lead_hours"], [0, 12, 24, 36, 48], include_lowest=True,
+                                        labels=["0-12 h", "12-24 h", "24-36 h", "36-48 h"]).astype(str))
+    by_lead = {band: {"raw_mae": round(g["abs_raw"].mean(), 3), "corrected_mae": round(g["abs_cor"].mean(), 3), "rows": len(g)}
+               for band, g in test.groupby("lead_band", observed=True)}
+
+    # The scores above come from the held-out test; the saved model is refitted on ALL the data so it
+    # learns from the most recent weather too
+    final = new_model()
+    final.fit(data[features], data["residual"])
+    model = final
+
     os.makedirs(args.model_dir, exist_ok=True)
     joblib.dump({"model": model, "features": features, "target": target}, os.path.join(args.model_dir, f"residual_{target}.joblib"))
     with open(os.path.join(args.model_dir, f"metrics_{target}.json"), "w") as f:
-        json.dump({"rows": len(data), "test_rows": len(test), "baseline_mae": baseline_error,
-                   "corrected_mae": corrected_error, "improvement_pct": gain}, f, indent=2)
+        json.dump({"rows": len(data), "test_rows": len(test), "history_days": round(history_days, 1),
+                   "split_gap_hours": SPLIT_GAP_HOURS, "baseline_mae": baseline_error,
+                   "corrected_mae": corrected_error, "improvement_pct": gain, "by_lead_hours": by_lead,
+                   "features": features, "target_station": "Dublin Airport"}, f, indent=2)
     print(f"[{target}] Saved model to {args.model_dir}")
     return True
 

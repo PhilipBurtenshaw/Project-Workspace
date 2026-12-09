@@ -9,7 +9,9 @@ LATITUDE = 53.2800
 LONGITUDE = -6.4430
 
 # Met Éireann point-forecast API (2024 upgrade endpoint)
-MET_EIREANN_FORECAST_URL = "http://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast"
+# Tried over https first, then plain http if the https endpoint isn't answering (see fetch_forecast.py)
+MET_EIREANN_FORECAST_URL = "https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast"
+MET_EIREANN_FORECAST_URL_HTTP = "http://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast"
 
 # Met Éireann hourly observations (JSON). Stations include "dublin" (Dublin Airport).
 MET_EIREANN_OBS_BASE = "https://prodapi.metweb.ie/observations"
@@ -17,6 +19,10 @@ OBS_STATION = "dublin"
 # Observation wind speed is reported in km/h; the forecast uses m/s. Convert to m/s.
 # (If you find the units differ, change this one number.)
 OBS_WIND_TO_MS = 1 / 3.6
+# Time zone of the observation feed's "reportTime". Winter can't tell UTC from Irish time (they're the
+# same), so this stays "UTC" until check_obs_timezone.py has summer data (from late March) to decide.
+# If it reports that "Europe/Dublin" fits better, change it here.
+OBS_TIMEZONE = "UTC"
 
 # Met Éireann Open Data Portal (radar + NWP/HARMONIE-AROME)
 MET_EIREANN_OPENDATA_BASE = "https://opendata.met.ie"
@@ -33,6 +39,11 @@ TARGETS = ("temperature", "windSpeed", "humidity", "pressure")
 # Only learn from forecasts issued at most this many hours before the time they predict.
 MAX_LEAD_HOURS = 48
 
+# Training: leave this many hours between the training and test periods (hourly errors are correlated,
+# so a test hour right after a training hour would flatter the score), and wait for this much history.
+SPLIT_GAP_HOURS = 48
+MIN_TRAIN_DAYS = 14
+
 # Local storage paths
 # Anchored to this file so cron/Task Scheduler runs (arbitrary cwd) write to the same place.
 _BASE = os.path.dirname(os.path.abspath(__file__))
@@ -43,3 +54,4 @@ OBSERVATIONS_CSV = os.path.join(OBSERVATIONS_DIR, "dublin_airport.csv")
 COMBINED_CSV = os.path.join(DATA_DIR, "combined_forecasts.csv")
 CORRECTED_DIR = os.path.join(DATA_DIR, "corrected")
 MODEL_DIR = os.path.join(_BASE, "models")
+SITE_DATA = os.path.join(_BASE, "site", "latest.json")

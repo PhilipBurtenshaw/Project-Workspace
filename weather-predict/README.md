@@ -21,10 +21,26 @@ Met Éireann observations ──► collect.py ──► data/observations/*.csv
 Variables corrected: temperature, wind speed, humidity, pressure. Rainfall is not corrected
 (the forecast gives it per interval, the station per hour, so it needs a different model).
 
+## Live page
+
+**[Live demo](https://philipburtenshaw.github.io/Project-Workspace/weather-predict/index.html)**: the next 48 hours raw and corrected, plus a 7-day chart of how far off the forecast was.
+
+The GitHub Actions workflow `.github/workflows/weather.yml` runs every three hours: `collect.py` →
+`combine_data.py` (then deletes the raw snapshots) → `train_residual_model.py --all` →
+`make_site_data.py`, and commits `data/` and `site/latest.json`. Models are retrained each run and
+never committed. Run it by hand from the Actions tab ("Weather forecast" → Run workflow). Local
+hourly collection is no longer needed; if you keep it, pull before you push.
+
+**After late March 2027** (once there are summer observations), run `python check_obs_timezone.py`
+and set `OBS_TIMEZONE` in `config.py` if it recommends it.
+
 ## Files
 
 | File | Purpose |
 |---|---|
+| `index.html` | The live demo page; reads `site/latest.json` |
+| `make_site_data.py` | Writes `site/latest.json` for the page |
+| `check_obs_timezone.py` | Checks whether summer observations are in UTC or Irish time |
 | `config.py` | Coordinates, API URLs, paths, wind unit conversion, which variables to learn |
 | `fetch_forecast.py` | Downloads one forecast snapshot (CSV in `data/raw_forecasts/`) |
 | `fetch_observations.py` | Downloads Dublin Airport's hourly observations into one CSV (no duplicates) |

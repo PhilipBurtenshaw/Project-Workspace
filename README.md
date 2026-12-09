@@ -13,7 +13,7 @@ Interactive maps, simulators and data tools in JavaScript and Python, mostly abo
 | [Atomarium](space/atomarium.html) | Interactive periodic table with animated electron shells, property heat maps, IAEA isotope data and a link for every element. | JavaScript, Canvas, Python | [Live](https://philipburtenshaw.github.io/Project-Workspace/space/atomarium.html) |
 | [Irish ATC Simulator](aviation/) | Play radar controller over Irish airspace: heading, altitude, speed and hold instructions to traffic around six airports, with realistic descents and landings. | JavaScript, Canvas, shared headless engine | [Live](https://philipburtenshaw.github.io/Project-Workspace/aviation/irish_atc_simulator.html) |
 
-Coming next: a live demo for [Weather Predict](weather-predict/), which learns the systematic errors in Met Éireann's forecast for Saggart and corrects them with a LightGBM model.
+Also live: [Weather Predict](weather-predict/) ([demo](https://philipburtenshaw.github.io/Project-Workspace/weather-predict/index.html)) compares Met Éireann's forecast for Saggart with a LightGBM-corrected one. A GitHub Actions job collects data, retrains and refreshes the page every three hours, and corrections only appear once they beat the raw forecast.
 
 ## How the Ireland Atlas is built
 
