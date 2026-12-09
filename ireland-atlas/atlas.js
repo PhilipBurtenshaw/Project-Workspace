@@ -90,12 +90,38 @@ function wreckDetails(a, lat, lng) {
   rows.push(`<tr><th>Position</th><td>${lat.toFixed(4)}, ${lng.toFixed(4)}</td></tr>`);
   return `<details class="pdetails"><summary>All survey details</summary><table>${rows.join('')}</table></details>`;
 }
+// Wikipedia link only when a real article about this ship exists (checked when the popup opens, then cached)
+const wikiCache = new Map();
+const tidyName = s => String(s).toLowerCase().replace(/\b(ss|rms|hms|hmhs|mv|ps|sv|ms|uss|lé|le|fv|mfv|the)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+async function findWreckArticle(name, year) {
+  const key = name + '|' + (year ?? '');
+  if (wikiCache.has(key)) return wikiCache.get(key);
+  let hit = null;
+  try {
+    const q = new URLSearchParams({ action: 'query', list: 'search', srsearch: `"${name}" ship`, srlimit: '6', format: 'json', origin: '*' });
+    const res = await fetch('https://en.wikipedia.org/w/api.php?' + q, { signal: AbortSignal.timeout(8000) });
+    const json = await res.json();
+    const want = tidyName(name);
+    for (const r of json?.query?.search || []) {
+      const title = tidyName(r.title.replace(/\s*\(.*\)$/, ''));          // "SS Leinster (1896)" -> "leinster"
+      const text = (r.title + ' ' + r.snippet).toLowerCase();
+      const isShip = /\b(ship|steamer|steamship|schooner|brig|barque|trawler|vessel|liner|submarine|u-boat|wreck|sank|sunk|torpedoed|ran aground)\b/.test(text);
+      const yearOk = !year || !/\(\d{4}\)/.test(r.title) || Math.abs(+r.title.match(/\((\d{4})\)/)[1] - year) < 80;
+      if (want && title === want && isShip && yearOk) { hit = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(r.title.replace(/ /g, '_')); break; }
+    }
+  } catch { hit = null; }
+  wikiCache.set(key, hit);
+  return hit;
+}
+const WRECK_RENDERER = L.canvas({ tolerance: 8 });   // easier to tap small wreck dots
 addLayer({
   id: 'wrecks', label: 'Shipwrecks', color: '#ffe4c5',
   // Clustered: thousands of wrecks stay fast on phones; clusters split from zoom 11
   makeGroup: () => window.L.markerClusterGroup
     ? L.markerClusterGroup({
-        chunkedLoading: true, disableClusteringAtZoom: 11, showCoverageOnHover: false, maxClusterRadius: 50,
+        // Fewer clicks: clusters break up from zoom 9, and a small cluster fans out on the first click
+        chunkedLoading: true, disableClusteringAtZoom: 9, showCoverageOnHover: false, maxClusterRadius: 40,
+        zoomToBoundsOnClick: false,
         iconCreateFunction: c => {
           const n = c.getChildCount(), s = n < 50 ? 30 : n < 500 ? 38 : 46;
           return L.divIcon({ className: '', iconSize: [s, s], html: `<div class="wcluster" style="width:${s}px;height:${s}px">${n}</div>` });
@@ -126,15 +152,32 @@ addLayer({
       const year = yearOf(attr(a, 'DATELOSS', 'DATE_LOSS', 'DATEOFLOSS', 'YEAR_LOSS', 'YEAR'));
       const depth = attr(a, 'WATERDEPTH', 'WATER_DEPT', 'DEPTH');
       const named = !/unnamed|unidentified|unknown/i.test(name);
-      const wm = L.circleMarker([lat, lng], { radius: 3.5, color: '#fff6e6', weight: 1, fillColor: '#ffe4c5', fillOpacity: .9 });
-      if (named) wm.wreckName = name;
+      const wm = L.circleMarker([lat, lng], { renderer: WRECK_RENDERER, radius: 4.5, color: '#fff6e6', weight: 1, fillColor: '#ffe4c5', fillOpacity: .9 });
+      if (named) { wm.wreckName = name; wm.bindTooltip(esc(name), { direction: 'top', offset: [0, -4] }); }
+      const webQ = `"${name}" shipwreck Ireland ${year ?? ''}`.trim();
+      const webLink = `<a href="https://duckduckgo.com/?q=${encodeURIComponent(webQ)}" target="_blank" rel="noopener">Web search ↗</a>`;
       markers.push(wm
         .bindPopup(() => `<b>${esc(name)}</b><br>${esc(type)}<br>Year lost: ${year ?? 'unknown'}` +
           (depth ? `<br>Depth: ${esc(depth)}` : '') + wreckDetails(a, lat, lng) +
-          (named ? moreLinks(`${name} shipwreck`, `"${name}" shipwreck Ireland ${year ?? ''}`.trim()) : ''), { maxWidth: 300 }));
+          (named ? `<div class="plinks"><span class="wiki-slot"></span>${webLink}</div>` : ''), { maxWidth: 300 })
+        .on('popupopen', async e => {
+          if (!named) return;
+          const url = await findWreckArticle(name, year);
+          const slot = e.popup.getElement()?.querySelector('.wiki-slot');
+          if (url && slot) slot.outerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener">Wikipedia ↗</a>`;
+        }));
     }
     if (!markers.length) throw new Error('no valid coordinates');
     if (this.group.addLayers) this.group.addLayers(markers); else markers.forEach(m => this.group.addLayer(m));
+    // Cluster click: up to 12 wrecks fan out in place (one more click opens a popup); bigger ones zoom straight in
+    if (!this._clusterClick && this.group.on) {
+      this._clusterClick = true;
+      this.group.on('clusterclick', e => {
+        const c = e.layer;
+        if (c.getChildCount() <= 12) c.spiderfy();
+        else map.flyToBounds(c.getBounds().pad(0.2), { maxZoom: 10, duration: 0.6 });
+      });
+    }
     return markers.length;
   }
 });
@@ -480,7 +523,7 @@ function buildThemes() {
   });
 }
 
-const ABOUT = {"lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Surveyed wrecks on the Irish seabed (INFOMAR / Geological Survey Ireland). Numbers are clusters: zoom in or click to split them.", "railway": "Every station since 1834: green dots are open, orange rings closed. Drag the year slider or press Play to watch the network grow and shrink.", "luas": "All 67 stops of Dublin's Luas, coloured by Red and Green line (OpenStreetMap).", "roads": "Motorways (thick blue) and national primary roads (thin green), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "datacentres": "Ireland's data centres: blue operational, orange in the pipeline, purple under appeal."};
+const ABOUT = {"lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Surveyed wrecks on the Irish seabed (INFOMAR / Geological Survey Ireland). Numbers are clusters: click one to open it up. Hover a dot for its name; named wrecks link to Wikipedia when an article exists.", "railway": "Every station since 1834: green dots are open, orange rings closed. Drag the year slider or press Play to watch the network grow and shrink.", "luas": "All 67 stops of Dublin's Luas, coloured by Red and Green line (OpenStreetMap).", "roads": "Motorways (thick blue) and national primary roads (thin green), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "datacentres": "Ireland's data centres: blue operational, orange in the pipeline, purple under appeal."};
 function buildPanel() {
   const host = $('layers');
   for (const def of layers) {
