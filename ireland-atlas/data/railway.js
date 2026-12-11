@@ -466,5 +466,5 @@ window.RAILWAY = [{"name":"Blackrock","lat":53.30284,"lng":-6.1787,"opened":1834
 {"name":"Kishoge","lat":53.33443,"lng":-6.43022,"opened":2024,"closed":null,"county":"","company":"Iarnród Éireann","source":"osm"},
 {"name":"York Street","lat":54.61023,"lng":-5.92222,"opened":2024,"closed":null,"county":"","company":"Translink NI Railways","source":"osm","opened_source":"wikidata","opened_match":"York Street railway station, Belfast"},
 {"name":"Woodbrook","lat":53.22176,"lng":-6.11084,"opened":2025,"closed":null,"county":"","company":"Iarnród Éireann","source":"osm","opened_source":"checked"},
-{"name":"Bilberry","lat":52.27045,"lng":-7.13921,"opened":null,"closed":null,"county":"","company":"Waterford & Suir Valley Railway","source":"osm"},
-{"name":"Mount Congreve Gardens","lat":52.24209,"lng":-7.21474,"opened":null,"closed":null,"county":"","company":"Waterford & Suir Valley Railway","source":"osm"}];
+{"name":"Bilberry","lat":52.27045,"lng":-7.13921,"opened":2018,"opened_source":"checked","closed":null,"county":"","company":"Waterford & Suir Valley Railway","source":"osm"},
+{"name":"Mount Congreve Gardens","lat":52.24209,"lng":-7.21474,"opened":2018,"opened_source":"checked","closed":null,"county":"","company":"Waterford & Suir Valley Railway","source":"osm"}];

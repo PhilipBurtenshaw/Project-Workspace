@@ -48,7 +48,16 @@
     "Kilmeadan": {
       "opened": 2003,
       "source": "https://en.wikipedia.org/wiki/Waterford_Suir_Valley_Railway"
+    },
+    "Bilberry": {
+      "opened": 2018,
+      "source": "https://www.wsvrailway.ie/about-us/an-adventure-in-progress/",
+      "note": "Platform built 2017, put into operation 2018 (railway's own timeline)"
+    },
+    "Mount Congreve Gardens": {
+      "opened": 2018,
+      "source": "https://www.wsvrailway.ie/about-us/an-adventure-in-progress/",
+      "note": "Platform built 2017, put into operation 2018 (railway's own timeline)"
     }
-  },
-  "_unresolved": "Bilberry and Mount Congreve Gardens (Waterford & Suir Valley Railway): sources disagree (2004 vs 2017), left undated."
+  }
 }
