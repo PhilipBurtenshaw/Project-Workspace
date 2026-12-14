@@ -335,10 +335,21 @@ const ROAD_STYLE = {
   motorway: { color: '#5aa9ff', weight: 3.5, opacity: .95 },
   trunk: { color: '#9fd3c7', weight: 1.8, opacity: .8 }
 };
+// roads.js is 535 KB, so it loads only when the layer is switched on, or quietly once the page is idle (so search finds roads)
+let roadsScript = null;
+const loadRoadsData = () => roadsScript ??= (window.ROADS ? Promise.resolve() : new Promise((ok, fail) => {
+  const s = document.createElement('script');
+  s.src = 'data/roads.js';
+  s.onload = ok;
+  s.onerror = () => { roadsScript = null; fail(new Error('road data could not load')); };
+  document.head.appendChild(s);
+}));
+setTimeout(() => (window.requestIdleCallback || (f => f()))(() => loadRoadsData().catch(() => {})), 4000);
 addLayer({
   id: 'roads', label: 'Roads (motorways and national)', color: '#5aa9ff',
   swatch: '<span class="swatches"><span class="ln" style="background:#5aa9ff;height:4px"></span><span class="ln" style="background:#9fd3c7;height:2px"></span></span>',
   async load() {
+    await loadRoadsData();
     if (!Array.isArray(window.ROADS) || !window.ROADS.length) throw new Error('road data not built yet (run build_roads_data.py)');
     const trunk = [], motor = [];
     for (const r of window.ROADS) {
