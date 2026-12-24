@@ -5,7 +5,7 @@ It holds:
   - the next 48 hours of Met Éireann's forecast for Saggart, plus the corrected values where a
     trained model exists (models/residual_<target>.joblib);
   - the last 7 days of forecast error: what the forecast said vs what Dublin Airport recorded
-    (and the corrected forecast, where a model exists);
+    (and a corrected forecast from a model that never saw those 7 days, so the score is fair);
   - status: how much history has been collected and the model's test scores.
 
     python combine_data.py
@@ -22,7 +22,8 @@ import numpy as np
 import pandas as pd
 
 from config import (COMBINED_CSV, MIN_TRAIN_DAYS, MODEL_DIR, OBSERVATIONS_CSV, SITE_DATA, TARGETS)
-from features import prepare_forecast
+from features import feature_columns, prepare_forecast
+from train_residual_model import MIN_ROWS, SPLIT_GAP_HOURS, load_paired_data, new_model
 
 
 def load_models():
@@ -41,6 +42,25 @@ def correct(df, target, models):
         return None
     b = models[target]
     return df[f"{target}_forecast"].to_numpy() + b["model"].predict(df.reindex(columns=b["features"]))
+
+
+def unseen_model(target, week_start):
+    """A model trained only on data from before the scored week (minus a gap), or None if there is too little.
+
+    The live model is refitted on everything, including the last 7 days, so scoring it on those days
+    would be marking its own homework.
+    """
+    data = load_paired_data(COMBINED_CSV, OBSERVATIONS_CSV, target)
+    if data.empty:
+        return None
+    past = data[data["valid"] < week_start - pd.Timedelta(hours=SPLIT_GAP_HOURS)]
+    if len(past) < MIN_ROWS:
+        return None
+    history_days = (past["valid"].max() - past["valid"].min()).total_seconds() / 86400
+    features = feature_columns(past, history_days)
+    model = new_model()
+    model.fit(past[features], past["residual"])
+    return {"model": model, "features": features}
 
 
 def r(x, nd=1):
@@ -80,7 +100,8 @@ def main() -> int:
         pool = pool.drop_duplicates(subset=["valid"], keep="first").sort_values("valid")
         m = pd.merge_asof(week, pool, left_on="timestamp", right_on="valid", direction="nearest",
                           tolerance=pd.Timedelta("30min")).dropna(subset=["temperature_forecast"])
-        tcor = correct(m, "temperature", models)
+        fair = unseen_model("temperature", now - pd.Timedelta(days=7)) if "temperature" in models else None
+        tcor = correct(m, "temperature", {"temperature": fair}) if fair else None
         for i, (_, row) in enumerate(m.iterrows()):
             e = {"time": row["timestamp"].strftime("%Y-%m-%dT%H:%M:%SZ"), "actual": r(row["temperature"]),
                  "forecast": r(row["temperature_forecast"])}
@@ -90,6 +111,7 @@ def main() -> int:
         if len(m):
             summary["raw_mae"] = r((m["temperature"] - m["temperature_forecast"]).abs().mean(), 2)
             if tcor is not None:
+                summary["corrected_on_unseen"] = True
                 summary["corrected_mae"] = r(np.abs(m["temperature"].to_numpy() - tcor).mean(), 2)
             summary["hours"] = int(len(m))
 

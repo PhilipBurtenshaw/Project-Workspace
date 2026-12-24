@@ -52,6 +52,10 @@ def load_paired_data(forecasts_path: str, observations_path: str, target: str) -
     return merged
 
 
+def new_model():
+    return LGBMRegressor(n_estimators=200, max_depth=4, learning_rate=0.05, verbose=-1)
+
+
 def train_one(args, target: str) -> bool:
     data = load_paired_data(args.forecasts, args.observations, target)
     if data.empty:
@@ -74,8 +78,6 @@ def train_one(args, target: str) -> bool:
         print(f"[{target}] Not enough history for a {SPLIT_GAP_HOURS} h gap between training and test yet; keep collecting.")
         return False
 
-    def new_model():
-        return LGBMRegressor(n_estimators=200, max_depth=4, learning_rate=0.05, verbose=-1)
     model = new_model()
     model.fit(train[features], train["residual"])
 

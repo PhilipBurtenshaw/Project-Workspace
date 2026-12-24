@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Irish ATC Simulator was built · Philip Burtenshaw</title>
+<meta name="description" content="A radar screen for Irish airspace that runs in a browser tab: one HTML file, no libraries and nothing to install.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050d05'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%2300a02a' stroke-width='2'/%3E%3Cpath d='M16 16L16 5A11 11 0 0 1 25 10z' fill='%2300ff41'/%3E%3Ccircle cx='11' cy='20' r='2' fill='%2300ff41'/%3E%3C/svg%3E">
+<meta property="og:title" content="How the Irish ATC Simulator was built">
+<meta property="og:description" content="A radar screen for Irish airspace that runs in a browser tab: one HTML file, no libraries and nothing to install.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/aviation/atc-how-it-was-built.html">
+<meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/portfolio/img/atc.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--text:#e8eefc;--muted:#9fb0d0;--border:#2b3a5e;--accent:#6cb6ff;--gold:#e0b25c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px max(5vw,16px) 64px}
+a{color:var(--accent)}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:28px}
+.nav a{text-decoration:none;font-weight:600}
+h1{font-size:clamp(30px,5vw,40px);line-height:1.15;margin:0 0 10px}
+.lede{font-size:19px;color:var(--muted);margin:0 0 28px}
+h2{font-size:21px;margin:36px 0 8px}
+p{margin:0 0 14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0 8px}
+.facts div{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.facts b{display:block;font-size:24px;color:var(--gold)}
+.facts span{font-size:13px;color:var(--muted)}
+.problem{background:var(--panel);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:14px 16px;margin:14px 0}
+.problem h3{margin:0 0 6px;font-size:17px}
+.problem p{margin:0;color:var(--text);font-size:15.5px}
+ul{padding-left:20px}li{margin:4px 0}
+.cta{display:inline-block;margin-top:10px;padding:11px 18px;border:1px solid var(--accent);border-radius:8px;text-decoration:none;font-weight:600}
+footer{margin-top:40px;font-size:13px;color:var(--muted)}
+.pic{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--border);margin:0 0 8px}</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../portfolio/index.html#radar">← Portfolio</a><a href="irish_atc_simulator.html">Open it →</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/blob/main/aviation/irish_atc_simulator.html">Source code ↗</a></div>
+  <h1>How the Irish ATC Simulator was built</h1>
+  <p class="lede">A radar screen for Irish airspace that runs in a browser tab: one HTML file, no libraries and nothing to install.</p>
+  <img class="pic" src="../portfolio/img/atc.jpg" width="1280" height="720" alt="Green radar screen over Ireland with aircraft labels and an amber warning on two converging flights">
+  <div class="facts"><div><b>3 min</b><span>warning before a conflict</span></div><div><b>8</b><span>Irish airports</span></div><div><b>18</b><span>airlines</span></div><div><b>0</b><span>libraries</span></div></div>
+  <h2>How it works</h2>
+  <p>Every aircraft is a small object with a position, height, heading and speed. On each frame it turns, climbs and moves a little, all on one clock, so speeding up the simulation speeds up everything equally. Arrivals follow a normal three-degree descent, about 300 feet lower for every nautical mile flown, and slow down for the approach.</p>
+  <h2>Problems worth solving</h2>
+  <div class="problem"><h3>Seeing trouble before it happens</h3><p>Checking whether two aircraft are too close now is easy. A useful warning has to come earlier. For each pair, the simulator projects both flights forward in ten-second steps for three minutes, including any climb or descent, and turns amber if they would come within 5 nautical miles and 1,000 feet of each other.</p></div>
+  <div class="problem"><h3>Making it a game, not a screensaver</h3><p>Aircraft fly and land without help, so at first there was nothing to win or lose. Now a shift lasts two simulated hours. Landings and cleared warnings earn points, and letting two aircraft get too close costs more than a landing is worth.</p></div>
+  <div class="problem"><h3>Labels on top of labels</h3><p>Around Dublin the flight labels piled up until none could be read. Each label now tries four positions around its aircraft, takes the first free one and draws a thin line back.</p></div>
+  <div class="problem"><h3>Taps that went missing</h3><p>The list of aircraft was being rebuilt several times a second, so a slow tap could land on a card that no longer existed. Each aircraft now keeps its own card and only the changed parts update.</p></div>
+  <h2>What is real and what is not</h2>
+  <p>The airports, coastline and separation distances are real. The waypoints, routes and timetable are simplified, and all the traffic is invented. It is a game for learning how radar control feels, not a training tool.</p>
+
+  <a class="cta" href="irish_atc_simulator.html">Try it →</a>
+  <footer>Coastline: Natural Earth (public domain). Built by Philip Burtenshaw.</footer>
+</main>
+</body>
+</html>

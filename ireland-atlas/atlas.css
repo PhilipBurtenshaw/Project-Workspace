@@ -94,3 +94,8 @@ footer{margin-top:14px}
 .story-nav{display:flex;justify-content:space-between;gap:8px}
 .story-nav button:disabled{opacity:.4;cursor:default}
 @media (max-width:760px){#story{right:10px;left:10px;width:auto;bottom:14px}}
+
+/* Readable credits on the dark map */
+.leaflet-container .leaflet-control-attribution { background: rgba(11,16,32,.88); color: #c4d0e8; }
+.leaflet-container .leaflet-control-attribution a { color: #9cceff; text-decoration: underline; }
+#panel footer a { color: #9cceff; }

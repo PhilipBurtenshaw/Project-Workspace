@@ -196,7 +196,9 @@ addLayer({
 });
 
 /* Railway stations: closed = Wikipedia (CC BY-SA), open = OpenStreetMap (ODbL); see build_railway_data.py */
-const RAIL_NOW = 2026;
+const RAIL_NOW = new Date().getFullYear();   // the slider always ends at this year
+$('year').max = $('year').value = RAIL_NOW;
+$('yearLabel').textContent = RAIL_NOW;
 // Open = solid green dot; closed = small hollow amber ring (differs in shape as well as colour)
 const RAIL_STYLE = {
   open: { radius: 5, color: '#0b1020', weight: 1.5, fillColor: '#57ffc2', fillOpacity: 1 },
@@ -242,11 +244,11 @@ const stopRail = () => { clearInterval(rail.timer); rail.timer = null; $('play')
 $('year').addEventListener('input', () => { drawRail(); drawTrams(); saveHash(); });
 $('play').addEventListener('click', () => {
   if (rail.timer) return stopRail();
-  if (+$('year').value >= 2026) $('year').value = 1834;
+  if (+$('year').value >= RAIL_NOW) $('year').value = 1834;
   $('play').textContent = '❚❚ Pause';
   rail.timer = setInterval(() => {
     const y = +$('year').value + 1;
-    if (y > 2026) { stopRail(); saveHash(); return; }
+    if (y > RAIL_NOW) { stopRail(); saveHash(); return; }
     $('year').value = y; drawRail(); drawTrams();
   }, 180);
 });
@@ -602,7 +604,7 @@ function readHash() {
   const view = (p.get('view') || '').split(',').map(Number);
   if (view.length === 3 && view.every(Number.isFinite)) map.setView([view[0], view[1]], view[2]);
   const y = +p.get('year');
-  if (y >= 1834 && y <= 2026) $('year').value = y;
+  if (y >= 1834 && y <= RAIL_NOW) $('year').value = y;
   return p.has('layers') ? p.get('layers').split(',').filter(id => layerById(id)) : null;
 }
 map.on('moveend', saveHash);
@@ -725,7 +727,7 @@ const STORY = [
     text: "Trams came back in 2004 when the Luas opened: the Green Line from Sandyford to St Stephen's Green and the Red Line from Tallaght to Connolly. Today's full network of stops is shown." },
   { year: 2017, title: "Luas Cross City", layers: ['railway', 'luas'], view: [53.35, -6.265, 13],
     text: "In 2017 the Green Line was extended through the city centre to Broombridge, so the two Luas lines finally connect, close to where Nelson's Pillar once stood at the heart of the old tram network." },
-  { year: 2026, title: "Dublin on the move today", layers: ['railway', 'luas', 'roads', 'aircraft'], view: [53.37, -6.3, 10],
+  { year: RAIL_NOW, title: "Dublin on the move today", layers: ['railway', 'luas', 'roads', 'aircraft'], view: [53.37, -6.3, 10],
     text: "Today rail, DART and Luas carry commuters, the M50 rings the city, and Dublin Airport is one of Europe's busiest. Planes on the map are live. Explore on your own, or press Back to replay the story." }
 ];
 let storyAt = -1;
@@ -742,7 +744,7 @@ async function showChapter(i) {
   drawTrams();
   markTheme();
   map.flyTo([ch.view[0], ch.view[1]], ch.view[2], { duration: 1.2 });
-  $('storyYear').textContent = ch.year === 2026 ? 'Today' : ch.year;
+  $('storyYear').textContent = ch.year === RAIL_NOW ? 'Today' : ch.year;
   $('storyTitle').textContent = ch.title;
   $('storyText').textContent = ch.text;
   $('storyStep').textContent = `${storyAt + 1} of ${STORY.length}`;

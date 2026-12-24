@@ -5,14 +5,14 @@ file in a browser.
 
 | File | What it is |
 |---|---|
-| `irish_atc_simulator.html` | Radar-style controller screen. You direct simulated traffic around Dublin, Cork, Shannon, Donegal, Waterford and Kerry. |
+| `irish_atc_simulator.html` | Radar controller game. Keep simulated traffic apart over Ireland during a two-hour shift, with converging-aircraft warnings and a score. |
 | `flight_data_simulator.html` | Flight-data board for Irish routes: departures and arrivals, alerts, sortable strips, JSON export. |
 | `flight-calculator.html` | Pilot-style calculators: wind/ground speed, TAS, density altitude, fuel, top of descent, takeoff roll. |
 | `atc_core.js` | The same kind of simulation as a standalone engine with no dependencies, for Node.js or a Raspberry Pi. The HTML pages do not load it; they embed their own simulation code. |
 
 ## Irish ATC simulator
 
-- **Airport tabs** (ALL, DUB, ORK, SNN, DLY, WAT, KIR) zoom the radar to one airport's area.
+- **Airport tabs** (ALL, DUB, ORK, SNN, CFN, WAT, KIR, NOC) zoom the radar to one airport's area.
 - Click an aircraft, then use **ATC Instructions**:
   - **HDG**: heading 001–360.
   - **ALT**: altitude in feet (1,000–41,000). An assigned altitude is held even on the final
@@ -22,7 +22,10 @@ file in a browser.
   - **HOLD** puts the aircraft in a left-hand orbit; releasing it clears the heading override.
   - **HANDOFF** passes it on. **EMRG** declares an emergency.
 - Side panel tabs: **COMMS** (radio log), **FLIGHT** (selected aircraft), **STATS**.
-- **Sim ×** slider: simulation speed, 1× to 120× (default 20×). The clock and the traffic run
+- **Separation**: amber means two aircraft in the sector (dashed line) will come within 5 nm and
+  1,000 ft in the next 3 minutes; red means they have. Aircraft below 3,000 ft are ignored.
+- **Score** per shift: landing +10, a warning you cleared +25, too close −50. **Traffic** sets how busy it is.
+- **Sim ×** slider: simulation speed, 1× to 120× (default 10×). The clock and the traffic run
   at the same rate.
 - **PAUSE** button or the **P** key. The sim also pauses automatically when you switch tabs.
 - With "reduce motion" turned on in your operating system, the radar sweep and blinking

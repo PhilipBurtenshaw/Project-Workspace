@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Atomarium was built · Philip Burtenshaw</title>
+<meta name="description" content="A periodic table where every element opens into a moving model of its electron shells, drawn from the rules of chemistry.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E151C'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' transform='rotate%2830 16 16%29' fill='none' stroke='%2394a5b4' stroke-width='2'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' transform='rotate%28-30 16 16%29' fill='none' stroke='%2394a5b4' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23E8590C'/%3E%3C/svg%3E">
+<meta property="og:title" content="How Atomarium was built">
+<meta property="og:description" content="A periodic table where every element opens into a moving model of its electron shells, drawn from the rules of chemistry.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/space/atomarium-how-it-was-built.html">
+<meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/portfolio/img/atomarium.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--text:#e8eefc;--muted:#9fb0d0;--border:#2b3a5e;--accent:#6cb6ff;--gold:#e0b25c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px max(5vw,16px) 64px}
+a{color:var(--accent)}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:28px}
+.nav a{text-decoration:none;font-weight:600}
+h1{font-size:clamp(30px,5vw,40px);line-height:1.15;margin:0 0 10px}
+.lede{font-size:19px;color:var(--muted);margin:0 0 28px}
+h2{font-size:21px;margin:36px 0 8px}
+p{margin:0 0 14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0 8px}
+.facts div{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.facts b{display:block;font-size:24px;color:var(--gold)}
+.facts span{font-size:13px;color:var(--muted)}
+.problem{background:var(--panel);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:14px 16px;margin:14px 0}
+.problem h3{margin:0 0 6px;font-size:17px}
+.problem p{margin:0;color:var(--text);font-size:15.5px}
+ul{padding-left:20px}li{margin:4px 0}
+.cta{display:inline-block;margin-top:10px;padding:11px 18px;border:1px solid var(--accent);border-radius:8px;text-decoration:none;font-weight:600}
+footer{margin-top:40px;font-size:13px;color:var(--muted)}
+.pic{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--border);margin:0 0 8px}</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../portfolio/index.html#atom">← Portfolio</a><a href="atomarium.html">Open it →</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/blob/main/space/atomarium.html">Source code ↗</a></div>
+  <h1>How Atomarium was built</h1>
+  <p class="lede">A periodic table where every element opens into a moving model of its electron shells, drawn from the rules of chemistry.</p>
+  <img class="pic" src="../portfolio/img/atomarium.jpg" width="1280" height="720" alt="Colourful periodic table with gold selected">
+  <div class="facts"><div><b>118</b><span>elements</span></div><div><b>20</b><span>rule-breakers handled</span></div><div><b>8</b><span>isotopes at most per element</span></div><div><b>0</b><span>libraries</span></div></div>
+  <h2>How it works</h2>
+  <p>There are no stored pictures of atoms. For each element the page fills the electron shells in the standard order, then draws the result as a small 3D scene you can turn. The same calculation writes out the electron configuration, so the text and the model always agree.</p>
+  <h2>Problems worth solving</h2>
+  <div class="problem"><h3>Elements that break the rules</h3><p>The standard filling order is wrong for 20 elements. Chromium and copper are the famous ones, and gold is another. Each exception is listed in the code and applied on top of the general rule.</p></div>
+  <div class="problem"><h3>A nucleus you can read</h3><p>A gold atom has 197 particles in its nucleus, which would draw as one solid blob. Larger atoms show 40, in the right proportion of protons to neutrons, spread evenly around a sphere.</p></div>
+  <div class="problem"><h3>Isotopes without guesswork</h3><p>Isotopes, half-lives and natural abundance come from the International Atomic Energy Agency. A Python script saves them as a small file and a monthly job checks for updates, so the page never waits on their server.</p></div>
+  <div class="problem"><h3>Eighteen columns on any screen</h3><p>The table measures the space it has and resizes its tiles to fit. On a phone it opens as a list instead, because eighteen columns would be too small to tap.</p></div>
+  <h2>What is real and what is not</h2>
+  <p>The number of electrons in each shell is real. The neat orbits are a classroom picture: real electrons don't circle like planets, and nothing here is to scale.</p>
+
+  <a class="cta" href="atomarium.html">Try it →</a>
+  <footer>Isotope data: IAEA Nuclear Data Section, Live Chart of Nuclides. Built by Philip Burtenshaw.</footer>
+</main>
+</body>
+</html>

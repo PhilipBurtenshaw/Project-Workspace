@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atomarium: interactive periodic table</title>
+<meta name="description" content="An interactive periodic table: spin the electron shells of all 118 elements, colour them by property and explore their isotopes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E151C'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' transform='rotate%2830 16 16%29' fill='none' stroke='%2394a5b4' stroke-width='2'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' transform='rotate%28-30 16 16%29' fill='none' stroke='%2394a5b4' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23E8590C'/%3E%3C/svg%3E">
+<meta property="og:title" content="Atomarium">
+<meta property="og:description" content="A periodic table you can play with: open any of the 118 elements and spin its electron shells.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/space/atomarium.html">
+<meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/portfolio/img/atomarium.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -105,7 +113,7 @@ select{padding:.5rem 2rem .5rem .7rem;font-size:16px;border:1px solid var(--line
 .tile{position:relative;width:var(--tile);height:calc(var(--tile)*1.1);border:0;padding:0;border-radius:5px;
   color:var(--tile-ink);background:var(--nodata);display:flex;flex-direction:column;align-items:center;justify-content:center;
   transition:opacity .15s}
-.tile .num{position:absolute;top:3px;left:4px;font-size:calc(var(--tile)*.17);line-height:1;opacity:.72;font-variant-numeric:tabular-nums}
+.tile .num{position:absolute;top:3px;left:4px;font-size:calc(var(--tile)*.17);line-height:1;font-variant-numeric:tabular-nums}
 .tile .sym{font:700 calc(var(--tile)*.38)/1 var(--display)}
 .tile .nm{font-size:calc(var(--tile)*.135);line-height:1.2;margin-top:2px;max-width:100%;padding:0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile:hover{box-shadow:inset 0 0 0 2px var(--ink)}
@@ -186,7 +194,7 @@ footer{padding:8px 20px 40px;color:var(--muted);font-size:.85rem;max-width:80ch}
 
 <header class="top">
   <div class="top-in">
-    <a class="back" href="../portfolio/index.html" aria-label="Back to portfolio">←<span class="back-txt"> Portfolio</span></a>
+    <a class="back" href="../portfolio/index.html#atom" aria-label="Back to portfolio">←<span class="back-txt"> Portfolio</span></a>
     <a class="brand" href="#" aria-label="Atomarium home">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <ellipse cx="16" cy="16" rx="13" ry="5.5" transform="rotate(30 16 16)"/>
@@ -247,7 +255,7 @@ footer{padding:8px 20px 40px;color:var(--muted);font-size:.85rem;max-width:80ch}
   <div id="listView" class="list" hidden></div>
 
   <footer>
-    Atomic masses are conventional values; masses in brackets are the mass number of a long-lived isotope. Melting and boiling points are at 1 atm. Density is for the solid or liquid near room temperature, and for gases at 0 °C. Blank or hatched means no reliable measurement, which is common beyond element 100.
+    <a href="atomarium-how-it-was-built.html" style="color:inherit">How this was built →</a><br>    Atomic masses are conventional values; masses in brackets are the mass number of a long-lived isotope. Melting and boiling points are at 1 atm. Density is for the solid or liquid near room temperature, and for gases at 0 °C. Blank or hatched means no reliable measurement, which is common beyond element 100.
   </footer>
 </main>
 
@@ -726,8 +734,8 @@ function buildTable(){
     var b=document.createElement('button');
     b.type='button';b.className='tile';
     b.style.gridRow=e.row;b.style.gridColumn=e.col;
-    b.setAttribute('aria-label',e.name+', atomic number '+e.z);
-    b.innerHTML='<span class="num">'+e.z+'</span><span class="sym">'+e.sym+'</span><span class="nm">'+e.name+'</span>';
+    b.setAttribute('aria-label',e.z+' '+e.sym+' '+e.name);
+    b.innerHTML='<span class="num">'+e.z+'</span> <span class="sym">'+e.sym+'</span> <span class="nm">'+e.name+'</span>';
     b.addEventListener('click',function(){openPanel(e.z,b);});
     b.addEventListener('mouseenter',function(){showPreview(e);});
     b.addEventListener('focus',function(){showPreview(e);});

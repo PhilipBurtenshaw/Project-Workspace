@@ -4,15 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ireland Atlas</title>
+<meta name="description" content="One interactive map of Ireland: 190 years of railway stations, lighthouses, shipwrecks, roads, the Luas and live aircraft.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1020'/%3E%3Cpath d='M16 5c5 0 8 4 8 8 0 6-8 14-8 14S8 19 8 13c0-4 3-8 8-8z' fill='%2357ffc2'/%3E%3Ccircle cx='16' cy='13' r='3' fill='%230b1020'/%3E%3C/svg%3E">
+<meta property="og:title" content="Ireland Atlas">
+<meta property="og:description" content="Every railway station since 1834, shipwrecks, lighthouses, the Luas and live aircraft, all on one map of Ireland.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/ireland-atlas/index.html">
+<meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/portfolio/img/atlas.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
-<link rel="stylesheet" href="atlas.css?v=24">
+<link rel="stylesheet" href="atlas.css?v=25">
 </head>
 <body>
-<div class="app">
-  <aside id="panel" aria-label="Map layers">
+<main class="app">
+  <section id="panel" aria-label="Map layers">
     <header>
-      <a class="back" href="../portfolio/index.html">← Back to portfolio</a> <a class="back" href="about.html" style="margin-left:12px">How it was built →</a>
+      <a class="back" href="../portfolio/index.html#atlas">← Back to portfolio</a> <a class="back" href="about.html" style="margin-left:12px">How it was built →</a>
       <h1>Ireland Atlas</h1>
       <p>Lighthouses, shipwrecks, railways, roads, Luas, aircraft, data centres and dark-sky sites on one map.</p>
     </header>
@@ -38,11 +46,11 @@
     </section>
 
     <footer>
-      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at 2026. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Roads: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Luas stops: OpenStreetMap contributors (SDCC open data as a fallback). The address bar keeps your layers and view, so you can share a link to exactly what you see.</p>
+      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at the present day. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Roads: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Luas stops: OpenStreetMap contributors (SDCC open data as a fallback). The address bar keeps your layers and view, so you can share a link to exactly what you see.</p>
     </footer>
-  </aside>
+  </section>
   <button id="toggle" type="button" aria-controls="panel" aria-expanded="true">☰ Layers</button>
-  <main id="map" role="application" aria-label="Map of Ireland"></main>
+  <div id="map" role="application" aria-label="Map of Ireland"></div>
   <div id="inview" aria-live="polite" hidden></div>
   <section id="story" aria-live="polite" hidden>
     <div class="story-top"><span id="storyYear" class="story-year"></span><span id="storyStep" class="story-step"></span>
@@ -51,7 +59,7 @@
     <p id="storyText"></p>
     <div class="story-nav"><button id="storyBack" type="button">← Back</button><button id="storyNext" type="button">Next →</button></div>
   </section>
-</div>
+</main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="data/lighthouses.js"></script>
@@ -60,6 +68,6 @@
 <script src="data/sites.js"></script>
 <script src="data/luas.js" onerror="void 0"></script>
 <script src="data/trams.js" onerror="void 0"></script>
-<script src="atlas.js?v=29"></script>
+<script src="atlas.js?v=30"></script>
 </body>
 </html>

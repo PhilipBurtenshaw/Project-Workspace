@@ -117,7 +117,7 @@ fetch('site/latest.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)thr
   const st=d.status||{}, m=(st.models||{}).temperature;
   const days=st.history_days||0;
   $('status').innerHTML = m && m.improvement_pct>0
-    ? `Correction model <b>active</b>: in testing it cut temperature error from ${m.baseline_mae.toFixed(2)} °C to ${m.corrected_mae.toFixed(2)} °C (<b>-${m.improvement_pct.toFixed(0)}%</b>), trained on ${Math.round(m.history_days||days)} days of data. Updated ${esc(fmtFull(d.generated))}.`
+    ? `Correction model <b>active</b>: in testing, on days it hadn't seen, the average temperature error went from ${m.baseline_mae.toFixed(2)} °C to ${m.corrected_mae.toFixed(2)} °C (<b>${m.improvement_pct<5?'a small gain, ':''}${m.improvement_pct.toFixed(0)}% better</b>), trained on ${Math.round(m.history_days||days)} days of data. Updated ${esc(fmtFull(d.generated))}.`
     : days>=st.min_train_days
     ? `<b>Learning:</b> ${days.toFixed(1)} days collected. The model is trained but doesn't beat the raw forecast yet, so no corrections are shown. Updated ${esc(fmtFull(d.generated))}.`
     : `<b>Collecting data:</b> ${days.toFixed(1)} of ${st.min_train_days} days so far. Until the model has enough history to beat the raw forecast, this page shows Met Éireann's forecast and how far off it has been. Updated ${esc(fmtFull(d.generated))}.`;
@@ -142,16 +142,16 @@ fetch('site/latest.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)thr
     `<tr><td>${esc(fmtFull(f.time))}</td><td class="num">${f.temperature??'—'}</td>${hasCor?`<td class="num">${f.temperature_corrected??'—'}</td>`:''}<td class="num">${f.windSpeed_kmh??'—'}</td><td class="num">${f.humidity??'—'}</td></tr>`
   ).join('') || '<tr><td colspan="5" class="empty">No forecast yet.</td></tr>';
 
-  const er=d.error_last_7_days||[], hasCor2=er.some(e=>e.corrected!=null);
+  // Only show past corrections from a model that never saw these days (older data files lack the flag)
+  const s=d.error_summary||{}, er=d.error_last_7_days||[], hasCor2=!!s.corrected_on_unseen&&er.some(e=>e.corrected!=null);
   $('lgCor2').hidden=!hasCor2;
   lineChart($('errChart'),[
     {name:'Recorded',color:'var(--act)',w:2.6,data:er.map(e=>({x:Date.parse(e.time),y:e.actual}))},
     {name:'Forecast',color:'var(--raw)',data:er.map(e=>({x:Date.parse(e.time),y:e.forecast}))},
     ...(hasCor2?[{name:'Corrected',color:'var(--cor)',data:er.map(e=>({x:Date.parse(e.time),y:e.corrected}))}]:[])
   ]);
-  const s=d.error_summary||{};
   $('mae').innerHTML = s.raw_mae!=null
-    ? `<span>Average forecast error <b>${s.raw_mae.toFixed(2)} °C</b></span>` + (s.corrected_mae!=null?`<span>After correction <b>${s.corrected_mae.toFixed(2)} °C</b></span>`:'') + `<span style="color:var(--muted)">over ${s.hours} hours</span>`
+    ? `<span>Average forecast error <b>${s.raw_mae.toFixed(2)} °C</b></span>` + (hasCor2?`<span>With a correction trained only on earlier days <b>${s.corrected_mae.toFixed(2)} °C</b></span>`:'') + `<span style="color:var(--muted)">over ${s.hours} hours</span>`
     : '';
   if(d.credits) $('credits').textContent=d.credits;
 }).catch(e=>{

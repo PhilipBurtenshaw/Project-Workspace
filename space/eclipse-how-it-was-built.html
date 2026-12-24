@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Eclipse Calendar was built · Philip Burtenshaw</title>
+<meta name="description" content="Every solar eclipse, and every partial or total lunar eclipse, from 2026 to 2035, worked out for wherever you are standing.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070d'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23e6b26e'/%3E%3Ccircle cx='20' cy='13' r='9' fill='%2305070d'/%3E%3C/svg%3E">
+<meta property="og:title" content="How the Eclipse Calendar was built">
+<meta property="og:description" content="Every solar eclipse, and every partial or total lunar eclipse, from 2026 to 2035, worked out for wherever you are standing.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/space/eclipse-how-it-was-built.html">
+<meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/portfolio/img/eclipse.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--text:#e8eefc;--muted:#9fb0d0;--border:#2b3a5e;--accent:#6cb6ff;--gold:#e0b25c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px max(5vw,16px) 64px}
+a{color:var(--accent)}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:28px}
+.nav a{text-decoration:none;font-weight:600}
+h1{font-size:clamp(30px,5vw,40px);line-height:1.15;margin:0 0 10px}
+.lede{font-size:19px;color:var(--muted);margin:0 0 28px}
+h2{font-size:21px;margin:36px 0 8px}
+p{margin:0 0 14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0 8px}
+.facts div{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.facts b{display:block;font-size:24px;color:var(--gold)}
+.facts span{font-size:13px;color:var(--muted)}
+.problem{background:var(--panel);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:14px 16px;margin:14px 0}
+.problem h3{margin:0 0 6px;font-size:17px}
+.problem p{margin:0;color:var(--text);font-size:15.5px}
+ul{padding-left:20px}li{margin:4px 0}
+.cta{display:inline-block;margin-top:10px;padding:11px 18px;border:1px solid var(--accent);border-radius:8px;text-decoration:none;font-weight:600}
+footer{margin-top:40px;font-size:13px;color:var(--muted)}
+.pic{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--border);margin:0 0 8px}</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../portfolio/index.html#eclipse">← Portfolio</a><a href="eclipse-calendar.html">Open it →</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/blob/main/space/eclipse-calendar.html">Source code ↗</a></div>
+  <h1>How the Eclipse Calendar was built</h1>
+  <p class="lede">Every solar eclipse, and every partial or total lunar eclipse, from 2026 to 2035, worked out for wherever you are standing.</p>
+  <img class="pic" src="../portfolio/img/eclipse.jpg" width="1280" height="720" alt="36% of the Sun covered from Dublin on 2 August 2027, above a world map showing the path of the eclipse">
+  <div class="facts"><div><b>22</b><span>solar eclipses</span></div><div><b>14</b><span>lunar eclipses</span></div><div><b>Any</b><span>place on Earth</span></div><div><b>€0</b><span>to run</span></div></div>
+  <h2>How it works</h2>
+  <p>Pick a place and the page works out where the Sun and Moon will be in that sky, step by step, through every eclipse. It keeps the moment with the most coverage while the Sun or Moon is above your horizon. That gives the percentage, the best time to look and when it starts and ends. It all runs in your browser.</p>
+  <h2>Problems worth solving</h2>
+  <div class="problem"><h3>The first version was wrong</h3><p>It estimated coverage from your distance to a hand-drawn eclipse path. That looked convincing, but a proper check showed it could be badly out: Sydney in November 2030 was shown as 21% when the answer is 79%. I replaced the estimate with real positions of the Sun and Moon from an open-source astronomy library, and checked the results against its own eclipse search.</p></div>
+  <div class="problem"><h3>Width is not area</h3><p>When the Moon covers half of the Sun's width, it hides much less than half of its area. The page shows area, because that is closest to how much sunlight disappears.</p></div>
+  <div class="problem"><h3>Drawing the path</h3><p>Each gold line follows the centre of the Moon's shadow across the Earth, calculated every 30 seconds. Doing this moved one of the old hand-drawn paths by more than 1,000 km.</p></div>
+  <div class="problem"><h3>Eclipses you can't see</h3><p>An eclipse can happen while the Sun is below your horizon, so coverage alone isn't enough. For a low Sun or a rising Moon, only the part you could really see is counted.</p></div>
+  <h2>Worth knowing</h2>
+  <p>The page assumes a flat horizon, so a hill or a building can still get in the way. It can't help with Irish clouds either.</p>
+
+  <a class="cta" href="eclipse-calendar.html">Try it →</a>
+  <footer>Calculations: <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> by Don Cross (MIT licence). Eclipse dates and types: NASA (Espenak &amp; Meeus). Map: Natural Earth. Built by Philip Burtenshaw.</footer>
+</main>
+</body>
+</html>
