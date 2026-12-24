@@ -8,7 +8,7 @@ Interactive maps, simulators and data tools in JavaScript and Python, mostly abo
 
 | Project | What it is | Built with | Try it |
 |---|---|---|---|
-| [Ireland Atlas](ireland-atlas/) | One map of Ireland from six open data sources: live aircraft, 190 years of railway stations, shipwrecks, lighthouses, roads, the Luas and data centres. Themes, a playable railway timeline and shareable views. | Leaflet, JavaScript, Python build scripts, Cloudflare Worker | [Live](https://philipburtenshaw.github.io/Project-Workspace/ireland-atlas/index.html#layers=darksky,aircraft&view=53.450,-7.900,7) |
+| [Ireland Atlas](ireland-atlas/) | 190 years of Ireland on one timeline: 5,500 km of railway spreads and shrinks while more than 3,000 ships are lost at sea, each in its own year. Also lighthouses, roads, old Dublin trams, the Luas and live aircraft. | Leaflet, JavaScript, Python build scripts, Cloudflare Worker | [Live](https://philipburtenshaw.github.io/Project-Workspace/ireland-atlas/index.html) |
 | [Eclipse Calendar](space/eclipse-calendar.html) | How much of every eclipse from 2026 to 2035 you'd see from your town, and when, calculated from the real positions of the Sun and Moon, with maps and add-to-calendar. | JavaScript, Astronomy Engine, SVG, iCalendar | [Live](https://philipburtenshaw.github.io/Project-Workspace/space/eclipse-calendar.html) |
 | [Atomarium](space/atomarium.html) | Interactive periodic table with animated electron shells, property heat maps, IAEA isotope data and a link for every element. | JavaScript, Canvas, Python | [Live](https://philipburtenshaw.github.io/Project-Workspace/space/atomarium.html) |
 | [Irish ATC Simulator](aviation/) | Play radar controller over Irish airspace: spot aircraft converging, keep them apart and score points over a two-hour shift, with realistic descents and landings. | JavaScript, Canvas | [Live](https://philipburtenshaw.github.io/Project-Workspace/aviation/irish_atc_simulator.html) |
@@ -17,7 +17,8 @@ Also live: [Weather Predict](weather-predict/) ([demo](https://philipburtenshaw.
 
 ## How the Ireland Atlas is built
 
-- **Saved data, not fragile live lookups.** Railway stations, Luas stops and roads are fetched once by Python scripts (`build_railway_data.py`, `build_luas_data.py`, `build_roads_data.py`) and saved as small data files, so the map loads fast and doesn't depend on busy public servers.
+- **One year for everything.** Every railway line, station and wreck carries its own dates, and one slider drives them all. The timeline is a chart too: railway above the waterline, ships lost below it.
+- **Saved data, not fragile live lookups.** Railways, wrecks, Luas stops and roads are fetched by Python scripts (`build_railway_data.py`, `build_history_data.py`, `build_luas_data.py`, `build_roads_data.py`) and saved as small data files, so the map loads fast and doesn't depend on busy public servers.
 - **Careful matching.** Opening years come from Wikidata only when the station names share a word and lie close together, so a rebuilt station (Belfast Grand Central, 2024) never inherits the year of the one it replaced (1839).
 - **A locked-down relay for live flights.** Free ADS-B feeds refuse requests from web pages, so a tiny Cloudflare Worker ([`cloudflare-worker/aircraft-relay.js`](cloudflare-worker/aircraft-relay.js)) fetches aircraft for the Irish area only, answers only this site, and caches for 10 seconds.
 - **Shareable views.** The address bar holds the layers, year and map view, so any view can be sent as a link.
@@ -38,4 +39,4 @@ Then open http://localhost:8000/portfolio/index.html. Python tools list their re
 
 ## Data and credits
 
-OpenStreetMap contributors (ODbL), Wikipedia (CC BY-SA), Wikidata (CC0), INFOMAR / Geological Survey Ireland, IAEA Live Chart of Nuclides, NASA eclipse predictions by Fred Espenak (GSFC), aircraft data from adsb.fi, adsb.lol and airplanes.live (non-commercial use), Met Éireann. Each project page credits its own sources.
+OpenStreetMap contributors (ODbL), Wikipedia (CC BY-SA), Wikidata (CC0), OpenHistoricalMap (CC0), National Monuments Service wreck records (CC BY 4.0), IAEA Live Chart of Nuclides, NASA eclipse predictions by Fred Espenak (GSFC), aircraft data from adsb.fi, adsb.lol and airplanes.live (non-commercial use), Met Éireann. Each project page credits its own sources.

@@ -2,56 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ireland Atlas</title>
-<meta name="description" content="One interactive map of Ireland: 190 years of railway stations, lighthouses, shipwrecks, roads, the Luas and live aircraft.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1020'/%3E%3Cpath d='M16 5c5 0 8 4 8 8 0 6-8 14-8 14S8 19 8 13c0-4 3-8 8-8z' fill='%2357ffc2'/%3E%3Ccircle cx='16' cy='13' r='3' fill='%230b1020'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1b36d9">
+<meta name="description" content="Drag through 190 years of Ireland: railways spread and shrink across the land while ships are lost at sea. With lighthouses, the Luas and live aircraft.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b36d9'/%3E%3Cpath d='M4 13h24' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M9 14v5M14 14v3M19 14v13M24 14v4' stroke='%23ffd23f' stroke-width='3'/%3E%3C/svg%3E">
 <meta property="og:title" content="Ireland Atlas">
-<meta property="og:description" content="Every railway station since 1834, shipwrecks, lighthouses, the Luas and live aircraft, all on one map of Ireland.">
+<meta property="og:description" content="Drag through 190 years of Ireland: railways spread and shrink across the land while ships are lost at sea. With lighthouses, the Luas and live aircraft.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/ireland-atlas/index.html">
 <meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/portfolio/img/atlas.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
-<link rel="stylesheet" href="atlas.css?v=25">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="atlas.css?v=26">
 </head>
 <body>
 <main class="app">
-  <section id="panel" aria-label="Map layers">
-    <header>
-      <a class="back" href="../portfolio/index.html#atlas">← Back to portfolio</a> <a class="back" href="about.html" style="margin-left:12px">How it was built →</a>
-      <h1>Ireland Atlas</h1>
-      <p>Lighthouses, shipwrecks, railways, roads, Luas, aircraft, data centres and dark-sky sites on one map.</p>
-    </header>
-    <div id="themes" class="themes" role="group" aria-label="Themes"></div>
-    <button id="storyStart" class="story-start" type="button">▶ Story: Getting around Dublin, 1834 to today</button>
+  <div id="map" role="application" aria-label="Map of Ireland"></div>
 
+  <header class="title">
+    <a class="back" href="../portfolio/index.html#atlas">← Portfolio</a>
+    <h1>Ireland Atlas</h1>
+    <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">Layers and search</button>
+  </header>
+
+  <section id="dock" aria-label="Timeline" hidden>
+    <div class="dock-head">
+      <div class="say"><p id="moment"></p><p id="facts"></p></div>
+      <div id="year" aria-hidden="true"></div>
+    </div>
+    <div class="dock-run">
+      <button id="play" type="button"></button>
+      <div id="scrub" role="slider" tabindex="0" aria-label="Year"><canvas id="chart"></canvas></div>
+    </div>
+  </section>
+
+  <section id="panel" aria-label="Map layers">
+    <button id="panelClose" type="button" aria-label="Close">×</button>
+    <h2>Layers and search</h2>
     <div class="find-wrap">
       <label for="find" class="sr-only">Find a place</label>
-      <input id="find" type="search" placeholder="Find a station, lighthouse, road, wreck…" autocomplete="off" role="combobox" aria-controls="findResults" aria-expanded="false">
+      <input id="find" type="search" placeholder="Find a station, wreck, lighthouse, road…" autocomplete="off" role="combobox" aria-controls="findResults" aria-expanded="false">
       <ul id="findResults" role="listbox" hidden></ul>
     </div>
+    <div id="themes" class="themes" role="group" aria-label="Themes"></div>
     <div id="layers"></div>
-
-    <section id="railControls" hidden>
-      <label for="year">Railway year: <b id="yearLabel">2026</b></label>
-      <input id="year" type="range" min="1834" max="2026" value="2026">
-      <div class="railkey">
-        <label><input type="checkbox" id="railOpen" checked><span class="sw sw-open"></span>Open <b id="railOpenCount"></b></label>
-        <label><input type="checkbox" id="railClosed" checked><span class="sw sw-closed"></span>Closed <b id="railClosedCount"></b></label>
-      </div>
-      <div class="row"><button id="play" type="button">▶ Play</button></div>
-      <p id="railCount" class="muted"></p>
-    </section>
-
+    <div id="inview" hidden></div>
+    <button id="storyStart" class="story-start" type="button">Story: getting around Dublin, 1834 to today</button>
     <footer>
-      <p class="muted">Railway stations: closed stations from Wikipedia (CC BY-SA), open stations from OpenStreetMap contributors (ODbL); run build_railway_data.py to refresh. Stations with unknown opening years appear only at the present day. Telescope pins are approximate. Shipwrecks: INFOMAR/GSI. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Roads: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Luas stops: OpenStreetMap contributors (SDCC open data as a fallback). The address bar keeps your layers and view, so you can share a link to exactly what you see.</p>
+      <p><a href="about.html">How it was built</a></p>
+      <p class="muted">Railway lines: OpenHistoricalMap (CC0). Stations: Wikipedia (CC BY-SA), Wikidata, OpenHistoricalMap and OpenStreetMap contributors (ODbL). Stations with a missing year appear only at the present day. Shipwrecks: National Monuments Service (CC BY 4.0). Coastline, roads and Luas: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Telescope pins are approximate.</p>
     </footer>
   </section>
-  <button id="toggle" type="button" aria-controls="panel" aria-expanded="true">☰ Layers</button>
-  <div id="map" role="application" aria-label="Map of Ireland"></div>
-  <div id="inview" aria-live="polite" hidden></div>
+
   <section id="story" aria-live="polite" hidden>
     <div class="story-top"><span id="storyYear" class="story-year"></span><span id="storyStep" class="story-step"></span>
       <button id="storyClose" type="button" aria-label="Close story">×</button></div>
@@ -61,13 +65,17 @@
   </section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
-<script src="data/lighthouses.js"></script>
+<script src="data/coast.js"></script>
 <script src="data/railway.js"></script>
+<script src="data/railway_extra.js"></script>
+<script src="data/railway_lines.js"></script>
+<script src="data/wrecks.js"></script>
+<script src="data/lighthouses.js"></script>
 <script src="data/darksky.js"></script>
 <script src="data/sites.js"></script>
 <script src="data/luas.js" onerror="void 0"></script>
 <script src="data/trams.js" onerror="void 0"></script>
-<script src="atlas.js?v=30"></script>
+<script src="timeline.js?v=1"></script>
+<script src="atlas.js?v=32"></script>
 </body>
 </html>

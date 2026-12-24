@@ -59,5 +59,9 @@
       "source": "https://www.wsvrailway.ie/about-us/an-adventure-in-progress/",
       "note": "Platform built 2017, put into operation 2018 (railway's own timeline)"
     }
+  },
+  "open_today": {
+    "_about": "Stations open today that the OpenStreetMap list in railway.js misses.",
+    "Nenagh": "https://en.wikipedia.org/wiki/Nenagh_railway_station"
   }
 }

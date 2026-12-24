@@ -1,5 +1,5 @@
 'use strict';
-/* Ireland Atlas: one Leaflet map, toggleable layers. */
+/* Ireland Atlas: one Leaflet map, toggleable layers. The railways, the wrecks and the year are in timeline.js. */
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,10 +12,14 @@ const validCoord = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) &&
 
 // Everything in the Atlas is around Ireland: keep the map there. The frame covers the island, offshore
 // wrecks and the airspace the aircraft layer shows; the edges push back gently rather than stopping dead.
-const ATLAS_BOUNDS = L.latLngBounds([48.5, -16], [57.8, -2]);
-const HOME = { center: [53.4, -8.0], zoom: 7 };
-const map = L.map('map', { preferCanvas: true, zoomControl: false, minZoom: 6, maxBounds: ATLAS_BOUNDS, maxBoundsViscosity: 0.85 })
-  .setView(HOME.center, HOME.zoom);
+const ATLAS_BOUNDS = L.latLngBounds([44, -30], [62, 10]);
+const HOME = L.latLngBounds([51.35, -10.7], [55.45, -5.4]);          // the island, fitted to whatever screen this is
+const map = L.map('map', { preferCanvas: true, zoomControl: false, minZoom: 5, zoomSnap: .25, maxBounds: ATLAS_BOUNDS, maxBoundsViscosity: 0.85 });
+const small = () => innerWidth < 760;
+// Keep the island clear of the title and the timeline
+const frame = () => innerHeight < 520 ? { paddingTopLeft: [190, 8], paddingBottomRight: [90, 122] } : small() ? { paddingTopLeft: [10, 112], paddingBottomRight: [10, 286] } : { paddingTopLeft: [30, 18], paddingBottomRight: [30, 192] };
+const goHome = animate => map.fitBounds(HOME, { ...frame(), animate });
+goHome(false);
 L.control.zoom({ position: 'topright' }).addTo(map);
 // "Back to Ireland" button under the zoom controls
 const HomeControl = L.Control.extend({
@@ -25,13 +29,15 @@ const HomeControl = L.Control.extend({
     b.type = 'button'; b.title = 'Back to all of Ireland'; b.setAttribute('aria-label', 'Back to all of Ireland');
     b.textContent = '⌂';
     L.DomEvent.disableClickPropagation(b);
-    L.DomEvent.on(b, 'click', () => map.setView(HOME.center, HOME.zoom));
+    L.DomEvent.on(b, 'click', () => goHome(true));
     return b;
   }
 });
 new HomeControl().addTo(map);
-// OpenStreetMap tiles (no API key needed), darkened in atlas.css
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, className: 'dark-tiles' }).addTo(map);
+// Street map tiles (OpenStreetMap, no API key needed) appear only close up, tinted blue in atlas.css
+map.attributionControl.setPrefix(false);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { minZoom: 9.5, maxZoom: 19, className: 'streets' }).addTo(map);
+map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://www.openhistoricalmap.org" target="_blank" rel="noopener">OpenHistoricalMap</a>, National Monuments Service');
 
 const pinIcon = color => L.divIcon({
   className: '', iconSize: [14, 14], iconAnchor: [7, 7], popupAnchor: [0, -8],
@@ -51,10 +57,10 @@ const HOSTED = !/^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.hre
 
 /* Lighthouses */
 addLayer({
-  id: 'lighthouses', label: 'Lighthouses', color: '#ffd166',
+  id: 'lighthouses', label: 'Lighthouses', color: '#ff7a59',
   async load() {
     for (const h of LIGHTHOUSES) {
-      L.marker([h.lat, h.lng], { icon: pinIcon('#ffd166'), title: h.name }).addTo(this.group)
+      L.marker([h.lat, h.lng], { icon: pinIcon('#ff7a59'), title: h.name }).addTo(this.group)
         .bindPopup(`<b>${esc(h.name)}</b><br>Light: ${h.flashes} flash${h.flashes > 1 ? 'es' : ''} every ${h.period}s` +
           `<br>${h.stay ? 'Overnight stays available' : 'No overnight stays'}` +
           (h.verified ? '' : '<br><small>Characteristics not independently verified</small>') +
@@ -64,32 +70,7 @@ addLayer({
   }
 });
 
-/* Shipwrecks (INFOMAR / GSI, paged ArcGIS query) */
-const WRECK_SERVICE = 'https://gsi.geodata.gov.ie/server/rest/services/Marine/IE_GSI_MI_Shipwrecks_IE_Waters_WGS84_LAT/FeatureServer/0';
-const attr = (a, ...names) => {
-  for (const n of names) {
-    const k = Object.keys(a).find(x => x.toLowerCase().replace(/[^a-z0-9]/g, '') === n.toLowerCase().replace(/[^a-z0-9]/g, ''));
-    if (k && a[k] != null && String(a[k]).trim() !== '') return a[k];
-  }
-  return null;
-};
-const yearOf = v => {
-  if (v == null || v === '') return null;
-  if (typeof v === 'number' && Math.abs(v) > 1e10) { const y = new Date(v).getUTCFullYear(); return y >= 1000 && y <= new Date().getFullYear() ? y : null; }
-  const m = String(v).match(/(?:^|\D)(1[0-9]{3}|20[0-2][0-9])(?:\D|$)/);
-  return m ? +m[1] : null;
-};
-// Every field the survey records for a wreck, tidied for reading
-const WRECK_SKIP = /^(objectid|fid|shape|globalid|x|y|lat|lon|latitude|longitude)$/i;
-function wreckDetails(a, lat, lng) {
-  const rows = Object.entries(a).filter(([k, v]) => !WRECK_SKIP.test(k) && v != null && String(v).trim() !== '').map(([k, v]) => {
-    if (typeof v === 'number' && Math.abs(v) > 1e10 && /date|time/i.test(k)) v = new Date(v).toISOString().slice(0, 10);
-    const label = k.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
-    return `<tr><th>${esc(label)}</th><td>${esc(v)}</td></tr>`;
-  });
-  rows.push(`<tr><th>Position</th><td>${lat.toFixed(4)}, ${lng.toFixed(4)}</td></tr>`);
-  return `<details class="pdetails"><summary>All survey details</summary><table>${rows.join('')}</table></details>`;
-}
+/* Shipwrecks: drawn by the timeline; this looks after what a wreck says when you press it */
 // Wikipedia link only when a real article about this ship exists (checked when the popup opens, then cached)
 const wikiCache = new Map();
 const tidyName = s => String(s).toLowerCase().replace(/\b(ss|rms|hms|hmhs|mv|ps|sv|ms|uss|lé|le|fv|mfv|the)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -98,159 +79,80 @@ async function findWreckArticle(name, year) {
   if (wikiCache.has(key)) return wikiCache.get(key);
   let hit = null;
   try {
-    const q = new URLSearchParams({ action: 'query', list: 'search', srsearch: `"${name}" ship`, srlimit: '6', format: 'json', origin: '*' });
+    const q = new URLSearchParams({ action: 'query', list: 'search', srsearch: `"${name}" ship ${year ?? ''}`, srlimit: '10', format: 'json', origin: '*' });
     const res = await fetch('https://en.wikipedia.org/w/api.php?' + q, { signal: AbortSignal.timeout(8000) });
     const json = await res.json();
     const want = tidyName(name);
+    let best = -1;
     for (const r of json?.query?.search || []) {
       const title = tidyName(r.title.replace(/\s*\(.*\)$/, ''));          // "SS Leinster (1896)" -> "leinster"
       const text = (r.title + ' ' + r.snippet).toLowerCase();
       const isShip = /\b(ship|steamer|steamship|schooner|brig|barque|trawler|vessel|liner|submarine|u-boat|wreck|sank|sunk|torpedoed|ran aground)\b/.test(text);
-      const yearOk = !year || !/\(\d{4}\)/.test(r.title) || Math.abs(+r.title.match(/\((\d{4})\)/)[1] - year) < 80;
-      if (want && title === want && isShip && yearOk) { hit = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(r.title.replace(/ /g, '_')); break; }
+      const built = +(r.title.match(/\((\d{4})/) || [])[1] || 0;            // many ships share a name: never one built after the loss
+      if (!want || title !== want || !isShip || (year && built && (built > year || year - built > 80))) continue;
+      const score = (year && text.includes(year) ? 3 : 0) + (built ? 1 + built / 3000 : 0);   // otherwise the newest that fits
+      if (score > best) { best = score; hit = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(r.title.replace(/ /g, '_')); }
     }
   } catch { hit = null; }
   wikiCache.set(key, hit);
   return hit;
 }
-const WRECK_RENDERER = L.canvas({ tolerance: 8 });   // easier to tap small wreck dots
-addLayer({
-  id: 'wrecks', label: 'Shipwrecks', color: '#ffe4c5',
-  // Clustered: thousands of wrecks stay fast on phones; clusters split from zoom 11
-  makeGroup: () => window.L.markerClusterGroup
-    ? L.markerClusterGroup({
-        // Fewer clicks: clusters break up from zoom 9, and a small cluster fans out on the first click
-        chunkedLoading: true, disableClusteringAtZoom: 9, showCoverageOnHover: false, maxClusterRadius: 40,
-        zoomToBoundsOnClick: false,
-        iconCreateFunction: c => {
-          const n = c.getChildCount(), s = n < 50 ? 30 : n < 500 ? 38 : 46;
-          return L.divIcon({ className: '', iconSize: [s, s], html: `<div class="wcluster" style="width:${s}px;height:${s}px">${n}</div>` });
-        }
-      })
-    : L.layerGroup(),
-  async load() {
-    const feats = [];
-    for (let offset = 0; ; ) {
-      const params = new URLSearchParams({ where: '1=1', outFields: '*', returnGeometry: 'true', outSR: '4326', f: 'json', resultOffset: offset, resultRecordCount: 2000, orderByFields: 'OBJECTID' });
-      const res = await fetch(`${WRECK_SERVICE}/query?${params}`, { signal: AbortSignal.timeout(25000) });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
-      if (json.error) throw new Error(json.error.message);
-      if (!Array.isArray(json.features)) throw new Error('no features');
-      feats.push(...json.features);
-      offset += json.features.length;
-      if (!json.exceededTransferLimit || !json.features.length) break;
-    }
-    const markers = [];
-    for (const f of feats) {
-      const a = f.attributes || {}, g = f.geometry || {};
-      const lat = Number(g.y ?? attr(a, 'LATITUDE', 'LAT_DD_WGS', 'Y', 'LAT'));
-      const lng = Number(g.x ?? attr(a, 'LONGITUDE', 'LONG_DD_WG', 'X', 'LON'));
-      if (!validCoord(lat, lng)) continue;
-      const name = attr(a, 'VESSELNAME', 'VESSEL_NAM', 'NAME', 'WRECKNAME') || 'Unnamed / unidentified wreck';
-      const type = attr(a, 'VESSELTYPE', 'VESSEL_TYP', 'TYPE') || 'Unknown';
-      const year = yearOf(attr(a, 'DATELOSS', 'DATE_LOSS', 'DATEOFLOSS', 'YEAR_LOSS', 'YEAR'));
-      const depth = attr(a, 'WATERDEPTH', 'WATER_DEPT', 'DEPTH');
-      const named = !/unnamed|unidentified|unknown/i.test(name);
-      const wm = L.circleMarker([lat, lng], { renderer: WRECK_RENDERER, radius: 4.5, color: '#fff6e6', weight: 1, fillColor: '#ffe4c5', fillOpacity: .9 });
-      wm.wreck = true;
-      if (named) { wm.wreckName = name; wm.bindTooltip(esc(name), { direction: 'top', offset: [0, -4] }); }
-      const webQ = `"${name}" shipwreck Ireland ${year ?? ''}`.trim();
-      const webLink = `<a href="https://duckduckgo.com/?q=${encodeURIComponent(webQ)}" target="_blank" rel="noopener">Web search ↗</a>`;
-      markers.push(wm
-        .bindPopup(() => `<b>${esc(name)}</b><br>${esc(type)}<br>Year lost: ${year ?? 'unknown'}` +
-          (depth ? `<br>Depth: ${esc(depth)}` : '') + wreckDetails(a, lat, lng) +
-          (named ? `<div class="plinks"><span class="wiki-slot"></span>${webLink}</div>` : ''), { maxWidth: 300 })
-        .on('popupopen', async e => {
-          if (!named) return;
-          const url = await findWreckArticle(name, year);
-          const slot = e.popup.getElement()?.querySelector('.wiki-slot');
-          if (url && slot) slot.outerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener">Wikipedia ↗</a>`;
-        }));
-    }
-    if (!markers.length) throw new Error('no valid coordinates');
-    if (this.group.addLayers) this.group.addLayers(markers); else markers.forEach(m => this.group.addLayer(m));
-    // Cluster click: up to 12 wrecks fan out in place (one more click opens a popup); bigger ones zoom straight in
-    if (!this._clusterClick && this.group.on) {
-      this._clusterClick = true;
-      this.group.on('clusterclick', e => {
-        const c = e.layer;
-        if (c.getChildCount() <= 12) c.spiderfy();
-        else map.flyToBounds(c.getBounds().pad(0.2), { maxZoom: 10, duration: 0.6 });
-      });
-      // Once zooming leaves a single wreck dot in view (and no clusters), open its details straight away
-      const group = this.group;
-      map.on('zoomend', () => setTimeout(() => {
-        if (!map.hasLayer(group)) return;
-        const view = map.getBounds();
-        let dot = null, count = 0;
-        map.eachLayer(l => {
-          if (count > 1 || !l.getLatLng || !view.contains(l.getLatLng())) return;
-          if (l.wreck || (L.MarkerCluster && l instanceof L.MarkerCluster && l._group === group)) { count++; dot = l.wreck ? l : null; }
-        });
-        if (count === 1 && dot && !dot.isPopupOpen()) dot.openPopup();
-      }, 350));   // after the cluster animation settles
-    }
-    return markers.length;
+const wreckName = w => w.name || 'Unidentified wreck';
+function wreckCard(w) {
+  const web = `"${w.name}" shipwreck Ireland ${w.year ?? ''}`.trim();
+  return `<b>${esc(wreckName(w))}</b><br>${w.year ? 'Lost in ' + w.year : 'Year of loss not recorded'}${w.kind ? ' · ' + esc(w.kind) : ''}` +
+    (w.place ? `<br>${esc(w.place)}` : '') +
+    (w.name ? `<div class="plinks"><span class="wiki-slot"></span><a href="https://duckduckgo.com/?q=${encodeURIComponent(web)}" target="_blank" rel="noopener">Web search ↗</a></div>` : '');
+}
+async function openWreck(w) {
+  const popup = L.popup({ maxWidth: 300 }).setLatLng([w.lat, w.lng]).setContent(wreckCard(w)).openOn(map);
+  if (!w.name) return;
+  const url = await findWreckArticle(w.name.replace(/\s*\([^)]*\)$/, ''), w.year);
+  if (url && popup.isOpen()) popup.setContent(wreckCard(w).replace('<span class="wiki-slot"></span>', `<a href="${esc(url)}" target="_blank" rel="noopener">Wikipedia ↗</a>`));
+}
+// Several wrecks can share a spot: offer them as a list
+function openWrecks(list) {
+  if (list.length === 1) return openWreck(list[0]);
+  const box = document.createElement('div');
+  box.className = 'pick';
+  box.innerHTML = `<b>${list.length > 8 ? 'The nearest 8 of ' + list.length : list.length} wrecks here</b>`;
+  for (const w of list.slice(0, 8)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = wreckName(w) + (w.year ? ', ' + w.year : '');
+    b.addEventListener('click', () => openWreck(w));
+    box.append(b);
   }
+  L.popup({ maxWidth: 300 }).setLatLng([list[0].lat, list[0].lng]).setContent(box).openOn(map);
+}
+addLayer({
+  id: 'wrecks', label: 'Shipwrecks', color: '#ffd23f',
+  async load() { return timeline.wrecks.length; },
+  onShow() { timeline.show('wrecks', true); }, onHide() { timeline.show('wrecks', false); }
 });
 
-/* Railway stations: closed = Wikipedia (CC BY-SA), open = OpenStreetMap (ODbL); see build_railway_data.py */
-const RAIL_NOW = new Date().getFullYear();   // the slider always ends at this year
-$('year').max = $('year').value = RAIL_NOW;
-$('yearLabel').textContent = RAIL_NOW;
-// Open = solid green dot; closed = small hollow amber ring (differs in shape as well as colour)
-const RAIL_STYLE = {
-  open: { radius: 5, color: '#0b1020', weight: 1.5, fillColor: '#57ffc2', fillOpacity: 1 },
-  closed: { radius: 3.5, color: '#ffb05c', weight: 1.5, fillColor: '#ffb05c', fillOpacity: 0.12 }
-};
-const rail = {
-  markers: RAILWAY.map(s => ({ s, m: L.circleMarker([s.lat, s.lng], RAIL_STYLE.open) })),
-  timer: null
-};
-function drawRail() {
-  const y = +$('year').value, group = layerById('railway').group;
-  const showOpen = $('railOpen').checked, showClosed = $('railClosed').checked;
-  $('yearLabel').textContent = y;
-  let open = 0, closed = 0, undated = 0;
-  for (const { s, m } of rail.markers) {
-    // Stations with no sourced opening year (mostly open stations from OpenStreetMap) only appear in the present day
-    if (s.opened == null ? y < RAIL_NOW : y < s.opened) { group.removeLayer(m); continue; }
-    const state = s.closed != null && y >= s.closed ? 'closed' : 'open';
-    if (state === 'open') { open++; if (s.opened == null) undated++; } else closed++;
-    if (state === 'open' ? !showOpen : !showClosed) { group.removeLayer(m); continue; }
-    m.setStyle(RAIL_STYLE[state]).setRadius(RAIL_STYLE[state].radius);
-    group.addLayer(m);
-    if (state === 'open') m.bringToFront();
-  }
-  $('railOpenCount').textContent = open;
-  $('railClosedCount').textContent = closed;
-  $('railCount').textContent = undated && y >= RAIL_NOW ? `${undated} open stations have no recorded opening year, so they appear only at ${RAIL_NOW}.` : '';
+/* Railways: lines and stations, drawn by the timeline (data: build_railway_data.py and build_history_data.py) */
+const SOURCES = { osm: 'OpenStreetMap contributors', wikipedia: 'Wikipedia (CC BY-SA)', wikidata: 'Wikidata', ohm: 'OpenHistoricalMap' };
+function openStation(s) {
+  const shutFor = (s.gaps || []).map(([a, b]) => `<br>Shut from ${a} to ${b}`).join('');
+  const links = s.page
+    ? `<div class="plinks"><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(s.page.replace(/ /g, '_'))}" target="_blank" rel="noopener">Wikipedia ↗</a>` +
+      `<a href="https://duckduckgo.com/?q=${encodeURIComponent(s.name + ' railway station Ireland history')}" target="_blank" rel="noopener">Web search ↗</a></div>`
+    : moreLinks(`${s.name} railway station`, `${s.name} railway station Ireland history`);
+  L.popup({ maxWidth: 300 }).setLatLng([s.lat, s.lng]).setContent(
+    `<b>${esc(s.name)}</b>${[s.county, s.company].filter(Boolean).length ? '<br>' + esc([s.county, s.company].filter(Boolean).join(' · ')) : ''}` +
+    `<br>Opened ${s.opened ?? '(year not sourced)'}${shutFor}<br>${s.closed ? 'Closed ' + s.closed : s.open ? 'Open today' : 'Closed (year not sourced)'}` +
+    `<br><small>Source: ${SOURCES[s.source] || esc(s.source)}</small>${links}`).openOn(map);
 }
-for (const id of ['railOpen', 'railClosed']) $(id).addEventListener('change', drawRail);
-rail.markers.forEach(({ s, m }) => m.bindPopup(() =>
-  `<b>${esc(s.name)}</b><br>${esc([s.county, s.company].filter(Boolean).join(' · '))}` +
-  `<br>Opened: ${s.opened ?? 'year not sourced'}${s.opened_source === 'wikidata' ? ' <small>(Wikidata)</small>' : s.opened_source === 'checked' ? ' <small>(hand-checked)</small>' : ''}<br>Closed: ${s.closed ?? (s.source === 'osm' ? 'open' : 'year not sourced')}` +
-  `<br><small>Source: ${s.source === 'osm' ? 'OpenStreetMap contributors' : s.source === 'sample' ? 'ILLUSTRATIVE SAMPLE, not verified (run build_railway_data.py)' : 'Wikipedia (CC BY-SA)'}</small>` +
-  moreLinks(`${s.name} railway station`, `${s.name} railway station Ireland history`)));
+function openLine(l, latlng) {
+  L.popup({ maxWidth: 300 }).setLatLng(latlng).setContent(
+    `<b>${esc(l.name || 'Railway line')}</b>${l.company ? '<br>' + esc(l.company) : ''}<br>Opened ${l.opened}<br>${l.closed ? 'Closed ' + l.closed : 'Still there today'}` +
+    `<br><small>Source: OpenHistoricalMap</small>`).openOn(map);
+}
 addLayer({
-  id: 'railway', label: 'Railway stations (open and closed)', color: '#57ffc2',
-  swatch: '<span class="swatches"><span class="sw sw-open"></span><span class="sw sw-closed"></span></span>',
-  async load() { drawRail(); return RAILWAY.length; },
-  onShow() { $('railControls').hidden = false; drawRail(); },
-  onHide() { $('railControls').hidden = true; stopRail(); }
-});
-const stopRail = () => { clearInterval(rail.timer); rail.timer = null; $('play').textContent = '▶ Play'; };
-$('year').addEventListener('input', () => { drawRail(); drawTrams(); saveHash(); });
-$('play').addEventListener('click', () => {
-  if (rail.timer) return stopRail();
-  if (+$('year').value >= RAIL_NOW) $('year').value = 1834;
-  $('play').textContent = '❚❚ Pause';
-  rail.timer = setInterval(() => {
-    const y = +$('year').value + 1;
-    if (y > RAIL_NOW) { stopRail(); saveHash(); return; }
-    $('year').value = y; drawRail(); drawTrams();
-  }, 180);
+  id: 'railway', label: 'Railways and stations', color: '#ffffff',
+  swatch: '<span class="swatches"><span class="ln" style="background:#fff;height:3px;width:20px"></span></span>',
+  async load() { return timeline.stations.length; },
+  onShow() { timeline.show('railway', true); }, onHide() { timeline.show('railway', false); }
 });
 
 /* Luas stops: whole network from OpenStreetMap route relations (the line comes from the route
@@ -321,7 +223,7 @@ addLayer({
     for (const s of stops) {
       if (!validCoord(s.lat, s.lng)) continue;
       const color = LUAS_COLOR[s.line];
-      L.circleMarker([s.lat, s.lng], { radius: 5, color, fillColor: color, fillOpacity: .8, weight: 1 })
+      L.circleMarker([s.lat, s.lng], { radius: 5, color: '#fff', fillColor: color, fillOpacity: 1, weight: 1.5, bubblingMouseEvents: false })
         .bindPopup(`<b>${esc(s.name)}</b><br>${s.line === 'unknown' ? 'Luas' : (s.line === 'red' ? 'Red' : 'Green') + ' Line'} stop` +
           moreLinks(`${s.name} Luas stop`)).addTo(this.group);
       n++;
@@ -332,10 +234,16 @@ addLayer({
   }
 });
 
+// The Luas first ran in 2004, so on the timeline its stops appear then (today's full network)
+function drawLuas() {
+  const def = layerById('luas');
+  if (def?.box?.checked) { if (timeline.year() >= 2004) def.group.addTo(map); else def.group.remove(); }
+}
+
 /* Roads: motorways and national primary roads (data/roads.js, built by build_roads_data.py) */
 const ROAD_STYLE = {
-  motorway: { color: '#5aa9ff', weight: 3.5, opacity: .95 },
-  trunk: { color: '#9fd3c7', weight: 1.8, opacity: .8 }
+  motorway: { color: '#8fe3ff', weight: 3, opacity: .95, bubblingMouseEvents: false },
+  trunk: { color: '#8fb4ff', weight: 1.6, opacity: .9, bubblingMouseEvents: false }
 };
 // roads.js is 535 KB, so it loads only when the layer is switched on, or quietly once the page is idle (so search finds roads)
 let roadsScript = null;
@@ -348,8 +256,8 @@ const loadRoadsData = () => roadsScript ??= (window.ROADS ? Promise.resolve() : 
 }));
 setTimeout(() => (window.requestIdleCallback || (f => f()))(() => loadRoadsData().catch(() => {})), 4000);
 addLayer({
-  id: 'roads', label: 'Roads (motorways and national)', color: '#5aa9ff',
-  swatch: '<span class="swatches"><span class="ln" style="background:#5aa9ff;height:4px"></span><span class="ln" style="background:#9fd3c7;height:2px"></span></span>',
+  id: 'roads', label: 'Roads (motorways and national)', color: '#8fe3ff',
+  swatch: '<span class="swatches"><span class="ln" style="background:#8fe3ff;height:4px"></span><span class="ln" style="background:#8fb4ff;height:2px"></span></span>',
   async load() {
     await loadRoadsData();
     if (!Array.isArray(window.ROADS) || !window.ROADS.length) throw new Error('road data not built yet (run build_roads_data.py)');
@@ -372,7 +280,7 @@ addLayer({
 const tramLines = [];
 function drawTrams() {
   const def = layerById('trams'); if (!def) return;
-  const y = +$('year').value;
+  const y = timeline.year();
   for (const { t, l } of tramLines) {
     const on = (!t.closed || y < t.closed) && (!t.opened || y >= t.opened);
     if (on) def.group.addLayer(l); else def.group.removeLayer(l);
@@ -381,14 +289,14 @@ function drawTrams() {
 const TRAMS_KM = (window.TRAMS || []).reduce((km, t) => km + t.line.slice(1).reduce((s, p, i) =>
   s + Math.hypot((p[0] - t.line[i][0]) * 110.54, (p[1] - t.line[i][1]) * 66.5), 0), 0);
 if (TRAMS_KM >= 40) addLayer({
-  id: 'trams', label: 'Old Dublin trams (1872-1949)', color: '#e0b25c',
-  swatch: '<span class="swatches"><span class="ln" style="background:repeating-linear-gradient(90deg,#e0b25c 0 5px,transparent 5px 8px);height:3px;width:22px"></span></span>',
+  id: 'trams', label: 'Old Dublin trams (1872-1949)', color: '#7dffc4',
+  swatch: '<span class="swatches"><span class="ln" style="background:repeating-linear-gradient(90deg,#7dffc4 0 5px,transparent 5px 8px);height:3px;width:22px"></span></span>',
   async load() {
     if (!Array.isArray(window.TRAMS) || !window.TRAMS.length) throw new Error('tram data not built yet (run build_trams_data.py)');
     tramLines.length = 0;
     for (const t of window.TRAMS) {
       const when = t.opened || t.closed ? `<br>${t.opened ? 'Opened ' + t.opened : ''}${t.opened && t.closed ? ' · ' : ''}${t.closed ? 'Closed ' + t.closed : ''}` : '';
-      const line = L.polyline(t.line, { color: '#e0b25c', weight: 2.5, opacity: .9, dashArray: '6 4' })
+      const line = L.polyline(t.line, { color: '#7dffc4', weight: 2.5, opacity: .95, dashArray: '6 4', bubblingMouseEvents: false })
         .bindPopup(`<b>${esc(t.name || 'Dublin tramway')}</b>${t.operator ? '<br>' + esc(t.operator) : ''}${when}` +
           `<br><small>Dublin's trams ran from 1872 until 1949; the Hill of Howth tram lasted until 1959.</small>` +
           moreLinks(t.name ? `${t.name} tram Dublin` : 'Dublin tramways', `${t.name || ''} Dublin tram history`.trim()));
@@ -396,16 +304,17 @@ if (TRAMS_KM >= 40) addLayer({
     }
     drawTrams();
     return window.TRAMS.length;
-  }
+  },
+  onShow() { timeline.show('trams', true); drawTrams(); }, onHide() { timeline.show('trams', false); }
 });
 else console.info(`Old Dublin trams layer hidden: only ${TRAMS_KM.toFixed(0)} km mapped so far (run build_trams_data.py as more is mapped).`);
 
 /* Dark-sky / telescope sites */
 addLayer({
-  id: 'darksky', label: 'Telescope & dark-sky sites', color: '#b48cff',
+  id: 'darksky', label: 'Telescope & dark-sky sites', color: '#e6b8ff',
   async load() {
     for (const s of DARKSKY) {
-      L.marker([s.lat, s.lng], { icon: pinIcon('#b48cff'), title: s.name }).addTo(this.group)
+      L.marker([s.lat, s.lng], { icon: pinIcon('#e6b8ff'), title: s.name }).addTo(this.group)
         .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.note)}<br><small>Approximate pin. Check safe access before visiting.</small>` + moreLinks(s.name, `${s.name} stargazing dark sky`));
     }
     return DARKSKY.length;
@@ -517,6 +426,7 @@ function setState(def, text, isError) {
 
 /* ── Themes: one click switches on a set of layers ── */
 const THEMES = [
+  { id: 'time', label: 'Rails and wrecks', layers: ['railway', 'wrecks'] },
   { id: 'sea', label: 'Sea', layers: ['lighthouses', 'wrecks'] },
   { id: 'move', label: 'Getting around', layers: ['railway', 'luas', 'roads'] },
   { id: 'history', label: 'History', layers: ['railway', 'trams', 'wrecks'] },
@@ -528,7 +438,7 @@ function applyTheme(t) {
     const want = t.layers.includes(def.id);   // layers that aren't available are simply skipped
     if (def.box.checked !== want) { def.box.checked = want; toggle(def); }
   }
-  map.setView([53.45, -7.9], 7);
+  goHome(true);
   markTheme();
   saveHash();
 }
@@ -549,7 +459,7 @@ function buildThemes() {
   });
 }
 
-const ABOUT = {"lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Surveyed wrecks on the Irish seabed (INFOMAR / Geological Survey Ireland). Numbers are clusters: click one to open it up. Hover a dot for its name; named wrecks link to Wikipedia when an article exists.", "railway": "Every station since 1834: green dots are open, orange rings closed. Drag the year slider or press Play to watch the network grow and shrink.", "luas": "All 67 stops of Dublin's Luas, coloured by Red and Green line (OpenStreetMap).", "roads": "Motorways (thick blue) and national primary roads (thin green), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "datacentres": "Ireland's data centres: blue operational, orange in the pipeline, purple under appeal."};
+const ABOUT = {"lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Recorded wrecks around Ireland, each appearing in the year it was lost (National Monuments Service). Wrecks with no recorded year appear only at the present day. Press a dot for its story.", "railway": "Lines and stations since 1834, each opening and closing in its own year. Closed lines stay as a faint trace. Press a line or a station for its dates.", "luas": "All 67 stops of today's Luas, coloured by line (OpenStreetMap). They appear from 2004, when it first ran.", "roads": "Today's motorways (thick) and national primary roads (thin), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "datacentres": "Ireland's data centres: blue operational, orange in the pipeline, purple under appeal."};
 function buildPanel() {
   const host = $('layers');
   for (const def of layers) {
@@ -570,6 +480,7 @@ async function toggle(def) {
   saveHash();
   if (!def.box.checked) { def.group.remove(); def.onHide?.(); updateInView(); return; }
   def.group.addTo(map);
+  if (def.id === 'luas') drawLuas();
   def.onShow?.();
   if (def.loaded || def.loading) return;     // already loaded, or a load is in flight: don't start another
   setState(def, 'Loading…');
@@ -596,7 +507,7 @@ function saveHash() {
   const on = layers.filter(l => l.box.checked).map(l => l.id);
   const c = map.getCenter();
   const p = new URLSearchParams({ layers: on.join(','), view: `${c.lat.toFixed(3)},${c.lng.toFixed(3)},${map.getZoom()}` });
-  if (on.includes('railway')) p.set('year', $('year').value);
+  if (timeline.year() < THIS_YEAR) p.set('year', timeline.year());
   history.replaceState(null, '', '#' + p.toString().replace(/%2C/g, ','));
 }
 function readHash() {
@@ -604,7 +515,7 @@ function readHash() {
   const view = (p.get('view') || '').split(',').map(Number);
   if (view.length === 3 && view.every(Number.isFinite)) map.setView([view[0], view[1]], view[2]);
   const y = +p.get('year');
-  if (y >= 1834 && y <= RAIL_NOW) $('year').value = y;
+  if (y >= FIRST_YEAR && y <= THIS_YEAR) timeline.setYear(y);
   return p.has('layers') ? p.get('layers').split(',').filter(id => layerById(id)) : null;
 }
 map.on('moveend', saveHash);
@@ -614,15 +525,13 @@ function searchIndex() {
   const items = [];
   const add = (layer, name, lat, lng, extra) => { if (name && Number.isFinite(lat) && Number.isFinite(lng)) items.push({ layer, name, lat, lng, extra: extra || '' }); };
   (window.LIGHTHOUSES || []).forEach(h => add('lighthouses', h.name, h.lat, h.lng, 'Lighthouse'));
-  (window.RAILWAY || []).forEach(s => add('railway', s.name, s.lat, s.lng, (s.closed ? 'Closed station' : 'Station') + (s.county ? ' · ' + s.county : '')));
+  timeline.stations.forEach(s => { add('railway', s.name, s.lat, s.lng, (s.open ? 'Station' : 'Closed station') + (s.county ? ' · ' + s.county : '')); if (items.length) items[items.length - 1].station = s; });
   (window.LUAS || []).forEach(s => add('luas', s.name, s.lat, s.lng, `Luas ${s.line === 'red' ? 'Red' : s.line === 'green' ? 'Green' : ''} Line stop`));
   (window.DC_SITES || []).forEach(s => add('datacentres', s.name, s.lat, s.lng, 'Data centre · ' + s.county));
   (window.DARKSKY || []).forEach(s => add('darksky', s.name, s.lat, s.lng, 'Dark-sky site'));
   (window.ROADS || []).forEach(r => { const l = r.lines[0], m = l && l[Math.floor(l.length / 2)]; if (m) add('roads', r.ref, m[0], m[1], r.kind === 'motorway' ? 'Motorway' : 'National road'); });
   if (layerById('trams')) (window.TRAMS || []).forEach(t => { const m = t.line[Math.floor(t.line.length / 2)]; if (t.name && m) add('trams', t.name, m[0], m[1], 'Old tram route'); });
-  const w = layerById('wrecks');
-  if (w.loaded) w.group.eachLayer?.(m => { if (m.wreckName) add('wrecks', m.wreckName, m.getLatLng().lat, m.getLatLng().lng, 'Shipwreck'); });
-  if (w.loaded && w.group.getLayers) w.group.getLayers().forEach(m => { if (m.wreckName && !items.some(i => i.layer === 'wrecks' && i.name === m.wreckName && i.lat === m.getLatLng().lat)) add('wrecks', m.wreckName, m.getLatLng().lat, m.getLatLng().lng, 'Shipwreck'); });
+  timeline.wrecks.forEach(w => { if (w.name) { add('wrecks', w.name, w.lat, w.lng, 'Shipwreck' + (w.year ? ', ' + w.year : '')); items[items.length - 1].wreck = w; } });
   return items;
 }
 const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -631,6 +540,15 @@ async function goTo(item) {
   if (!def.box.checked) { def.box.checked = true; await toggle(def); markTheme(); }
   else if (def.loading) await def.loading;
   const target = L.latLng(item.lat, item.lng);
+  if (small()) setPanel(false);
+  if (item.station || item.wreck) {
+    timeline.pause();
+    const y = timeline.year(), s = item.station, w = item.wreck;                      // make sure the thing exists in the year shown
+    if (s ? !timeline.stationState(s, y) : w.year ? y < w.year : y < THIS_YEAR) timeline.setYear((s ? s.opened : w.year) || THIS_YEAR);
+    map.flyTo(target, s ? 12 : 9, { duration: 0.8 });
+    map.once('moveend', () => s ? openStation(s) : openWreck(w));
+    return;
+  }
   let best = null, bd = Infinity;
   const visit = m => { const ll = m.getLatLng ? m.getLatLng() : null; if (!ll) return; const d = ll.distanceTo(target); if (d < bd) { bd = d; best = m; } };
   if (def.group.getLayers) def.group.getLayers().forEach(visit); else def.group.eachLayer(visit);
@@ -675,7 +593,7 @@ function buildSearch() {
 }
 
 /* ── In this view: live counts of what's on screen ── */
-const COUNT_WORDS = { lighthouses: ['lighthouse', 'lighthouses'], wrecks: ['wreck', 'wrecks'], luas: ['Luas stop', 'Luas stops'],
+const COUNT_WORDS = { lighthouses: ['lighthouse', 'lighthouses'], luas: ['Luas stop', 'Luas stops'],
   roads: ['road', 'roads'], trams: ['tram line piece', 'tram line pieces'], darksky: ['dark-sky site', 'dark-sky sites'],
   aircraft: ['aircraft', 'aircraft'], datacentres: ['data centre', 'data centres'] };
 function updateInView() {
@@ -683,10 +601,10 @@ function updateInView() {
   const b = map.getBounds(), parts = [];
   for (const def of layers) {
     if (!def.box?.checked || !def.loaded) continue;
-    if (def.id === 'railway') {
-      let o = 0, c = 0; const y = +$('year').value;
-      def.group.eachLayer(m => { if (b.contains(m.getLatLng())) { const s = rail.markers.find(r => r.m === m)?.s; if (s && s.closed != null && y >= s.closed) c++; else o++; } });
-      parts.push(`${o} open and ${c} closed stations in ${y}`);
+    if (def.id === 'railway' || def.id === 'wrecks') {
+      const y = timeline.year(), here = list => list.filter(p => b.contains([p.lat, p.lng]));
+      parts.push(def.id === 'railway' ? `${here(timeline.stations).filter(s => timeline.stationState(s, y) === 'open').length} open stations in ${y}`
+        : `${here(timeline.wrecks).filter(w => w.year ? w.year <= y : y >= THIS_YEAR).length.toLocaleString()} wrecks`);
       continue;
     }
     let n = 0;
@@ -699,13 +617,49 @@ function updateInView() {
   el.innerHTML = parts.length ? `<b>In this view</b>${parts.map(p => `<span>${esc(p)}</span>`).join('')}` : '';
 }
 map.on('moveend zoomend', updateInView);
-setInterval(updateInView, 3000);   // aircraft move; railway year changes
+setInterval(() => { if (panelOpen()) updateInView(); }, 3000);   // aircraft move; the year changes
 
 
-$('toggle').addEventListener('click', () => {
-  const open = $('panel').classList.toggle('open');
+/* ── Layers panel ── */
+const panelOpen = () => $('panel').classList.contains('open');
+function setPanel(open) {
+  $('panel').classList.toggle('open', open);
+  $('panel').inert = !open;
   $('toggle').setAttribute('aria-expanded', open);
+  if (open) { updateInView(); $('panelClose').focus({ preventScroll: true }); }
+}
+$('toggle').addEventListener('click', () => setPanel(!panelOpen()));
+$('panelClose').addEventListener('click', () => { setPanel(false); $('toggle').focus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelOpen() && e.target.id !== 'find') { setPanel(false); $('toggle').focus(); } });
+setPanel(false);
+
+/* ── The time machine, and pressing what it draws ── */
+const timeline = createTimeline(map, {
+  onYear() { drawTrams(); drawLuas(); },
+  onPause() { saveHash(); }
 });
+const reach = matchMedia('(pointer: coarse)').matches ? 20 : 10;
+map.on('click', e => {
+  const h = timeline.hit(e.containerPoint, reach);
+  if (!h) return;
+  timeline.pause();
+  if (h.stations) openStation(h.stations[0]); else if (h.wrecks) openWrecks(h.wrecks); else openLine(h.line, e.latlng);
+});
+if (matchMedia('(hover: hover)').matches) {
+  const tip = L.tooltip({ direction: 'top', offset: [0, -8] });
+  let busy = false;
+  map.on('mousemove', e => {
+    if (busy || timeline.playing) return;
+    busy = true;
+    requestAnimationFrame(() => {
+      busy = false;
+      const h = timeline.hit(e.containerPoint, 8), p = h?.stations?.[0] || h?.wrecks?.[0];
+      $('map').style.cursor = h ? 'pointer' : '';
+      if (p) tip.setLatLng([p.lat, p.lng]).setContent(esc(h.wrecks ? wreckName(p) + (p.year ? ', ' + p.year : '') : p.name)).openOn(map); else tip.remove();
+    });
+  });
+  map.on('mouseout', () => tip.remove());
+}
 
 buildPanel();
 buildThemes();
@@ -714,37 +668,38 @@ buildSearch();
 /* ── Story: Getting around Dublin, past to present ── */
 const STORY = [
   { year: 1834, title: "Ireland's first railway", layers: ['railway'], view: [53.305, -6.185, 11],
-    text: "In December 1834 the Dublin and Kingstown Railway opened between Westland Row and Kingstown (Dún Laoghaire), the first passenger railway in Ireland. Green dots are the stations open in the year shown." },
+    text: "In December 1834 the Dublin and Kingstown Railway opened between Westland Row and Kingstown (Dún Laoghaire), the first passenger railway in Ireland. White dots are the stations open in the year shown." },
   { year: 1872, title: "Horse trams", layers: ['railway'], view: [53.335, -6.265, 12],
     text: "Horse-drawn trams began running in 1872, first between College Green and Rathgar. Within a few years tram lines fanned out from the city centre to the growing suburbs." },
   { year: 1901, title: "Electric trams", layers: ['railway', 'trams'], view: [53.33, -6.22, 11],
-    text: "By 1901 the network was electric (dashed gold lines). Trams ran from Nelson's Pillar on Sackville (O'Connell) Street out to places like Dalkey, Howth, Rathfarnham and Terenure, and railways served the outer suburbs." },
+    text: "By 1901 the network was electric (dashed green lines). Trams ran from Nelson's Pillar on Sackville (O'Connell) Street out to places like Dalkey, Howth, Rathfarnham and Terenure, and railways served the outer suburbs." },
   { year: 1945, title: "The trams disappear", layers: ['railway', 'trams'], view: [53.33, -6.25, 11],
-    text: "Through the late 1930s and 1940s buses replaced the trams route by route; this is what was left in 1945. The last city tram ran in 1949, and the Hill of Howth tram held on until 1959. Orange rings show railway stations that closed too." },
+    text: "Through the late 1930s and 1940s buses replaced the trams route by route; this is what was left in 1945. The last city tram ran in 1949, and the Hill of Howth tram held on until 1959. Pale rings are railway stations that closed too." },
   { year: 1984, title: "DART", layers: ['railway'], view: [53.33, -6.13, 10],
     text: "In 1984 the electrified DART began running along Dublin Bay, linking Howth and Bray through the city centre on the line that started it all in 1834." },
   { year: 2004, title: "Trams return: the Luas", layers: ['railway', 'luas'], view: [53.32, -6.29, 11],
     text: "Trams came back in 2004 when the Luas opened: the Green Line from Sandyford to St Stephen's Green and the Red Line from Tallaght to Connolly. Today's full network of stops is shown." },
   { year: 2017, title: "Luas Cross City", layers: ['railway', 'luas'], view: [53.35, -6.265, 13],
     text: "In 2017 the Green Line was extended through the city centre to Broombridge, so the two Luas lines finally connect, close to where Nelson's Pillar once stood at the heart of the old tram network." },
-  { year: RAIL_NOW, title: "Dublin on the move today", layers: ['railway', 'luas', 'roads', 'aircraft'], view: [53.37, -6.3, 10],
+  { year: THIS_YEAR, title: "Dublin on the move today", layers: ['railway', 'luas', 'roads', 'aircraft'], view: [53.37, -6.3, 10],
     text: "Today rail, DART and Luas carry commuters, the M50 rings the city, and Dublin Airport is one of Europe's busiest. Planes on the map are live. Explore on your own, or press Back to replay the story." }
 ];
 let storyAt = -1;
 async function showChapter(i) {
   storyAt = Math.max(0, Math.min(STORY.length - 1, i));
   const ch = STORY[storyAt];
-  stopRail();
-  $('year').value = ch.year;
+  timeline.setYear(ch.year);
+  document.body.classList.add('telling');
   for (const def of layers) {
     const want = ch.layers.includes(def.id);
     if (def.box.checked !== want) { def.box.checked = want; toggle(def); }
   }
-  if (layerById('railway').box.checked) drawRail();
   drawTrams();
   markTheme();
-  map.flyTo([ch.view[0], ch.view[1]], ch.view[2], { duration: 1.2 });
-  $('storyYear').textContent = ch.year === RAIL_NOW ? 'Today' : ch.year;
+  // Aim above the card and the timeline, which cover the bottom of the screen
+  const below = small() ? innerHeight * .27 : 70;
+  map.flyTo(map.unproject(map.project([ch.view[0], ch.view[1]], ch.view[2]).add([0, below]), ch.view[2]), ch.view[2], { duration: 1.2 });
+  $('storyYear').textContent = ch.year === THIS_YEAR ? 'Today' : ch.year;
   $('storyTitle').textContent = ch.title;
   $('storyText').textContent = ch.text;
   $('storyStep').textContent = `${storyAt + 1} of ${STORY.length}`;
@@ -753,8 +708,8 @@ async function showChapter(i) {
   $('story').hidden = false;
   saveHash();
 }
-function closeStory() { $('story').hidden = true; storyAt = -1; }
-$('storyStart')?.addEventListener('click', () => { $('panel').classList.remove('open'); showChapter(0); });
+function closeStory() { $('story').hidden = true; storyAt = -1; document.body.classList.remove('telling'); }
+$('storyStart')?.addEventListener('click', () => { setPanel(false); showChapter(0); });
 $('storyBack')?.addEventListener('click', () => showChapter(storyAt - 1));
 $('storyNext')?.addEventListener('click', () => storyAt === STORY.length - 1 ? closeStory() : showChapter(storyAt + 1));
 $('storyClose')?.addEventListener('click', closeStory);
@@ -765,9 +720,14 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape') closeStory();
 });
 
-// Open the layers from a shared link, or start with the offline-safe layers
-const startLayers = readHash() || ['lighthouses', 'darksky'];
-for (const id of startLayers) { const d = layerById(id); d.box.checked = true; toggle(d); }
+// A shared link opens as it was saved. Otherwise the railways and the wrecks play from the beginning.
+const shared = readHash();
+for (const id of shared || ['railway', 'wrecks']) { const d = layerById(id); d.box.checked = true; toggle(d); }
 hashReady = true;
-saveHash();
 markTheme();
+if (!shared) {
+  if (timeline.calm) timeline.setYear(1917);
+  else { timeline.setYear(FIRST_YEAR); setTimeout(() => { if (!timeline.playing && timeline.year() === FIRST_YEAR) timeline.play(); }, 1100); }
+}
+let wide = innerWidth;
+addEventListener('resize', () => { if (Math.abs(innerWidth - wide) > 60) { wide = innerWidth; goHome(false); } });

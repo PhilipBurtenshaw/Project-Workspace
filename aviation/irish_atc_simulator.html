@@ -42,7 +42,8 @@ body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:12p
 
 #hdr{display:flex;align-items:center;justify-content:space-between;
   padding:5px 14px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;}
-#hdr-left{display:flex;align-items:center;gap:16px;}
+#hdr-left{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;}
+#back,#title,#clock,#score span,.apt-tab{white-space:nowrap}
 #title{font-size:11px;letter-spacing:3px;color:var(--glow);text-transform:uppercase;}
 #airport-tabs{display:flex;gap:4px;}
 .apt-tab{padding:2px 8px;font-family:var(--font);font-size:11px;background:#0a180a;
