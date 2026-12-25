@@ -1,0 +1,4 @@
+/* ---------- lamps along the paths ---------- */
+const lamps=[];{const seen=[];for(const[a,b]of LINKS){const p=P(...N[a]),q=P(...N[b]),l=Math.hypot(p[0]-q[0],p[1]-q[1]);if(/^[qy]\d$/.test(a)&&/^[qyr]\d$/.test(b)&&(a+b==='q1y1'||a+b==='q3y3'))continue;const n=Math.round(l/24);for(let i=0;i<=n;i++){const t=n?i/n:.5,dx=(q[0]-p[0])/l,dz=(q[1]-p[1])/l,x=lerp(p[0],q[0],t)-dz*3.3,z=lerp(p[1],q[1],t)+dx*3.3;if(seen.some(s=>Math.hypot(s[0]-x,s[1]-z)<17)||Math.hypot(x,z)<34||inside(shore,x,z)||Math.hypot(x-93.6,z-1)<12)continue;seen.push([x,z]);const F=Fr(x,z,Math.atan2(dz,-dx));lamps.push([x,z]);
+ B.turn(F,0,0,[[.24,0],[.2,.9],[.1,1],[.07,6.4]],'#33403a',0,7);let o=[0,6.4,0];for(let j=1;j<=6;j++){const u=j/6*PI,e=[0,6.4+Math.sin(u)*.75,.75-Math.cos(u)*.75];B.beam(F,o,e,.05,'#33403a');o=e}B.turn(F,0,1.5,[[.06,6.5],[.16,6.36],[.36,6.2],[.33,6.14]],'#33403a',0,12);globe(F,0,5.92,1.5,.27);bulb(F,0,5.85,1.5,3.1)}}}
+

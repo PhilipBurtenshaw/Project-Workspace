@@ -1,0 +1,30 @@
+#!/bin/bash
+# Joins the parts in this folder into ../index.html
+set -e
+cd "$(dirname "$0")"
+{ cat head2.html; echo '<script>
+{
+const $=i=>document.getElementById(i),T=window.THREE,PI=Math.PI,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const fail=m=>{$("go").textContent=m};
+'; cat data.js glsl.js; echo '
+function build(AS){'; cat batch.js start.js; cat geo.js lamps.js; echo 'const p3=V(0,0,0);'; cat surf.js leaf.js world2.js crowd.js world3.js; 
+cat crowd2.js cast.js rooms.js tail2.js post.js tour.js coach.js main.js; cat <<'J'
+}
+/* ---------- fetch the scans, skies and light, then build ---------- */
+const FILES={skyD:'sky_day.jpg',skyN:'sky_dusk.jpg',tc:'tex_c.jpg',tn:'tex_n.jpg',leaf:'leaf.jpg',orn:'orn.jpg',v0:'v0.jpg',v1:'v1.jpg',v2:'v2.jpg',v3:'v3.jpg',people:'people.json',vol:'vol.json',pics:'pics.jpg'},SIZE=/*SIZE*/4e6;let got=0;
+const grab=async f=>{const r=await fetch('a/'+f);if(!r.ok)throw Error(f);const q=[],d=r.body?.getReader?.();if(!d)return r.blob();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;fail('Raising the dome… '+Math.min(99,Math.round(got/SIZE*100))+'%')}return new Blob(q)};
+const pic=async b=>{const i=new Image();i.src=URL.createObjectURL(b);await i.decode();return i};
+const start=async()=>{const A={};await Promise.all(Object.entries(FILES).map(async([k,f])=>{const b=await grab(f);A[k]=/json$/.test(f)?JSON.parse(await b.text()):await pic(b)}));fail('Opening the gates…');await new Promise(r=>setTimeout(r,40));window.fair=build(A)};
+if(!T)fail('The 3D library did not load. Check your connection and reload.');
+else start().catch(e=>{console.error(e);fail('This device could not open the 3D view')});
+}
+</script>
+</body>
+</html>
+J
+} > ../index.html
+# the opening page shows download progress, so it needs the size of what it fetches (room files load later)
+S=$(ls ../a/* | grep -v /i_ | xargs cat | wc -c | tr -d ' ')
+sed "s#/\*SIZE\*/4e6#$S#" ../index.html > ../index.tmp
+mv ../index.tmp ../index.html
+ls -la ../index.html

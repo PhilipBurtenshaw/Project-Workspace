@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Great White Fair, Dublin 1907</title>
+<meta name="claude:search" content="A 3D reconstruction of the Irish International Exhibition of 1907 at Herbert Park, Ballsbridge, Dublin, laid out from the official plan and period postcards. Scroll through a guided tour from the gate to the present day, circle the domed Grand Central Palace, walk the paths at eye level, step inside three of the halls, talk to people at each stop, ride the water chute into the lake, light the grounds with thousands of bulbs at dusk, and switch to today to see what is left. Tap a place to read about it. Similar to a world's fair fly-through or virtual heritage tour.">
+<meta name="description" content="Walk through a 3D rebuild of the 1907 Irish International Exhibition in Ballsbridge, Dublin: ride the water chute, step under the dome and see what is left today.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Great White Fair, Dublin 1907">
+<meta property="og:description" content="Walk through a 3D rebuild of the 1907 Irish International Exhibition in Ballsbridge, Dublin: ride the water chute, step under the dome and see what is left today.">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/great-white-fair/">
+<meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/great-white-fair/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Federo&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#fffdf7;--ink:#1c2a3b;--red:#b3261e;--sky:#4d8fcb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:linear-gradient(#4f8fca,#cfe0e6 60%,#e9dfc4);color:var(--ink);font:500 17px/1.45 "Alegreya Sans",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+h1,h2{font-family:Federo,Georgia,serif;font-weight:400;margin:0}
+button{font:700 16px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);border:0;border-radius:12px;min-height:46px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.red{background:var(--red);color:#fff}
+a{color:var(--red);font-weight:700}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:linear-gradient(#fffdf700 26%,#fffdf7d9 43%,#fffdf7f7 58%);transition:opacity .7s}
+#intro.off{opacity:0;pointer-events:none}
+#intro h1{font-size:clamp(40px,11.4vw,76px);line-height:1;color:var(--red);max-width:9em}
+#intro p{margin:10px 0 0;max-width:35em}
+#intro q{font-style:italic}
+#intro div{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#intro button{font-size:18px;min-height:52px;padding:12px 22px}
+#intro button:not(.red){background:var(--ink);color:#fff}
+#intro button:disabled{opacity:.6}
+@media(min-width:900px){#intro{background:linear-gradient(90deg,#fffdf7f5,#fffdf7e6 38%,#fffdf700 72%)}}
+</style>
+<div id="intro">
+<h1>The Great White Fair</h1>
+<p>In 1907 a white city of plaster went up in Ballsbridge for six months. It drew 2.75 million visits, then it was taken down and sold. This rebuilds it from the official plan and the postcards people sent home.</p>
+<p><q>We have a grand time every day at the Exhibition.</q> Written on one of them, 4 July 1907.</p>
+<div><button id="go" class="red" disabled>Raising the dome…</button><button id="goWalk" disabled>Walk in</button><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button></div>
+</div>
+
+<style>
+#ui{position:fixed;inset:0;z-index:3;pointer-events:none}
+#ui button,#ui a{pointer-events:auto}
+#ui.w #head{display:none}
+#act{justify-self:center;min-height:52px;font-size:18px;padding:12px 24px;box-shadow:0 4px 18px #0b1a2e66}
+#card .role{font-weight:700;margin-top:2px}
+#card .row button.on{background:var(--red)}
+#tip{position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff;font-weight:700;font-size:18px;padding:0 24px;text-shadow:0 1px 10px #0b1a2ecc,0 0 3px #0b1a2e}
+#coach{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 58px);left:50%;transform:translateX(-50%);width:min(430px,calc(100% - 24px));background:var(--paper);border-radius:18px;padding:13px 8px 13px 16px;box-shadow:0 6px 28px #0b1a2e55;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+#cK[hidden]+div{grid-column:1/3}
+#coach b{display:block;font:400 22px/1.15 Federo,Georgia,serif;color:var(--red)}
+#coach p{margin:3px 0 0;font-size:17px;line-height:1.32}
+#cE{display:grid;justify-items:center;align-self:stretch;align-content:space-between;font-size:14px;color:#4b5a6b}
+#cE button{background:none;padding:8px 12px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#cK{display:grid;gap:6px;width:46px;justify-items:center}
+#cK kbd{display:grid;place-items:center;width:40px;height:38px;border:2px solid var(--ink);border-bottom-width:4px;border-radius:9px;font:800 18px/1 "Alegreya Sans",system-ui,sans-serif}
+#cK kbd.on{background:var(--ink);color:#fff;border-bottom-width:2px;transform:translateY(2px)}
+#cK.g{position:relative;height:72px;border:2px solid #1c2a3b55;border-radius:23px}
+#cK.side{height:46px;width:64px}
+#cK.g i{position:absolute;left:8px;bottom:8px;width:26px;height:26px;border-radius:50%;background:var(--red);animation:cu 1.5s ease-in-out infinite}
+#cK.side i{animation-name:cs}
+#cK.mark{border:0;height:40px;width:40px}
+#cK.mark i{left:7px;bottom:7px;border-radius:3px;background:#e9b44c;border:3px solid #6b4a12;transform:rotate(45deg);animation:none}
+@keyframes cu{0%,15%{transform:none}65%,100%{transform:translateY(-26px)}}
+@keyframes cs{0%,15%{transform:none}65%,100%{transform:translateX(18px)}}
+@media(min-width:900px){#coach{top:16px}}
+#nub{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:2px solid #ffffffa0;background:#0b1a2e30}
+#nub i{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:#fffdf7d0}
+#head{max-width:calc(100% - 200px);position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));color:#fff;text-shadow:0 1px 10px #0b1a2ecc,0 0 2px #0b1a2e}
+#head b{display:block;font:400 21px/1.1 Federo,Georgia,serif}
+#top{position:absolute;display:flex;gap:8px;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+#foot{position:absolute;left:0;right:0;bottom:0;padding:0 0 max(14px,env(safe-area-inset-bottom));display:grid;gap:10px}
+#sw{display:flex;gap:8px;justify-content:center;padding:0 12px;flex-wrap:wrap}
+.seg{display:flex;background:var(--paper);border-radius:13px;padding:3px;box-shadow:0 2px 12px #0b1a2e40}
+.seg button{background:none;border-radius:10px;min-height:44px;padding:8px 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:2px max(14px,env(safe-area-inset-right)) 4px max(14px,env(safe-area-inset-left));scrollbar-width:none;pointer-events:auto;touch-action:pan-x}
+#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;box-shadow:0 2px 12px #0b1a2e40}
+#chips button[aria-pressed=true]{background:var(--red);color:#fff}
+#card{pointer-events:auto;margin:0 12px;background:var(--paper);border-radius:18px;padding:16px 18px 14px;box-shadow:0 6px 28px #0b1a2e55;max-width:520px;justify-self:center;width:calc(100% - 24px);max-height:46vh;overflow:auto;touch-action:pan-y}
+#card h2{font-size:25px;line-height:1.1;color:var(--red);padding-right:44px}
+#card p{margin:7px 0 0}
+#card small{display:block;margin-top:8px;font-size:15px;line-height:1.35;color:#4b5a6b}
+#card .x{position:absolute;margin:-10px 0 0;right:22px;background:none;padding:0;width:44px;min-height:44px;font-size:24px;line-height:1}
+#card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#card .row button{background:var(--ink);color:#fff}
+#cardW{display:grid;position:relative}
+#ride{position:absolute;left:0;right:0;bottom:max(30px,calc(env(safe-area-inset-bottom) + 16px));display:flex;gap:10px;justify-content:center}
+@media(max-width:899px){#card .row button{padding:9px 13px;min-height:44px;font-size:16px}#card h2{font-size:23px}#card{padding:13px 16px 12px}}
+@media(min-width:900px){#chips{justify-content:center;flex-wrap:wrap}#cardW{position:absolute;right:16px;bottom:150px;width:400px}#card{max-height:60vh}}
+#fade.s{transition:none}
+#fade{position:fixed;inset:0;display:grid;place-items:center;color:#f3e2b4;font:400 26px Federo,Georgia,serif;background:#0b1522;opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}
+</style>
+<div id="ui" hidden>
+<div id="head"><b id="hT">The Great White Fair</b><span id="hS">Ballsbridge, Dublin, 1907</span></div>
+<div id="top"><button id="bWalk" class="red">Walk</button><button id="more">About</button></div>
+<div id="foot">
+<div id="cardW"><section id="card" hidden aria-live="polite"></section></div>
+<button id="act" class="red" hidden></button>
+<div id="sw">
+<div class="seg" role="group" aria-label="Time of day"><button id="bDay" aria-pressed="true">Day</button><button id="bNight" aria-pressed="false">Lights on</button></div>
+<div class="seg" id="yr" role="group" aria-label="Year"><button id="bThen" aria-pressed="true">1907</button><button id="bNow" aria-pressed="false">Today</button></div>
+</div>
+<div id="chips" role="group" aria-label="Places at the fair"></div>
+</div>
+<section id="coach" hidden role="status"><div id="cK" aria-hidden="true"></div><div><b id="cN"></b><p id="cP"></p></div><div id="cE"><span id="cS"></span><button id="cX">Skip</button></div></section><div id="tip" hidden></div><div id="nub" hidden><i></i></div>
+<div id="ride" hidden><button id="rAgain" class="red" hidden>Go again</button><button id="rBack">Back to the grounds</button></div>
+</div>
+<style>
+#tour{position:fixed;inset:0;z-index:5;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
+#tour::-webkit-scrollbar{display:none}
+#tour{outline:none}
+#tStick{position:sticky;top:0;height:100%;overflow:hidden}
+.cap{position:absolute;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px));max-width:430px;background:var(--paper);border-radius:18px;padding:15px 18px 16px;box-shadow:0 6px 28px #0b1a2e55;font-size:18px;touch-action:pan-y}
+.cap h2{font-size:27px;line-height:1.1;color:var(--red)}
+.cap p{margin:7px 0 0}
+.cap .hint{font-weight:800}
+.cap small{display:block;margin-top:8px;font-size:15px;line-height:1.35;color:#4b5a6b}
+.cap .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.cap .row button{background:var(--ink);color:#fff;padding:10px 14px;touch-action:manipulation}
+.cap .row button:first-child{background:var(--red)}
+#tTop{position:fixed;z-index:6;display:flex;gap:8px;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+#tTop button{box-shadow:0 2px 12px #0b1a2e40}
+#tMap{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:92px;padding:5px;background:var(--paper);border-radius:14px;box-shadow:0 2px 12px #0b1a2e40;pointer-events:none}
+#tMap svg{display:block;width:100%}
+#tMap .g{fill:#e6e0c9}#tMap .w{fill:#8fb9d6}#tMap .h{fill:#fffdf7;stroke:#1c2a3b;stroke-width:5}#tMap .d{fill:#5b7284}#tMap .v{fill:#b3261e55}#tMap .m{fill:#b3261e;stroke:#fffdf7;stroke-width:5}
+@media(min-width:900px){#tMap{width:150px;padding:8px;border-radius:18px}.cap{left:34px;bottom:34px;padding:20px 24px 22px}.cap h2{font-size:33px}}
+</style>
+<div id="tour" hidden tabindex="0" role="region" aria-label="Scroll tour of the fair"><div id="tStick"></div><div id="tLen"></div></div>
+<div id="tMap" hidden></div>
+<div id="tTop" hidden><button id="tSnd">Sound off</button><button id="tOut">Leave the tour</button></div>
+<div id="fade"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
