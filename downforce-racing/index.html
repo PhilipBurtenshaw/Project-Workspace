@@ -77,7 +77,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 @media(min-width:760px){#tun{height:440px}.hud b{font-size:26px}}
 @media(min-width:960px){.tcard{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:24px;padding-bottom:10px}.stick{align-self:start;position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}#tun{height:470px}}
 </style>
-<nav id="jump" aria-label="Sections"><a href="#race" class="hot">Race</a><a href="#calls">Real calls</a><a href="#tunnel">Wind tunnel</a><a href="#aero">Aero</a><a href="#telemetry">Telemetry</a><a href="#strategy">Strategy</a></nav>
+<nav id="jump" aria-label="Sections"><a href="#tunnel" class="hot">Tunnel</a><a href="#aero">Aero</a><a href="#telemetry">Lap</a><a href="#strategy">Strategy</a><a href="#calls">Calls</a><a href="#race">Race</a></nav>
 <div class="gh" id="tunnel">Wind tunnel</div>
 <section class="card tcard">
   <div class="stick">
@@ -267,6 +267,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .sg .gh{scroll-margin-top:64px}
 .stick{top:calc(60px + env(safe-area-inset-top))}
 @media(min-width:960px){.rgrid>div:first-child{top:70px}}
+#jump{gap:5px;padding-left:16px;padding-right:16px}#jump a{padding:0 10px;font-size:15px}
 /* full screen race */
 #rFull{border:0;background:var(--fill);color:var(--acc);font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:0 12px;min-height:44px;cursor:pointer}
 html.racefull{overflow:hidden}
@@ -282,7 +283,7 @@ html.racefull{overflow:hidden}
 #scn .who{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px;font-size:15px}#scn .who span{display:flex;align-items:center;gap:7px}#scn .who b{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:13px;color:#000}#scn .who b.c0{color:#fff}
 #scn .bt{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:16px}
 #deb .real{font-size:16px;line-height:1.4;color:var(--tx);margin:4px 0 2px}#deb .rlk{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:600;font-size:16px;text-decoration:none}
-#calls{scroll-margin-top:12px}.rr .tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <div class="gh" id="calls">Real calls from 2026</div>
 <section class="card" id="scn" aria-live="polite"></section>
@@ -1002,7 +1003,7 @@ function racePhase(){
   $('pick').hidden=!!RC.scn||!(p==='pick'||p==='deb');$('pickL').textContent=p==='deb'?'Next race, you control':'You control';$('wall').hidden=p!=='wall';$('dec').hidden=p!=='dec';$('deb').hidden=p!=='deb'||RC.me<0;
   if(p==='deb'){debrief();gapChart()}
   $('raceCard').classList.toggle('ask',p==='dec');if(!(RG.ok&&RC.view!=='map')&&RC.nowS)raceMap(RC.nowS,RC.ord);
-  if(p==='dec'){decCard();$('dec').focus({preventScroll:true});requestAnimationFrame(()=>setTimeout(()=>{const r=$('dec').getBoundingClientRect(),y=r.bottom+10-innerHeight;if(y>0||r.top<0)scrollBy({top:y>0?Math.min(y,r.top-8):r.top-8,behavior:reduce?'auto':'smooth'})},30))}
+  if(p==='dec'){decCard();$('dec').focus({preventScroll:true});requestAnimationFrame(()=>setTimeout(()=>{const r=$('dec').getBoundingClientRect(),f=$('raceCard').classList.contains('full'),hd=f?8:$('jump').offsetHeight+8,y=r.bottom+10-innerHeight;if(y>0||r.top<hd)(f?$('raceCard'):window).scrollBy({top:y>0?Math.min(y,r.top-hd):r.top-hd,behavior:reduce?'auto':'smooth'})},30))}
 }
 const pip=y=>'<i class="pip" style="border-color:'+TYC[y]+'">'+M.TY[y].n[0]+'</i>';
 function decCard(){
@@ -1181,8 +1182,8 @@ $('rnSw').onchange=e=>{RC.rnOn=e.target.checked;raceBuild();save()};
 $('scSw').onchange=e=>{RC.scOn=e.target.checked;raceBuild();save()};
 document.querySelectorAll('#jump a').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.hash.slice(1)).scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})});
 {const links=[...document.querySelectorAll('#jump a')],nav=$('jump');let tick=0,last;
-const spy=()=>{tick=0;const line=nav.getBoundingClientRect().bottom+40;let cur=links[0],best=-1e9;links.forEach(a=>{const t=$(a.hash.slice(1)),r=t.getBoundingClientRect();if(t.offsetParent&&r.top<=line&&r.top>best){best=r.top;cur=a}});
-if(cur!==last){last=cur;links.forEach(a=>{a.classList.toggle('hot',a===cur);a===cur?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')});nav.scrollTo({left:cur.offsetLeft-nav.offsetLeft-24,behavior:reduce?'auto':'smooth'})}};
+const spy=()=>{tick=0;const line=nav.getBoundingClientRect().bottom+40;let cur=links[0],best=-1e9;links.forEach(a=>{const t=$(a.hash.slice(1)),r=t.getBoundingClientRect();if(t.offsetParent&&r.top<=line&&r.top>best){best=r.top;cur=a}});if(scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=links[links.length-1];
+if(cur!==last){last=cur;links.forEach(a=>{a.classList.toggle('hot',a===cur);a===cur?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')});nav.scrollTo({left:cur.offsetLeft-nav.offsetLeft-24,behavior:'instant'})}};
 addEventListener('scroll',()=>{if(!tick)tick=requestAnimationFrame(spy)},{passive:true});spy()}
 {const c=$('raceCard'),b=$('rFull');let y=0;const full=on=>{if(on)y=scrollY;c.classList.toggle('full',on);document.documentElement.classList.toggle('racefull',on);b.textContent=on?'Done':'Full screen';b.setAttribute('aria-pressed',on);if(!on)scrollTo(0,y);else c.scrollTop=0};
 b.onclick=()=>full(!c.classList.contains('full'));addEventListener('keydown',e=>{if(e.key==='Escape'&&c.classList.contains('full'))full(false)})}
