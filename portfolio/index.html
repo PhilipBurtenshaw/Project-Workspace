@@ -116,6 +116,11 @@ a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
 }
 @media (min-aspect-ratio:1/1) and (max-height:520px){.label h2{font-size:24px}.label p{font-size:14.5px;margin-top:5px}.medium{display:none}.label .go{flex-direction:row;margin-top:0;gap:20px}}
 </style>
+<section class="room hung" id="fair" data-name="The Great White Fair" style="--tilt:2.8deg">
+  <div class="piece"><button class="frame" type="button" aria-label="The 1907 exhibition in Ballsbridge seen from the air. Press to turn the lights on, then to see what is left today."><canvas></canvas></button></div><canvas class="mirror" aria-hidden="true"></canvas>
+  <div class="label"><h2>The Great White Fair</h2><p>In 1907 a white city stood in Ballsbridge for six months. Walk around it again.</p><p class="try">Touch to light it up, then to see what’s left.</p><p class="medium">JavaScript, three.js and the 1907 plan</p>
+  <div class="go"><a href="../great-white-fair/index.html">Visit the fair</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/blob/main/great-white-fair/README.md#how-it-works">How it was built</a></div></div>
+</section>
 <section class="room hung" id="atlas" data-name="Ireland Atlas" style="--tilt:-2.6deg">
   <div class="piece"><button class="frame" type="button" aria-label="Ireland's railways spreading and shrinking year by year from 1834, while ships are lost at sea. Press to start again."><canvas></canvas></button></div><canvas class="mirror" aria-hidden="true"></canvas>
   <div class="label"><h2>Ireland Atlas</h2><p>Drag through 190 years. Railways spread and shrink while ships are lost at sea.</p><p class="try">Touch to go back to 1834.</p><p class="medium">JavaScript, Python and open data</p>
@@ -131,29 +136,18 @@ a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
   <div class="label"><h2>Eclipse Calendar</h2><p>Stand anywhere on Earth and watch the Moon’s shadow arrive. Every eclipse to 2035, from your own town.</p><p class="try">2 August 2027. Touch to change city.</p><p class="medium">JavaScript and real orbits</p>
   <div class="go"><a href="../space/eclipse-calendar.html">Find your eclipse</a><a href="../space/eclipse-how-it-was-built.html">How it was built</a></div></div>
 </section>
-<section class="room hung" id="atom" data-name="Atomarium" style="--tilt:2.8deg">
-  <div class="piece"><button class="frame" type="button" aria-label="A spinning model of an atom. Press for the next element."><canvas></canvas></button></div><canvas class="mirror" aria-hidden="true"></canvas>
-  <div class="label"><h2>Atomarium</h2><p>A periodic table you can play with. Open any of the 118 elements and spin its electron shells.</p><p class="try">Touch for another element.</p><p class="medium">JavaScript, canvas and IAEA data</p>
-  <div class="go"><a href="../space/atomarium.html#Au" id="atomLink">Open gold</a><a href="../space/atomarium-how-it-was-built.html">How it was built</a></div></div>
-</section>
 
 <style>
-.tapes{position:absolute;left:50%;top:calc(var(--hang) + 10px);translate:-50% 0;width:var(--s);height:var(--s);display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.tape{position:relative;padding:18px 15px;rotate:var(--tilt);transform-origin:50% 0;transition:rotate .9s var(--d) cubic-bezier(.3,2,.45,1)}
+.tape{position:absolute;left:50%;top:calc(var(--hang) + 10px);margin-left:calc(var(--s)/-2);width:var(--s);height:var(--s);padding:calc(var(--s)*.085);display:flex;flex-direction:column;justify-content:flex-end;rotate:var(--tilt);transform-origin:50% 0;transition:rotate 1s .15s cubic-bezier(.3,2,.45,1)}
 .tape::before,.tape::after{content:"";position:absolute;border:0 solid light-dark(#2b78dd,#3f8df5);opacity:.88;pointer-events:none}
-.tape::before{inset:0 -7px;border-width:8px 0}.tape::after{inset:-7px 0;border-width:0 8px;opacity:.7}
-.tape b{display:block;font-size:17px;line-height:1.12;font-stretch:92%}
-.tape span{display:block;margin-top:5px;font-size:14px;line-height:1.3;color:var(--soft)}
-@media (min-aspect-ratio:1/1){.tapes{left:calc(50% - 160px)}.tape{padding:26px 24px}.tape b{font-size:clamp(18px,1.7vw,26px)}.tape span{font-size:clamp(14px,1.15vw,17px)}#workshop::before,#workshop::after{left:calc(50% - 160px)}}
+.tape::before{inset:0 -9px;border-width:11px 0}.tape::after{inset:-9px 0;border-width:0 11px;opacity:.7}
+.tape b{font-size:calc(var(--s)*.115);line-height:1;letter-spacing:-.03em;font-stretch:90%}
+.tape span{margin-top:10px;font-size:clamp(15.5px,calc(var(--s)*.043),22px);line-height:1.32;color:var(--soft)}
+@media (min-aspect-ratio:1/1){.tape,#workshop::before,#workshop::after{left:calc(50% - 160px)}}
 </style>
 <section class="room hung" id="workshop" data-name="Workshop">
-  <div class="tapes">
-    <div class="tape" style="--tilt:-3deg;--d:.1s"><b>Saggart Sky Station</b><span>Forecast, moon and planes overhead on a Raspberry Pi.</span></div>
-    <div class="tape" style="--tilt:2.4deg;--d:.25s"><b>Close Calls, live</b><span>Asteroids passing Earth this week.</span></div>
-    <div class="tape" style="--tilt:2deg;--d:.4s"><b>Irish Rail Live</b><span>Trains on the move, as a new atlas layer.</span></div>
-    <div class="tape" style="--tilt:-2.2deg;--d:.55s"><b>Radio receivers</b><span>Picking up real aircraft and ships from home.</span></div>
-  </div>
-  <div class="label"><h2>Not hung yet</h2><p>The next four, taped out on the wall to see how they fit.</p></div>
+  <div class="tape" style="--tilt:-2.4deg"><b>Saggart Sky Station</b><span>Forecast, moon and planes overhead on a Raspberry Pi.</span></div>
+  <div class="label"><h2>Not hung yet</h2><p>The next one, taped out on the wall to see how it fits.</p></div>
 </section>
 
 <style>
@@ -162,16 +156,19 @@ a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
 #maker p{margin-top:12px;font-size:15.5px;line-height:1.38}
 #maker .enter{text-decoration:none;margin-top:16px}
 #maker .mail{font-size:13px;margin-top:8px;}
+#maker .more{display:inline-flex;align-items:center;min-height:44px;margin-left:22px;font-weight:650;font-size:15.5px}
+@media (max-aspect-ratio:1/1){#maker .words{display:flex;flex-direction:column;align-items:flex-start}#maker .mail{order:1}#maker .more{order:2;margin:4px 0 0}}
 .tower{position:absolute;right:2vw;bottom:calc(var(--base)*.7);width:40vw;height:calc(100svh - var(--hang) - var(--base)*.7 - 6px);padding:0;border:0;background:none;cursor:pointer}
 .tower canvas{display:block;width:100%;height:100%;pointer-events:none}
 @media (min-aspect-ratio:1/1){#maker{width:82vw}#maker .words{left:9vw;width:min(34vw,430px)}#maker h2{font-size:clamp(34px,4vw,56px)}#maker p{font-size:clamp(15px,1.25vw,18px)}.tower{right:12vw;width:min(26vw,44svh);bottom:calc(var(--base)*.42);height:calc(100svh - var(--hang) - var(--base)*.42 - 6px)}}
+@media (max-height:619px) and (max-aspect-ratio:1/1){#maker .words{width:54vw;top:calc(var(--hang) + 14px)}#maker h2{font-size:25px}#maker p{font-size:13.5px;line-height:1.32;margin-top:8px}#maker .enter{min-height:44px;margin-top:10px}#maker .mail{display:none}#maker .more{margin:0}.tower{width:36vw}}
 @media (max-height:520px){#maker p{margin-top:6px;font-size:14px}#maker h2{font-size:24px}#maker .enter{margin-top:8px;min-height:44px}}
 </style>
 <section class="room" id="maker" data-name="The maker">
   <div class="words"><h2>Philip made these</h2>
   <p>By day I work in legal technology operations. These are built in my own time, for fun, between LEGO sets, Formula 1 and looking for a properly dark sky.</p>
   <p>If you like something, or have an idea you'd like help with, say hello.</p>
-  <a class="enter" href="mailto:philip.burtenshaw@outlook.com">Say hello</a><p class="mail">philip.burtenshaw<wbr>@outlook.com</p></div>
+  <a class="enter" href="mailto:philip.burtenshaw@outlook.com">Say hello</a><a class="more" href="more.html">More projects</a><p class="mail">philip.burtenshaw<wbr>@outlook.com</p></div>
   <button class="tower" type="button" aria-label="A lighthouse built from toy bricks. Press to build it again."><canvas></canvas></button>
 </section>
 </div>
@@ -230,7 +227,7 @@ function place(){
 }
 walk.addEventListener('scroll',place,{passive:true}); addEventListener('resize',place);
 let settle; walk.addEventListener('scroll',()=>{ clearTimeout(settle); settle=setTimeout(()=>{ try{ history.replaceState(null,'','#'+rooms[here].id) }catch(_){ } },250) },{passive:true});
-const fromHash=()=>{ const i=rooms.findIndex(r=>'#'+r.id===location.hash); if(i>0) walk.scrollLeft=centre(rooms[i])-walk.clientWidth/2; };
+const fromHash=()=>{ const to=location.hash==='#atom'?'#maker':location.hash /* Atomarium now lives under More projects */, i=rooms.findIndex(r=>'#'+r.id===to); if(i>0) walk.scrollLeft=centre(rooms[i])-walk.clientWidth/2; };
 addEventListener('hashchange',fromHash); fromHash(); place();
 
 /* ---------- exhibits ---------- */
@@ -239,7 +236,33 @@ const text=(c,s,x,y,px,o={})=>{ c.font=`${o.w||700} ${px}px ${FONT}`; c.textAlig
 const K=Math.cos(53.4*Math.PI/180);
 const ring=(c,pts,f)=>{ pts.forEach((p,i)=>{ const q=f(p[0],p[1]); i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]); }); c.closePath(); };
 
-// 1. Railways and wrecks, 1834 to today
+// 1. The 1907 fair: three pictures taken from the 3D page with one camera, by day, lit up and as the park is now
+const LAMPS=[26,325,37,375,64,981,69,504,82,604,88,430,93,628,97,467,107,512,107,754,144,647,148,367,162,713,165,567,185,796,212,417,229,499,230,448,250,886,253,363,296,621,336,400,355,371,358,671,389,428,418,336,442,355,488,964,492,365,504,615,514,305,525,599,562,566,673,272,727,776,843,398,870,754,875,302,895,647,911,495,913,426,973,503,994,463,999,360];
+function Fair(){
+  const VIEWS=[['day','1907','Ballsbridge','by day',3.6],['lit','1907','Ballsbridge','lights on',5.4],['now','Today','Herbert Park','what’s left',4]], DX=.67, DY=.37;
+  const pics=VIEWS.map(v=>{ const p=new Image(); p.onload=()=>shown.forEach(x=>x.dirty=true); p.src=`img/fair-${v[0]}.webp`; return p; });
+  const cover=document.createElement('canvas'), cc=cover.getContext('2d'), spark=document.createElement('canvas'), sc=spark.getContext('2d');
+  spark.width=spark.height=64; { const g=sc.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,240,200,1)'); g.addColorStop(.2,'rgba(255,214,140,.55)'); g.addColorStop(1,'rgba(255,190,100,0)'); sc.fillStyle=g; sc.fillRect(0,0,64,64); }
+  let i=calm?1:0, was=i, turn=1, t=0, clock=0;
+  const next=()=>{ was=i; i=(i+1)%3; t=0; turn=calm?1:0; };
+  return { tap:next, draw(c,s,dt){
+    clock+=dt; t+=dt; turn=Math.min(1,turn+dt/1.8); if(!calm&&t>VIEWS[i][4]+1.8) next();
+    c.fillStyle='#22304a'; c.fillRect(0,0,s,s); if(!pics.every(p=>p.naturalWidth)){ t=0; return; }
+    const z=calm?1:1.035-.035*Math.cos(clock*.17), pic=(g,p)=>g.drawImage(p,s*DX*(1-z),s*DY*(1-z),s*z,s*z);
+    // each view spreads out from the dome over the one before it
+    const edge=s*.24, R=(turn*turn*(3-2*turn))*s*1.2-edge;
+    if(turn<1){ pic(c,pics[was]); const d=Math.min(2,devicePixelRatio||1), W=Math.round(s*d); if(cover.width!==W) cover.width=cover.height=W;
+      cc.setTransform(d,0,0,d,0,0); cc.globalCompositeOperation='copy'; const g=cc.createRadialGradient(s*DX,s*DY,Math.max(0,R),s*DX,s*DY,Math.max(1,R+edge)); g.addColorStop(0,R+edge>1?'#000':'#0000'); g.addColorStop(1,'#0000'); cc.fillStyle=g; cc.fillRect(0,0,s,s);
+      cc.globalCompositeOperation='source-in'; pic(cc,pics[i]); c.drawImage(cover,0,0,s,s); } else pic(c,pics[i]);
+    if(!calm&&(i===1||(was===1&&turn<1))){ c.globalCompositeOperation='lighter';
+      for(let k=0;k<LAMPS.length;k+=2){ const x=s*(DX+(LAMPS[k]/1000-DX)*z), y=s*(DY+(LAMPS[k+1]/1000-DY)*z), in_=turn<1?Math.max(0,Math.min(1,(R+edge*.5-Math.hypot(x-s*DX,y-s*DY))/(s*.06))):1, on=i===1?in_:1-in_;
+        if(on>0){ const q=s*(.05+.018*Math.sin(clock*(1.1+k%7*.23)+k*1.9)); c.globalAlpha=on*(.34+.2*Math.sin(clock*(1.4+k%5*.31)+k)); c.drawImage(spark,x-q/2,y-q/2,q,q); } }
+      c.globalAlpha=1; c.globalCompositeOperation='source-over'; }
+    const g=c.createLinearGradient(0,s*.62,0,s); g.addColorStop(0,'rgba(8,13,28,0)'); g.addColorStop(.62,'rgba(8,13,28,.62)'); g.addColorStop(1,'rgba(8,13,28,.86)'); c.fillStyle=g; c.fillRect(0,s*.62,s,s*.38);
+    const v=VIEWS[turn>.4?i:was]; text(c,v[1],s*.055,s*.935,s*.17); text(c,v[2],s*.945,s*.868,s*.058,{a:'right',ls:-.01}); text(c,v[3],s*.945,s*.935,s*.058,{a:'right',w:450,ls:0});
+  } }; }
+
+// 2. Railways and wrecks, 1834 to today
 const NOW=new Date().getFullYear();
 const LINES=RAILS.map(([o,x,...p])=>{ let a=0,b=0; const q=[]; for(let i=0;i<p.length;i+=2){ a+=p[i]; b+=p[i+1]; q.push([a/100,b/100]); } return {o,x,q}; });
 const LOST=[]; for(let i=0,y=1834;i<WRECKS.length;i+=3){ y+=WRECKS[i+2]; LOST.push([(WRECKS[i]+5300)/100,(WRECKS[i+1]-800)/100,y+(i*.206)%.8]); }
@@ -260,7 +283,7 @@ function Atlas(){ let y=calm?1917.99:NOW+.99, rest=calm?1e9:0; const pace=y=>y<1
     text(c,String(Math.floor(y)),s*.96,s*.945,s*.15,{a:'right'});
   } }; }
 
-// 2. A small working radar: real coastline, invented traffic
+// 3. A small working radar: real coastline, invented traffic
 function Radar(){
   const names=['EIN104','RYR22K','EAI31B','BAW83','DLH9T','KLM935','EIN61','RYR7VA'], R=165; let a=0, note=0; const P=[];
   const spawn=(p,first)=>{ const th=Math.random()*TAU; p.x=Math.sin(th)*R*.98; p.y=Math.cos(th)*R*.98; p.h=th+Math.PI+(Math.random()-.5)*1.1; p.trail=[]; if(first){ const k=Math.random()*R; p.x+=Math.sin(p.h)*k; p.y+=Math.cos(p.h)*k; } return p; };
@@ -285,7 +308,7 @@ function Radar(){
     c.restore(); c.beginPath(); c.arc(o,o,rr,0,TAU); c.strokeStyle='#313836'; c.lineWidth=s*.016; c.stroke();
   } }; }
 
-// 3. The eclipse of 2 August 2027 from four cities. In a partial eclipse the Moon is the colour of the sky.
+// 4. The eclipse of 2 August 2027 from four cities. In a partial eclipse the Moon is the colour of the sky.
 const overlap=(d,m)=>{ if(d>=1+m) return 0; if(d<=Math.abs(m-1)) return m>=1?1:m*m; const x=Math.acos((d*d+1-m*m)/(2*d)), y=Math.acos((d*d+m*m-1)/(2*d*m)); return (x-Math.sin(2*x)/2+m*m*(y-Math.sin(2*y)/2))/Math.PI; };
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)), rgb=v=>`rgb(${v})`;
 function Eclipse(){ let i=0,t=calm?6:0; const mins=h=>+h.slice(0,2)*60+ +h.slice(3), A=6,H=3.4,B=5;
@@ -306,28 +329,6 @@ function Eclipse(){ let i=0,t=calm?6:0; const mins=h=>+h.slice(0,2)*60+ +h.slice
     if(tot){ c.beginPath(); c.arc(X,Y,r*e.rm,0,TAU); c.fillStyle='#05070f'; c.fill(); }
     const at=mins(e.begin)+(mins(e.end)-mins(e.begin))*q, m=q===pf?mins(e.best):Math.round(at), pc=q===pf?e.pct:tot?100:Math.min(99,Math.round(cov*100));
     text(c,pc+'%',s*.055,s*.935,s*.2); text(c,e.n,s*.945,s*.868,s*.062,{a:'right',ls:-.01}); text(c,String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),s*.945,s*.935,s*.062,{a:'right',w:450,ls:0});
-  } }; }
-
-// 4. Atoms: real electron counts, classroom orbits
-const EL=[['Au','Gold',79,[2,8,18,32,18,1],'#f6b417','#17120a','#fff'],['C','Carbon',6,[2,4],'#26292c','#f5f5f0','#ff5b3a'],['Fe','Iron',26,[2,8,14,2],'#d6452b','#fff5ec','#241210'],['He','Helium',2,[2],'#9fd8f7','#0c2a3c','#e8391f'],['Ag','Silver',47,[2,8,18,18,1],'#c3cacf','#15191c','#0a5bd3'],['U','Uranium',92,[2,8,18,32,21,9,2],'#2f9e58','#06190d','#f7ff7a']];
-function Atom(){ let i=0,t=2,pop=1;
-  return { tap(){ i=(i+1)%EL.length; pop=0; const [sy,n]=EL[i]; $('#atomLink').href='../space/atomarium.html#'+sy; $('#atomLink').textContent='Open '+n.toLowerCase(); },
-  draw(c,s,dt){ if(!calm) t+=dt; pop=calm?1:Math.min(1,pop+dt*1.8);
-    const [sy,name,z,sh,bg,ink,hot]=EL[i], o=s*.5, oy=s*.445, M=s*.39*(1-(1-pop)**3), n=sh.length, cy=Math.cos(t*.25), sy2=Math.sin(t*.25), cx=Math.cos(-.5), sx=Math.sin(-.5), F=M*4.5||1;
-    c.fillStyle=bg; c.fillRect(0,0,s,s);
-    const pr=(x,y,q)=>{ const x1=x*cy+q*sy2, z1=-x*sy2+q*cy, y1=y*cx-z1*sx, z2=y*sx+z1*cx, k=F/(F-z2); return [o+x1*k,oy+y1*k,z2,k]; };
-    const E=[]; c.strokeStyle=ink; c.globalAlpha=.45; c.lineWidth=Math.max(1,s*.0028);
-    sh.forEach((cnt,j)=>{ const r=n===1?M*.62:M*(.27+.73*j/(n-1)), tx=.95+.5*Math.sin(j*2.1+.6), tz=j*.9, a=Math.cos(tx),b=Math.sin(tx),u=Math.cos(tz),v=Math.sin(tz);
-      const at=th=>{ const x=r*Math.cos(th),y=r*Math.sin(th)*a,q=r*Math.sin(th)*b; return pr(x*u-y*v,x*v+y*u,q); };
-      c.beginPath(); for(let k=0;k<=64;k++){ const p=at(k/64*TAU); k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); } c.stroke();
-      for(let k=0;k<cnt;k++){ const p=at(k/cnt*TAU+j*1.3+t*.9/Math.pow(j+1,.65)); p.last=j===n-1; E.push(p); } });
-    c.globalAlpha=1; E.sort((p,q)=>p[2]-q[2]); const er=s*.0115, dot=p=>{ c.beginPath(); c.arc(p[0],p[1],er*p[3]*(p.last?1.7:1),0,TAU); c.fillStyle=p.last?hot:ink; c.fill(); };
-    E.filter(p=>p[2]<0).forEach(dot);
-    const N=Math.min(40,Math.round(z*2.3)), rn=M*(.06+.06*Math.cbrt(z/92)), b=rn*1.05/Math.cbrt(N); const nuc=[];
-    for(let k=0;k<N;k++){ const y=N===1?0:1-(2*k+1)/N, q=Math.sqrt(Math.max(0,1-y*y)), th=k*2.399963, p=pr(Math.cos(th)*q*(rn-b),y*(rn-b),Math.sin(th)*q*(rn-b)); p.pr=k%5<2; nuc.push(p); }
-    nuc.sort((p,q)=>p[2]-q[2]).forEach(p=>{ c.beginPath(); c.arc(p[0],p[1],b*1.25,0,TAU); c.fillStyle=p.pr?hot:ink; c.fill(); c.strokeStyle=bg; c.lineWidth=.8; c.stroke(); });
-    E.filter(p=>p[2]>=0).forEach(dot);
-    text(c,sy,s*.055,s*.935,s*.2,{c:ink}); text(c,name,s*.945,s*.868,s*.062,{a:'right',c:ink,ls:-.01}); text(c,String(z),s*.945,s*.935,s*.062,{a:'right',c:ink,w:450,ls:0});
   } }; }
 
 // The maker's room: a brick lighthouse on a plinth
@@ -358,7 +359,7 @@ function hang(id,maker,sel='.frame'){ const room=$('#'+id), btn=room.querySelect
   const ro=new ResizeObserver(size); ro.observe(cv);
   btn.addEventListener('click',e=>{ const r=cv.getBoundingClientRect(); x.ex.tap(e.clientX?e.clientX-r.left:x.w/2,e.clientY?e.clientY-r.top:x.h/2,x.w); x.dirty=true; });
   const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting&&!x.on&&id==='maker') x.ex.tap(); x.on=e.isIntersecting; }),{root:walk,threshold:.12}); io.observe(btn); shown.push(x); return x; }
-hang('atlas',Atlas); hang('radar',Radar); hang('eclipse',Eclipse); hang('atom',Atom); hang('maker',Tower,'.tower');
+hang('fair',Fair); hang('atlas',Atlas); hang('radar',Radar); hang('eclipse',Eclipse); hang('maker',Tower,'.tower');
 let last=0; (function loop(ts){ const dt=Math.min(.05,(ts-last)/1000||0); last=ts;
   for(const x of shown){ if(!x.w||!(x.on||x.dirty)) continue; if(calm&&!x.dirty) continue; x.dirty=false; x.ex.draw(x.c,x.w,dt,x.h); if(x.mir) x.mir.getContext('2d').drawImage(x.cv,0,0,x.mir.width,x.mir.height); }
   requestAnimationFrame(loop); })(0);
