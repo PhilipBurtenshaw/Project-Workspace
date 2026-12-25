@@ -25,6 +25,7 @@ h1{font-size:clamp(30px,3.6vw,52px);line-height:1;font-weight:700;letter-spacing
 #dock{position:absolute;z-index:900;left:0;right:0;bottom:0;padding:70px max(22px,env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));pointer-events:none}
 #dock::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--run) + 74px);background:linear-gradient(transparent,var(--sea) 44px)}
 #dock>*{position:relative}
+.close #dock::before{height:100%;background:linear-gradient(transparent,#1b36d9c7 90px,#1b36d9e6 calc(100% - var(--run) - 50px),var(--sea) calc(100% - var(--run) - 20px))}
 .dock-head{text-shadow:0 0 5px var(--sea),0 0 16px var(--sea)}
 .dock-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:10px}
 .say{max-width:34em;padding-bottom:6px}

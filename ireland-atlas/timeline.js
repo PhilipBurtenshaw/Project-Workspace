@@ -105,6 +105,7 @@ function createTimeline(map, { onYear, onPause }) {
       for (const s of shapes) if (inside(v, s.box)) { trace(v, s); v.c.closePath(); }
       v.c.fillStyle = colour; v.c.fill();
     };
+    v.c.fillStyle = INK.sea; v.c.fillRect(0, 0, v.w, v.h);          // the street map blends with this, so the sea can't be left empty
     fill(coast.beyond, INK.beyond); fill(coast.ireland, INK.land); fill(coast.lakes, INK.sea);
   }
 

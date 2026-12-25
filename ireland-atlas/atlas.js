@@ -729,5 +729,8 @@ if (!shared) {
   if (timeline.calm) timeline.setYear(1917);
   else { timeline.setYear(FIRST_YEAR); setTimeout(() => { if (!timeline.playing && timeline.year() === FIRST_YEAR) timeline.play(); }, 1100); }
 }
+// Close up, station names run under the timeline's words, so put some sea behind them
+const closeUp = () => document.body.classList.toggle('close', map.getZoom() >= 8.5);
+map.on('zoomend', closeUp); closeUp();
 let wide = innerWidth;
 addEventListener('resize', () => { if (Math.abs(innerWidth - wide) > 60) { wide = innerWidth; goHome(false); } });
