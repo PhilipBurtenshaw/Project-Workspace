@@ -8,9 +8,9 @@ Interactive maps, simulators and data tools in JavaScript and Python, mostly abo
 
 | Project | What it is | Built with | Try it |
 |---|---|---|---|
+| [The Great White Fair](great-white-fair/) | Dublin's 1907 exhibition in Ballsbridge, rebuilt in 3D from the official plan and old postcards. Take the tour, walk the grounds, go inside three of the halls, ride the water chute and talk to people. | three.js, JavaScript, Python build scripts | [Live](https://philipburtenshaw.github.io/Project-Workspace/great-white-fair/) |
 | [Ireland Atlas](ireland-atlas/) | 190 years of Ireland on one timeline: 5,500 km of railway spreads and shrinks while more than 3,000 ships are lost at sea, each in its own year. Also lighthouses, roads, old Dublin trams, the Luas and live aircraft. | Leaflet, JavaScript, Python build scripts, Cloudflare Worker | [Live](https://philipburtenshaw.github.io/Project-Workspace/ireland-atlas/index.html) |
 | [Eclipse Calendar](space/eclipse-calendar.html) | Stand anywhere on Earth and watch the Moon's shadow arrive. Turn the globe under your feet, drag through the eclipse, and see your own sky go dark. Every eclipse from 2026 to 2035, calculated from the real positions of the Sun and Moon. | JavaScript, Canvas, Astronomy Engine, d3-geo, iCalendar | [Live](https://philipburtenshaw.github.io/Project-Workspace/space/eclipse-calendar.html) |
-| [Atomarium](space/atomarium.html) | Interactive periodic table with animated electron shells, property heat maps, IAEA isotope data and a link for every element. | JavaScript, Canvas, Python | [Live](https://philipburtenshaw.github.io/Project-Workspace/space/atomarium.html) |
 | [Irish ATC Simulator](aviation/) | Play radar controller over Irish airspace: spot aircraft converging, keep them apart and score points over a two-hour shift, with realistic descents and landings. | JavaScript, Canvas | [Live](https://philipburtenshaw.github.io/Project-Workspace/aviation/irish_atc_simulator.html) |
 
 Also live: [Weather Predict](weather-predict/) ([demo](https://philipburtenshaw.github.io/Project-Workspace/weather-predict/index.html)) compares Met Éireann's forecast for Saggart with a LightGBM-corrected one. A GitHub Actions job collects data, retrains and refreshes the page every three hours, and corrections only appear once they beat the raw forecast.
@@ -25,7 +25,7 @@ Also live: [Weather Predict](weather-predict/) ([demo](https://philipburtenshaw.
 
 ## Also in this repo
 
-Browser games ([games/](games/)), a flight data board and pilot calculators ([aviation/](aviation/)), Formula 1 tools ([f1/](f1/)), local history of Saggart ([saggart-heritage/](saggart-heritage/)), Raspberry Pi projects ([raspberry-pi/](raspberry-pi/)) and more. Each folder has its own files, and most run straight from the browser with no build step.
+An interactive periodic table ([Atomarium](space/atomarium.html)), browser games ([games/](games/)), a flight data board and pilot calculators ([aviation/](aviation/)), Formula 1 tools ([f1/](f1/)), local history of Saggart ([saggart-heritage/](saggart-heritage/)), Raspberry Pi projects ([raspberry-pi/](raspberry-pi/)) and more. Each folder has its own files, and most run straight from the browser with no build step.
 
 ## Running locally
 
