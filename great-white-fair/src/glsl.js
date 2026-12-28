@@ -1,7 +1,7 @@
 /* ---------- shared shader code: sky, baked light, sun and shadow, haze ---------- */
 const LIBV=`
 precision highp float;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DShadow;
-uniform float uT,uN,uW,uFar,uIn,uVo,uSh,VDP,VLG;uniform vec2 VLO,VSZ;uniform vec3 VMA,VMB,OPA,OPB;uniform vec3 uSun,uSunC,uEye;uniform mat4 shP,dyP;uniform float dyR;uniform sampler2DShadow shM,dyM;uniform sampler3D lA,lB,lC,lD;uniform sampler2D skA,skB;
+uniform float uT,uN,uW,uFar,uIn,uVo,uSh,uHz,VDP,VLG;uniform vec2 VLO,VSZ;uniform vec3 VMA,VMB,OPA,OPB;uniform vec3 uSun,uSunC,uEye;uniform mat4 shP,dyP;uniform float dyR;uniform sampler2DShadow shM,dyM;uniform sampler3D lA,lB,lC,lD;uniform sampler2D skA,skB;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -27,6 +27,6 @@ vec3 lit(vec3 al,vec3 p,vec3 N,vec3 G,float sp,float gl){
  float nl=dot(N,uSun);vec3 c=al*amb(p,N);if(nl>0.&&dot(G,uSun)>-.05){float s=shade(p,G);if(s>0.){vec3 V=normalize(uEye-p),H=normalize(V+uSun);c+=uSunC*s*nl*(al+sp*pow(max(dot(N,H),0.),gl)*(gl+8.)*.04);}}return c;}
 vec3 hz(vec3 d){vec3 k=sky(vec3(d.x,.03,d.z),5.)*mix(vec3(.8,.86,.95),vec3(.75,.75,.85),uN);return mix(k,vec3(.05,.062,.105)*(.8+k),uN*.72);}
 vec3 haze(vec3 c,vec3 p){vec3 d=p-uEye;float l=length(d);d/=l;
- if(uIn>.5){if(uSh<.5||uN>.98)return c;float L=min(l,70.),o=0.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<16;i++){vec3 q=(shP*vec4(uEye+d*L*((float(i)+j)/16.),1.)).xyz*.5+.5;o+=texture(shM,vec3(q.xy,q.z-.0004));}return c+uSunC*(o/16.)*L*.001*(.6+pow(max(dot(d,uSun),0.),4.)*2.5);}float f=1.-exp(-l*.00062*exp(-max(p.y,0.)*.004)-pow(l*.00045,2.));return mix(c,hz(d)+uSunC*.05*pow(max(dot(d,uSun),0.),6.),f);}
+ if(uIn>.5){if(uSh<.5||uN>.98)return c;float L=min(l,70.),o=0.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<16;i++){vec3 q=(shP*vec4(uEye+d*L*((float(i)+j)/16.),1.)).xyz*.5+.5;o+=texture(shM,vec3(q.xy,q.z-.0004));}return c+uSunC*(o/16.)*L*.001*uHz*(.6+pow(max(dot(d,uSun),0.),4.)*2.5);}float f=1.-exp(-l*.00062*exp(-max(p.y,0.)*.004)-pow(l*.00045,2.));return mix(c,hz(d)+uSunC*.05*pow(max(dot(d,uSun),0.),6.),f);}
 `;
 const V3='varying vec3 vP,vN;varying float vZ;';

@@ -407,8 +407,9 @@ found.addEventListener('click', e => { const li = e.target.closest('li'); if (li
 async function lookUp(q) {                                         // anywhere the built-in list doesn't have, such as a village
   if (!q) return; $('findStatus').textContent = 'Searching…';
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q)); if (!r.ok) throw 0;
-    const [p] = await r.json(); if (!p) { $('findStatus').textContent = 'No match. Try another spelling, or add the country.'; return; }
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&q=' + encodeURIComponent(q)); if (!r.ok) throw 0;
+    const all = await r.json(), first = all[0], p = all.find(o => o.class === 'place' && Math.hypot(o.lat - first.lat, o.lon - first.lon) < .15) || first; if (!p) {   // the village itself, not a district named after it
+    $('findStatus').textContent = 'No match. Try another spelling, or add the country.'; return; }
     find.value = ''; $('findStatus').textContent = ''; pick({ label: p.display_name.split(',')[0].trim(), lat: +p.lat, lon: +p.lon });
   } catch { $('findStatus').textContent = "The place search isn't answering. Try a bigger town nearby, or use coordinates."; }
 }

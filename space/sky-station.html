@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saggart Sky Station</title>
+<meta name="description" content="Stay in, look up, or drive out? Tonight's sky from Saggart beside the same sky from Sally Gap, with the real stars, Moon and cloud forecast.">
+<link rel="canonical" href="https://philipburtenshaw.github.io/Project-Workspace/space/sky-station.html">
+<meta property="og:title" content="Saggart Sky Station">
+<meta property="og:description" content="Stay in, look up, or drive out? Tonight's sky from Saggart beside the same sky from Sally Gap.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/space/sky-station.html">
+<meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/portfolio/img/sky-station.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b18'/%3E%3Cpath d='M0 0h16v32H7a7 7 0 0 1-7-7z' fill='%23b8743a'/%3E%3Ccircle cx='21' cy='9' r='1.6' fill='%23fff'/%3E%3Ccircle cx='26' cy='16' r='1.1' fill='%23fff'/%3E%3Ccircle cx='20' cy='22' r='1.3' fill='%23fff'/%3E%3Ccircle cx='8' cy='12' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<style>
+/* One sky, two places: street-lamp orange for Saggart, starlight blue for Sally Gap. It is always night here. */
+:root{color-scheme:dark;--ink:#05070f;--text:#fff;--muted:#b9c3da;--home:#ffb765;--gap:#a5d3ff;--line:#2b3550;--font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.45 var(--font)}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+#stage{position:relative;height:100svh;min-height:600px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#sky.held{cursor:grabbing}#sky:focus-visible{outline-offset:-5px}
+.top{position:absolute;z-index:2;left:22px;right:22px;top:12px;pointer-events:none;text-shadow:0 0 6px #05070fcc,0 0 22px #05070f}
+.top a,.top button{pointer-events:auto}
+.bar{display:flex;gap:18px;align-items:center;font-size:15px}
+.bar a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none}.bar a:hover{text-decoration:underline}
+h1{font-size:15px;font-weight:650;color:var(--muted)}
+#when{font-weight:600;font-size:16px;margin-top:4px}
+#say{font-size:clamp(46px,7.4vw,116px);line-height:.92;font-weight:700;letter-spacing:-.04em;font-stretch:86%;margin-top:4px;text-wrap:balance;max-width:9em}
+#why{margin-top:12px;max-width:27em;font-size:clamp(16.5px,1.35vw,20px);line-height:1.36;text-wrap:pretty}
+#split{position:absolute;z-index:3;top:0;width:48px;margin-left:-24px;padding:0;border:0;background:none;cursor:ew-resize;touch-action:none}
+#split::before{content:"";position:absolute;left:23px;top:0;bottom:0;width:2px;background:linear-gradient(transparent,#ffffffb0 34%,#fff)}
+#split span{position:absolute;left:4px;bottom:52px;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 2px 12px #000a;display:grid;place-items:center}
+#split svg{width:24px;height:14px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#split:focus-visible{outline:0}#split:focus-visible span{outline:3px solid #fff;outline-offset:3px}
+.dock{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:0 22px 12px;pointer-events:none}.dock>*{pointer-events:auto}
+.sides{display:flex;justify-content:space-between;gap:16px;pointer-events:none;margin-bottom:8px}
+.side{line-height:1.15}.side:last-child{text-align:right}
+.side b{display:block;font-size:17px;font-weight:700}.side:first-child b{color:var(--home)}.side:last-child b{color:var(--gap)}
+.side strong{font-size:clamp(25px,3vw,42px);line-height:1;font-weight:700;letter-spacing:-.03em;font-stretch:90%;font-variant-numeric:tabular-nums}
+.side small{display:block;font-size:14px;color:#d6dded}
+#strip{display:block;width:100%;height:78px;touch-action:none;cursor:ew-resize}
+.under{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-top:6px}
+#nights{display:grid;grid-template-columns:repeat(7,1fr);flex:1 1 340px;max-width:620px}
+#nights button{min-height:46px;padding:4px 0;border:0;border-top:3px solid var(--line);background:none;font-size:14px;line-height:1.2;text-align:left;color:#d6dded}
+#nights button b{display:block;font-weight:650;color:#fff}
+#nights button[data-say=drive]{border-color:var(--gap)}#nights button[data-say=look]{border-color:var(--home)}
+#nights button[data-say=gaps]{border-image:repeating-linear-gradient(90deg,var(--home) 0 6px,var(--line) 6px 12px) 3}
+#nights button[aria-pressed=true]{background:linear-gradient(#ffffff26,#ffffff0d)}
+#nights button{padding-left:5px}
+#lift{min-height:44px;padding:0 16px;border:1px solid #ffffff70;border-radius:3px;background:#05070f99;font-weight:650;font-size:15px}
+#lift:hover{background:#fff;color:var(--ink)}
+@media (max-width:600px){.top{top:6px}#say{font-size:clamp(44px,14.6vw,74px)}#why{margin-top:9px;line-height:1.32}#lift{flex:1 1 100%}#nights button b{font-size:14px}#nights button{font-size:13px}}
+@media (max-height:520px){#stage{min-height:420px}#say{font-size:40px}#why{font-size:15px;max-width:36em;margin-top:4px}#when{display:none}.side small{display:none}#strip{height:64px}}
+</style>
+<section id="stage" aria-label="Tonight’s sky">
+  <canvas id="sky" tabindex="0" role="slider" aria-label="Which way you are facing" aria-valuemin="0" aria-valuemax="359" aria-valuenow="180" aria-valuetext="south"></canvas>
+  <div class="top">
+    <div class="bar"><a href="../portfolio/index.html">← Portfolio</a><h1>Saggart Sky Station</h1></div>
+    <p id="when"></p><h2 id="say" aria-live="polite">Looking up…</h2><p id="why"></p>
+  </div>
+  <button id="split" type="button" role="slider" aria-label="Slide between the sky at Saggart and the sky at Sally Gap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><svg viewBox="0 0 24 14"><path d="M7 2 2 7l5 5M17 2l5 5-5 5"/></svg></span></button>
+  <div class="dock">
+    <div class="sides"><p class="side"><b>Saggart</b><strong id="nHome"></strong><small id="cHome"></small></p><p class="side"><b>Sally Gap</b><strong id="nGap"></strong><small id="cGap"></small></p></div>
+    <canvas id="strip" tabindex="0" role="slider" aria-label="Time of night" aria-valuemin="0" aria-valuemax="100"></canvas>
+    <div class="under"><div id="nights" role="group" aria-label="Next seven nights"></div><button id="lift" type="button" aria-pressed="false">Take the clouds away</button></div>
+  </div>
+</section>
+
+<style>
+.below{max-width:1240px;margin:0 auto;padding:56px 22px 0}
+.below h2{font-size:clamp(30px,4vw,54px);line-height:1;letter-spacing:-.035em;font-stretch:88%;text-wrap:balance}
+.below>p{margin-top:12px;max-width:40em;color:var(--muted)}
+#up{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
+#up button{display:block;width:100%;min-height:76px;padding:14px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+#up b{display:block;font-size:21px;letter-spacing:-.02em;font-stretch:94%}#up span{display:block;color:var(--muted)}#up button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#station{border-top:1px solid var(--line);padding-top:14px;margin-top:0!important}
+</style>
+<section class="below"><h2 id="upTitle">Up there tonight</h2><p>Touch one to turn and face it.</p><ul id="up"></ul><p id="station" hidden></p></section>
+
+<style>
+#dark{display:grid;gap:14px;margin-top:26px}
+#dark li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 18px;align-items:center}
+#dark b{font-size:18px;line-height:1.2}#dark small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
+#dark .bar2{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#dark i{display:block;height:34px;background:#4b5f8c;border-radius:0 3px 3px 0}#dark li:nth-child(1) i{background:var(--home)}#dark li:nth-child(2) i{background:var(--gap)}
+footer{max-width:1240px;margin:0 auto;padding:48px 22px 60px;font-size:14.5px;color:var(--muted)}footer p{max-width:52em;margin-top:10px}
+@media (max-width:480px){#dark li{grid-template-columns:1fr}}
+</style>
+<section class="below"><h2>Eighteen kilometres makes this much difference</h2><p>Stars you could count with your own eyes on a clear night with no Moon, once your eyes are used to the dark.</p><ul id="dark"></ul></section>
+</main>
+<footer>
+  <p><a href="sky-station-how-it-was-built.html">How it was built</a></p>
+  <p id="source">Cloud forecast by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).</p>
+  <p>Sky darkness from David Lorenz’s <a href="https://djlorenz.github.io/astronomy/lp/">2025 light pollution atlas</a>, read at one point in each place, so the spot where you stand will differ a little. Stars from the Hipparcos catalogue via d3-celestial. Sun, Moon and planets from Astronomy Engine. Space Station orbit from CelesTrak.</p>
+  <p>The answer only looks at the dark hours before 1:30am. It knows about cloud and cold, but not about the road: check conditions before you drive into the mountains at night.</p>
+</footer>
+<script src="lib/astronomy.browser.min.js"></script>
+<script src="lib/satellite.min.js"></script>
+<script src="data/stars.js"></script>
+<script src="sky-model.js?v=1"></script>
+<script src="sky-station.js?v=1"></script>
+</body>
+</html>

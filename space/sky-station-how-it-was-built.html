@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Saggart Sky Station was built · Philip Burtenshaw</title>
+<meta name="description" content="How a cloud forecast, a star list and one measurement of darkness became a straight answer: stay in, look up, or drive out.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b18'/%3E%3Cpath d='M0 0h16v32H7a7 7 0 0 1-7-7z' fill='%23b8743a'/%3E%3Ccircle cx='21' cy='9' r='1.6' fill='%23fff'/%3E%3Ccircle cx='26' cy='16' r='1.1' fill='%23fff'/%3E%3Ccircle cx='20' cy='22' r='1.3' fill='%23fff'/%3E%3Ccircle cx='8' cy='12' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<meta property="og:title" content="How Saggart Sky Station was built">
+<meta property="og:description" content="How a cloud forecast, a star list and one measurement of darkness became a straight answer: stay in, look up, or drive out.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/space/sky-station-how-it-was-built.html">
+<meta property="og:image" content="https://philipburtenshaw.github.io/Project-Workspace/portfolio/img/sky-station.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05070f;--panel:#141b2e;--text:#fff;--muted:#b9c3da;--border:#2b3550;--accent:#fff;--gold:#ffb765}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Instrument Sans",system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px max(5vw,16px) 64px}
+a{color:var(--accent)}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:28px}
+.nav a{text-decoration:none;font-weight:600}
+h1{font-size:clamp(34px,6vw,54px);line-height:1;letter-spacing:-.035em;font-stretch:88%;margin:0 0 14px;text-wrap:balance}
+.lede{font-size:19px;color:var(--muted);margin:0 0 28px}
+h2{font-size:24px;letter-spacing:-.02em;margin:40px 0 8px}
+p{margin:0 0 14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:22px 0 8px}
+.facts div{background:var(--panel);border-radius:3px;padding:12px 14px}
+.facts b{display:block;font-size:24px;color:var(--gold)}
+.facts span{font-size:13px;color:var(--muted)}
+.problem{background:var(--panel);border-radius:3px;padding:16px 18px;margin:14px 0}
+.problem h3{margin:0 0 6px;font-size:17px}
+.problem p{margin:0;color:var(--text);font-size:15.5px}
+ul{padding-left:20px}li{margin:4px 0}
+.cta{display:inline-block;margin-top:10px;padding:11px 18px;background:#ffb765;color:#05070f;border-radius:3px;text-decoration:none;font-weight:700}
+footer{margin-top:40px;font-size:13px;color:var(--muted)}
+.pic{display:block;width:100%;height:auto;border-radius:3px;margin:0 0 8px}</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../portfolio/index.html">← Portfolio</a><a href="sky-station.html">Open it →</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/blob/main/space/sky-station.js">Source code ↗</a></div>
+  <h1>How Saggart Sky Station was built</h1>
+  <p class="lede">Stay in, look up, or drive out? It compares tonight's sky over Saggart with the same sky over Sally Gap, 18 km away in the Wicklow Mountains, and gives a straight answer.</p>
+  <img class="pic" src="../portfolio/img/sky-station.jpg" width="1280" height="720" alt="One night sky split in two: a brown glow and a few stars over the rooftops of Saggart, and a black sky full of stars over the hills at Sally Gap">
+  <div class="facts"><div><b>7,547</b><span>real stars</span></div><div><b>2</b><span>places, one sky</span></div><div><b>7</b><span>nights ahead</span></div><div><b>€0</b><span>to run</span></div></div>
+  <h2>The idea</h2>
+  <p>Weather apps tell you if it'll be clear. They don't tell you if it's worth getting the car out. Saggart sits under Dublin's glow, and Sally Gap doesn't. So the page puts both skies side by side, and you drag the line between them to see what the drive would buy you.</p>
+  <h2>How it works</h2>
+  <p>It starts with how dark each place is, from a light pollution atlas: 18.81 at Saggart and 20.76 at Sally Gap, on a scale where about 22 is a natural sky. Published formulas add the Moon's light and what's left of twilight. That gives the faintest star you could pick out, and the page counts every star above it that's over the horizon at that moment.</p>
+  <p>Then it takes the hourly cloud forecast for both places and looks for the best two hours before 1:30am. If Sally Gap is clear and would show at least twice as many stars, the answer is to drive out.</p>
+  <h2>Problems worth solving</h2>
+  <div class="problem"><h3>Darker isn't always better</h3><p>In the very first forecast it looked at, Saggart had a clear spell from about 9 to 11pm while the mountains were 86% covered in cloud. Sally Gap sits at about 500 metres, and hills make their own cloud. The dark place was the wrong place, and the page said so.</p></div>
+  <div class="problem"><h3>The Moon can cancel the trip</h3><p>On a dark night Sally Gap shows about five times as many stars as Saggart. Under the nearly full Moon of 24 December 2026 the sums gave about 170 against 120. That's not worth an icy road, so moonlight had to be part of the answer.</p></div>
+  <div class="problem"><h3>Honest clouds</h3><p>If the forecast says 40% cloud, the drawn clouds cover 40% of the sky. They're cut from soft random noise at exactly the level that covers the right share, then lit from below by the town or from above by the Moon.</p></div>
+  <div class="problem"><h3>Where's the Space Station?</h3><p>The first test found no visible passes at all, which looked like a bug. It wasn't. Passes over Ireland come in runs with gaps of weeks between them, so when there's nothing tonight the page tells you when the next run should start.</p></div>
+  <h2>Worth knowing</h2>
+  <p>The darkness figures are estimates for one point in each place, so the spot where you stand will differ. Star counts assume your eyes have had time to get used to the dark. The Milky Way is drawn a little brighter than you'd see it, and the rooftops and hills are only for effect. Forecasts more than a few days ahead change, so check again on the day.</p>
+  <h2>Credits</h2>
+  <ul>
+    <li>Cloud forecast: <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</li>
+    <li>Sky darkness: <a href="https://djlorenz.github.io/astronomy/lp/">David Lorenz's light pollution atlas</a>, 2025</li>
+    <li>Moonlight: Krisciunas and Schaefer (1991). Twilight: Patat and others (2006)</li>
+    <li>Stars, constellation lines and Milky Way: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn (BSD licence), from the Hipparcos catalogue</li>
+    <li>Sun, Moon and planets: <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT licence)</li>
+    <li>Space Station: orbit from <a href="https://celestrak.org/">CelesTrak</a>, worked out with <a href="https://github.com/shashwatak/satellite-js">satellite.js</a> (MIT licence)</li>
+  </ul>
+  <a class="cta" href="sky-station.html">See tonight's sky</a>
+</main>
+</body>
+</html>

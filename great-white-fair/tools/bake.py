@@ -7,7 +7,7 @@ from embreex import rtcore_scene as rts
 from embreex.mesh_construction import TriangleMesh
 O=ROOT+'/a/';T0=time.time();log=lambda *a:print(round(time.time()-T0),*a,flush=True)
 d=json.load(open(WORK+'/dump.json'));rng=np.random.default_rng(3)
-LO=np.array([-236.,-240.]);SZ=np.array([572.,392.]);N=(382,262,18);TOP=52.;VLG=np.log(1+TOP/3)
+LO=np.array([-346.,-240.]);SZ=np.array([682.,392.]);N=(455,262,18);TOP=52.;VLG=np.log(1+TOP/3)
 RA,RB=.9461,.5455;SUN=np.array([-.5,.58,-.866]);SUN/=np.linalg.norm(SUN);SC=np.array([1,.885,.71])*2.6;DUSK=np.array([1.2,1.2,1.2]);BP=float(os.environ.get('BP',1.))
 V=[];A=[];K=[];NR=[]
 for k in('fair','stay','ground','homes'):
@@ -35,7 +35,7 @@ S0,S1=[cv2.resize(skyimg(f)*k,(256,64),interpolation=cv2.INTER_AREA) for f,k in(
 def sky(D,im,r):
     u=((np.arctan2(D[:,2],D[:,0])/(2*np.pi)+r)%1*256).astype(int)%256;v=np.clip(((1-np.arcsin(np.clip(D[:,1],0,1))/(np.pi/2))*64).astype(int),0,63);return im[v,u]
 # sun map
-ax=np.array(SUN);ux=np.cross([0,1,0],ax);ux/=np.linalg.norm(ux);uy=np.cross(ax,ux);cor=np.array([[x,y,z] for x in(-236,336) for y in(-1,45) for z in(-240,152)]);a0,a1=(cor@ux).min(),(cor@ux).max();b0,b1=(cor@uy).min(),(cor@uy).max();SM=2600
+ax=np.array(SUN);ux=np.cross([0,1,0],ax);ux/=np.linalg.norm(ux);uy=np.cross(ax,ux);cor=np.array([[x,y,z] for x in(-346,336) for y in(-1,45) for z in(-240,152)]);a0,a1=(cor@ux).min(),(cor@ux).max();b0,b1=(cor@uy).min(),(cor@uy).max();SM=2600
 def sunmap():
     gy,gx=np.mgrid[0:SM,0:SM];o=(a0+(gx.ravel()+.5)/SM*(a1-a0))[:,None]*ux+(b0+(gy.ravel()+.5)/SM*(b1-b0))[:,None]*uy+ax*600;out=np.empty(SM*SM,np.float32)
     for i in range(0,len(o),1000000):
