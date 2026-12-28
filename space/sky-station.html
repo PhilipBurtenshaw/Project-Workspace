@@ -51,6 +51,7 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 .sides{display:flex;justify-content:space-between;gap:16px;pointer-events:none;margin-bottom:8px}
 .side{line-height:1.15}.side:last-child{text-align:right}
 .side b{display:block;font-size:17px;font-weight:700}.side:first-child b{color:var(--home)}.side:last-child b{color:var(--gap)}
+.side b{position:relative}#pin{position:absolute;margin:-12px 0 0;width:44px;height:44px;padding:0;border:0;background:none;pointer-events:auto;display:inline-grid;place-items:center;vertical-align:top}#pin svg{width:21px;height:21px;fill:none;stroke:var(--home);stroke-width:2.2}#pin[aria-pressed=true] svg{fill:var(--home)}#pin[aria-pressed=true] circle{fill:var(--ink)}
 .side strong{font-size:clamp(25px,3vw,42px);line-height:1;font-weight:700;letter-spacing:-.03em;font-stretch:90%;font-variant-numeric:tabular-nums}
 .side small{display:block;font-size:14px;color:#d6dded}
 #strip{display:block;width:100%;height:78px;touch-action:none;cursor:ew-resize}
@@ -69,13 +70,14 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 </style>
 <section id="stage" aria-label="Tonight’s sky">
   <canvas id="sky" tabindex="0" role="slider" aria-label="Which way you are facing" aria-valuemin="0" aria-valuemax="359" aria-valuenow="180" aria-valuetext="south"></canvas>
+  <canvas id="rain" aria-hidden="true"></canvas>
   <div class="top">
     <div class="bar"><a href="../portfolio/index.html">← Portfolio</a><h1>Saggart Sky Station</h1></div>
     <p id="when"></p><h2 id="say" aria-live="polite">Looking up…</h2><p id="why"></p>
   </div>
   <button id="split" type="button" role="slider" aria-label="Slide between the sky at Saggart and the sky at Sally Gap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><svg viewBox="0 0 24 14"><path d="M7 2 2 7l5 5M17 2l5 5-5 5"/></svg></span></button>
   <div class="dock">
-    <div class="sides"><p class="side"><b>Saggart</b><strong id="nHome"></strong><small id="cHome"></small></p><p class="side"><b>Sally Gap</b><strong id="nGap"></strong><small id="cGap"></small></p></div>
+    <div class="sides"><p class="side"><b><span id="where">Saggart</span><button id="pin" type="button" aria-label="Use my exact spot" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.4 7-11.4A7 7 0 0 0 5 9.6c0 5 7 11.4 7 11.4z"/><circle cx="12" cy="9.6" r="2.5"/></svg></button></b><strong id="nHome"></strong><small id="cHome"></small></p><p class="side"><b>Sally Gap</b><strong id="nGap"></strong><small id="cGap"></small></p></div>
     <canvas id="strip" tabindex="0" role="slider" aria-label="Time of night" aria-valuemin="0" aria-valuemax="100"></canvas>
     <div class="under"><div id="nights" role="group" aria-label="Next seven nights"></div><button id="lift" type="button" aria-pressed="false">Take the clouds away</button></div>
   </div>
@@ -86,11 +88,11 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 .below h2{font-size:clamp(30px,4vw,54px);line-height:1;letter-spacing:-.035em;font-stretch:88%;text-wrap:balance}
 .below>p{margin-top:12px;max-width:40em;color:var(--muted)}
 #up{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
-#up button{display:block;width:100%;min-height:76px;padding:14px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
-#up b{display:block;font-size:21px;letter-spacing:-.02em;font-stretch:94%}#up span{display:block;color:var(--muted)}#up button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-#station{border-top:1px solid var(--line);padding-top:14px;margin-top:0!important}
+#up li{display:flex;flex-direction:column;border-top:1px solid var(--line);padding:14px 0 10px}#up h3{font-size:21px;line-height:1.2;letter-spacing:-.02em;font-stretch:94%}#up p{color:var(--muted);flex:1}
+#up div{display:flex;gap:20px}#up button{min-height:44px;padding:0;border:0;background:none;font-weight:650;font-size:15.5px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}#up button:hover{text-decoration-thickness:2px}
+#station,#meteors{border-top:1px solid var(--line);padding:14px 0;margin-top:0!important}#rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#nights button[data-say=wake]{border-color:#fff}
 </style>
-<section class="below"><h2 id="upTitle">Up there tonight</h2><p>Touch one to turn and face it.</p><ul id="up"></ul><p id="station" hidden></p></section>
+<section class="below"><h2 id="upTitle">Up there tonight</h2><p>Look closer to see each one through our telescope, a Celestron StarSense Explorer LT 114AZ, or turn to face it in the sky above.</p><ul id="up"></ul><p id="meteors" hidden></p><p id="station" hidden></p></section>
 
 <style>
 #dark{display:grid;gap:14px;margin-top:26px}
@@ -106,13 +108,44 @@ footer{max-width:1240px;margin:0 auto;padding:48px 22px 60px;font-size:14.5px;co
 <footer>
   <p><a href="sky-station-how-it-was-built.html">How it was built</a></p>
   <p id="source">Cloud forecast by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).</p>
-  <p>Sky darkness from David Lorenz’s <a href="https://djlorenz.github.io/astronomy/lp/">2025 light pollution atlas</a>, read at one point in each place, so the spot where you stand will differ a little. Stars from the Hipparcos catalogue via d3-celestial. Sun, Moon and planets from Astronomy Engine. Space Station orbit from CelesTrak.</p>
-  <p>The answer only looks at the dark hours before 1:30am. It knows about cloud and cold, but not about the road: check conditions before you drive into the mountains at night.</p>
+  <p>Sky darkness from David Lorenz’s <a href="https://djlorenz.github.io/astronomy/lp/">2025 light pollution atlas</a>, read at one point in each place, so the spot where you stand will differ a little. Stars from the Hipparcos catalogue via d3-celestial. Milky Way and Moon: NASA’s Scientific Visualization Studio, with Gaia DR2 data (ESA/Gaia/DPAC). Deep-sky photos: Digitized Sky Survey (STScI/NASA, Caltech, UK Schmidt Telescope/AAO), coloured by CDS, for non-commercial use (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>). Hills: Terrain Tiles, produced using Copernicus data and information funded by the European Union (EU-DEM layers). Sun, Moon and planets from Astronomy Engine. Space Station orbit from CelesTrak. Meteor showers: dates and rates from the International Meteor Organization’s <a href="https://www.imo.net/meteor-shower-calendar-2027/">2027 calendar</a>. The numbers for each place are this page’s own estimate.</p>
+  <p>The answer only looks at the dark hours before 1:30am, unless a meteor shower is worth getting up for. Shooting stars are drawn far more often than you’d see them. It knows about cloud and cold, but not about the road: check conditions before you drive into the mountains at night.</p>
 </footer>
+<style>
+dialog{border:0;padding:0;color:var(--text);background:#0b1020;max-width:none;max-height:none}dialog::backdrop{background:#02040acc}
+dialog h2{font-size:clamp(28px,4vw,44px);line-height:1;letter-spacing:-.035em;font-stretch:88%}
+.press button{min-height:46px;padding:0 15px;border:1px solid #ffffff59;border-radius:3px;background:none;font-weight:650;font-size:15.5px}.press button:hover{background:#ffffff1f}.press button[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
+#scope{width:100vw;height:100dvh;background:#02040a;overflow:auto}
+.eye{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:14px;padding:16px 20px 22px}
+.glassbox{position:relative;width:min(100%,58dvh,620px);aspect-ratio:1}#glass{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 1px #1c2438,0 0 70px #000}
+#cut{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;padding:0;border:0;background:none;cursor:ew-resize;touch-action:none}#cut::before{content:"";position:absolute;left:21px;top:3%;bottom:3%;width:2px;background:#ffffffb0}#cut::after{content:"";position:absolute;left:12px;bottom:5%;width:20px;height:20px;border-radius:50%;background:#fff}
+#sides2{display:flex;justify-content:space-between;width:min(100%,58dvh,620px);font-weight:700;margin-top:-8px}#sides2 span:first-child{color:var(--home)}#sides2 span:last-child{color:var(--gap)}
+.about{width:min(100%,620px)}.about p{margin-top:7px;color:#dbe2f1;line-height:1.38}.about small{display:block;margin-top:7px;font-size:14px;color:var(--muted)}
+.press{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.press .shut{margin-left:auto}
+@media (min-width:900px),(max-height:520px){.eye{grid-template-columns:auto minmax(260px,400px);align-items:center;justify-content:center;gap:8px 52px}.glassbox,#sides2{width:min(76dvh,54vw,760px)}.about{grid-column:2;grid-row:1}}
+#here{width:min(100vw - 32px,460px);border-radius:3px;padding:24px 22px;margin:auto}#here p{margin-top:12px;color:#dbe2f1}#here p.keep{font-size:15px;color:var(--muted)}#hereSay{min-height:1.4em;font-weight:600}
+</style>
+<dialog id="scope" aria-labelledby="scopeName"><div class="eye">
+  <div class="glassbox"><canvas id="glass" role="img" aria-label="The view through the eyepiece"></canvas><button id="cut" type="button" role="slider" aria-label="Slide between the view from Saggart and the view from Sally Gap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button></div>
+  <p id="sides2"><span>Saggart</span><span>Sally Gap</span></p>
+  <div class="about"><h2 id="scopeName"></h2><p id="scopeWhat"></p><small id="scopeNote"></small>
+    <div class="press" role="group" aria-label="Magnification"><button id="x40" type="button">40×</button><button id="x100" type="button">100×</button><button id="x200" type="button">200×</button><button id="over" type="button">Upside down</button></div>
+    <div class="press"><span id="seen" class="press" style="margin:0"><button id="byEye" type="button">By eye</button><button id="byPhoto" type="button">Photo</button></span><button id="scopeShut" class="shut" type="button" autofocus>Close</button></div></div>
+</div></dialog>
+<dialog id="here" aria-labelledby="hereName"><h2 id="hereName">Use your exact spot?</h2>
+  <p>The hills south of Saggart hide the lowest stars and planets, and how much depends on where you stand. Your phone can work out your own skyline.</p>
+  <p class="keep">Your location stays in this browser. The page only downloads terrain maps for the area and does the sums here.</p>
+  <p id="hereSay" role="status"></p>
+  <div class="press"><button id="hereYes" type="button">Use my spot</button><button id="hereBack" type="button" hidden>Back to the village</button><button id="hereNo" type="button">Not now</button></div>
+</dialog>
 <script src="lib/astronomy.browser.min.js"></script>
 <script src="lib/satellite.min.js"></script>
-<script src="data/stars.js"></script>
-<script src="sky-model.js?v=1"></script>
-<script src="sky-station.js?v=1"></script>
+<script src="data/stars.js?v=2"></script>
+<script src="data/skyline.js"></script>
+<script src="data/showers.js"></script>
+<script src="sky-model.js?v=3"></script>
+<script src="scope.js?v=1"></script>
+<script src="spot.js?v=1"></script>
+<script src="sky-station.js?v=3"></script>
 </body>
 </html>
