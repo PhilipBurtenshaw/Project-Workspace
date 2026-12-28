@@ -25,7 +25,7 @@ Also live: [Weather Predict](weather-predict/) ([demo](https://philipburtenshaw.
 
 ## Also in this repo
 
-An interactive periodic table ([Atomarium](space/atomarium.html)), browser games ([games/](games/)), a flight data board and pilot calculators ([aviation/](aviation/)), Formula 1 tools ([f1/](f1/)), local history of Saggart ([saggart-heritage/](saggart-heritage/)), Raspberry Pi projects ([raspberry-pi/](raspberry-pi/)) and more. Each folder has its own files, and most run straight from the browser with no build step.
+[Space Desk](space/index.html) ([demo](https://philipburtenshaw.github.io/Project-Workspace/space/index.html)), which shows upcoming asteroid flybys from NASA/JPL and refreshes twice a day, an interactive periodic table ([Atomarium](space/atomarium.html)), browser games ([games/](games/)), a flight data board and pilot calculators ([aviation/](aviation/)), Formula 1 tools ([f1/](f1/)), local history of Saggart ([saggart-heritage/](saggart-heritage/)), Raspberry Pi projects ([raspberry-pi/](raspberry-pi/)) and more. Each folder has its own files, and most run straight from the browser with no build step.
 
 ## Running locally
 
@@ -39,4 +39,4 @@ Then open http://localhost:8000/portfolio/index.html. Python tools list their re
 
 ## Data and credits
 
-OpenStreetMap contributors (ODbL), Wikipedia (CC BY-SA), Wikidata (CC0), OpenHistoricalMap (CC0), National Monuments Service wreck records (CC BY 4.0), IAEA Live Chart of Nuclides, NASA eclipse predictions by Fred Espenak (GSFC), aircraft data from adsb.fi, adsb.lol and airplanes.live (non-commercial use), Met Éireann. Each project page credits its own sources.
+OpenStreetMap contributors (ODbL), Wikipedia (CC BY-SA), Wikidata (CC0), OpenHistoricalMap (CC0), National Monuments Service wreck records (CC BY 4.0), IAEA Live Chart of Nuclides, NASA eclipse predictions by Fred Espenak (GSFC), NASA/JPL CNEOS close-approach and Sentry data, aircraft data from adsb.fi, adsb.lol and airplanes.live (non-commercial use), Met Éireann. Each project page credits its own sources.

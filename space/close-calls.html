@@ -226,6 +226,7 @@ button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
       <button type="button" data-filter="hit" aria-pressed="false">Hit Earth</button>
       <button type="button" data-filter="fly" aria-pressed="false">Passed by</button>
       <button type="button" data-filter="ahead" aria-pressed="false">Still ahead</button>
+      <button type="button" data-filter="live" id="liveBtn" aria-pressed="false" hidden>Right now</button>
     </div>
     <div class="ctl" role="group" aria-label="Order"><span class="ctl-label">Order</span>
       <button type="button" data-sort="closest" aria-pressed="true">Closest</button>
@@ -267,8 +268,9 @@ button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
   <section class="detail" id="detail" aria-live="polite"></section>
 
   <footer class="foot">
-    <p>A hand-picked selection of well-documented encounters, not a live feed. Figures are rounded from public NASA/JPL and observatory records, sizes are estimates, and distances are measured from the center of Earth.</p>
-    <p>To follow the objects that could actually hit us, see NASA's <a href="https://cneos.jpl.nasa.gov/sentry/" target="_blank" rel="noopener">Sentry impact monitoring system</a>.</p>
+    <p>The main list is a hand-picked selection of well-documented encounters. <span id="liveNote"></span></p>
+    <p>Figures are rounded from public NASA/JPL and observatory records, sizes are estimates, and distances are measured from the center of Earth.</p>
+    <p>To follow the objects that could actually hit us, see NASA's <a href="https://cneos.jpl.nasa.gov/sentry/" target="_blank" rel="noopener">Sentry impact monitoring system</a>, or the plain-language <a href="index.html">Space Desk</a>.</p>
   </footer>
 </main>
 
@@ -370,7 +372,7 @@ button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
 
   // Rows
   var surfaceX = pct(EARTH_R);
-  DATA.forEach(function (d, i) {
+  function addRow(d, i) {
     var x = pct(d.km);
     var b = document.createElement('button');
     b.type = 'button';
@@ -391,7 +393,8 @@ button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
     b.addEventListener('click', function () { select(d.id); });
     listEl.appendChild(b);
     byId[d.id] = b;
-  });
+  }
+  DATA.forEach(addRow);
 
   function applyFinal() {
     DATA.forEach(function (d) {
@@ -446,7 +449,10 @@ button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
   }
 
   function render() {
-    var vis = DATA.filter(function (d) { return state.filter === 'all' || d.state === state.filter; });
+    var vis = DATA.filter(function (d) { 
+      if (state.filter === 'live') return d.live;
+      return !d.live && (state.filter === 'all' || d.state === state.filter);
+    });
     vis.sort(function (a, b) {
       if (state.sort === 'size') return b.size - a.size || (a.date < b.date ? -1 : 1);
       if (state.sort === 'date') return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
@@ -478,7 +484,14 @@ button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (btn) {
-    btn.addEventListener('click', function () { state.filter = btn.getAttribute('data-filter'); render(); });
+    btn.addEventListener('click', function () {
+      state.filter = btn.getAttribute('data-filter');
+      // Moving in or out of the live view: pick something that is actually on screen
+      if (!!sel().live !== (state.filter === 'live')) {
+        var first = DATA.filter(function (d) { return state.filter === 'live' ? d.live : d.id === 'apophis'; })[0];
+        select(first.id);
+      } else render();
+    });
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (btn) {
     btn.addEventListener('click', function () { state.sort = btn.getAttribute('data-sort'); render(); });
@@ -651,6 +664,35 @@ button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
 
   state.wi = actualAlt(sel());
   render();
+
+  // ---- live flybys, saved twice a day by build_space_data.py ----
+  // They get their own "Right now" view, so the hand-picked story list stays as it is.
+  // If the file is missing or broken, the button stays hidden and nothing else changes.
+  function clean(v) { return String(v).replace(/[^\w .()\/-]/g, ''); }
+  function metres(n) { return Number(n.toPrecision(2)).toLocaleString('en-US'); }
+  fetch('data/space.json', { cache: 'no-cache' }).then(function (r) {
+    if (!r.ok) throw new Error('no data');
+    return r.json();
+  }).then(function (file) {
+    var now = Date.now();
+    file.approaches.data.forEach(function (a) {
+      if (!(a.km > EARTH_R && a.km <= MAX) || !a.min_m) return;   // the scale ends at about twice the Moon's distance
+      var d = {
+        id: 'live-' + clean(a.des), live: true, name: clean(a.name), date: a.time.slice(0, 10), km: a.km,
+        size: Math.sqrt(a.min_m * a.max_m), kind: 'fly', state: new Date(a.time) > now ? 'ahead' : 'fly',
+        sizeText: a.measured ? metres(a.max_m) + ' m' : metres(a.min_m) + '\u2013' + metres(a.max_m) + ' m',
+        note: 'From NASA/JPL\u2019s live list. It moves at ' + Number(a.kms) + ' km per second relative to Earth.' +
+          (a.measured ? '' : ' Its size is estimated from how bright it looks.')
+      };
+      if (byId[d.id]) return;
+      DATA.push(d);
+      addRow(d, 0);
+    });
+    applyFinal();
+    if (DATA.some(function (d) { return d.live; })) document.getElementById('liveBtn').hidden = false;
+    document.getElementById('liveNote').textContent = '\u201cRight now\u201d shows flybys from the past week and the next 60 days, out to about twice the Moon\u2019s distance. Last updated ' + fmtDate(file.approaches.updated.slice(0, 10)) + '.';
+    render();
+  }).catch(function () {});
 })();
 </script>
 </body>
