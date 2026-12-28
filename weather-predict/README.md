@@ -23,7 +23,7 @@ Variables corrected: temperature, wind speed, humidity, pressure. Rainfall is no
 
 ## Live page
 
-**[Live demo](https://philipburtenshaw.github.io/Project-Workspace/weather-predict/index.html)**: the next 48 hours raw and corrected, plus a 7-day chart of how far off the forecast was.
+**[Live demo](https://philipburtenshaw.com/weather-predict/index.html)**: the next 48 hours raw and corrected, plus a 7-day chart of how far off the forecast was.
 
 The GitHub Actions workflow `.github/workflows/weather.yml` runs every three hours: `collect.py` →
 `combine_data.py` (then deletes the raw snapshots) → `train_residual_model.py --all` →

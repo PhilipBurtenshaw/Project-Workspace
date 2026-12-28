@@ -4,7 +4,7 @@ An underground city bored into a moon, lit by a captive star. Walk its seven ter
 
 ![The Bunker cut open to show every floor](preview.jpg)
 
-**[Step inside](https://philipburtenshaw.github.io/Project-Workspace/the-bunker/)**
+**[Step inside](https://philipburtenshaw.com/the-bunker/)**
 
 ## What's in it
 

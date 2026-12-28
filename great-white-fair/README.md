@@ -4,7 +4,7 @@ A 3D rebuild of the Irish International Exhibition, the white city that stood in
 
 ![The fair lit up at dusk](preview.jpg)
 
-**[Visit the fair](https://philipburtenshaw.github.io/Project-Workspace/great-white-fair/)**
+**[Visit the fair](https://philipburtenshaw.com/great-white-fair/)**
 
 ## What you can do
 

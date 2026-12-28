@@ -12,6 +12,8 @@
  * Deploy: Cloudflare dashboard > Workers & Pages > Create > Worker > paste this file > Deploy.
  */
 const ALLOWED_ORIGINS = [
+  "https://philipburtenshaw.com",
+  "https://www.philipburtenshaw.com",
   "https://philipburtenshaw.github.io",
   "http://localhost:8000",
   "http://127.0.0.1:8000",
