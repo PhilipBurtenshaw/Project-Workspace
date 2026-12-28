@@ -4,177 +4,156 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space Desk</title>
-<meta name="claude:search" content="A space dashboard showing the next asteroid to pass Earth with a live countdown, every flyby in the coming weeks drawn against the Moon's distance, and NASA's impact-risk list in plain words. Clean iPhone-style cards in light and dark. Also a near-Earth asteroid tracker or asteroid watch.">
-<meta name="description" content="The next asteroids passing Earth, how close they come, and what NASA is keeping an eye on.">
+<meta name="claude:search" content="A live 3D view of the asteroids passing Earth. Drag a timeline through the next 60 days and watch each one fly past the Moon, compare its size with a bus or the Dublin Spire, and see NASA's impact odds as a field of dots. Dark, full-screen night sky with large type. Also a near-Earth asteroid tracker.">
+<meta name="description" content="Watch the asteroids passing Earth in 3D, see how big they are, and find out what NASA is keeping an eye on.">
+<link rel="canonical" href="https://philipburtenshaw.github.io/Project-Workspace/space/index.html">
+<meta property="og:title" content="Space Desk">
+<meta property="og:description" content="Watch the asteroids passing Earth in 3D, see how big they are, and find out what NASA is keeping an eye on.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.github.io/Project-Workspace/space/index.html">
+<meta name="theme-color" content="#05070f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070f'/%3E%3Ccircle cx='12' cy='19' r='7' fill='%233b8fe0'/%3E%3Cpath d='M4 8 27 14' stroke='%23ff9d76' stroke-width='1.5'/%3E%3Ccircle cx='25' cy='13.5' r='2.6' fill='%23ff9d76'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#000,#fff);--muted:light-dark(#6c6c70,#98989f);--line:light-dark(#e5e5ea,#38383a);--accent:light-dark(#0068d9,#409cff);--fill:light-dark(#007aff,#0a84ff);--warn:light-dark(#a85400,#ff9f0a);--moon:light-dark(#aeaeb2,#8e8e93)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:720px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
-h1{font-size:2.3rem;line-height:1.1;letter-spacing:-.025em;margin:0 0 4px}
-h2{font-size:1.4rem;letter-spacing:-.015em;line-height:1.2;margin:36px 0 6px}
-p{margin:0}.m{color:var(--muted);font-size:.94rem}h2+.m{margin-bottom:12px}
-.card{background:var(--card);border-radius:14px;overflow:hidden}
-.sample{background:var(--card);border-radius:14px;padding:12px 16px;margin-top:16px;font-size:.94rem;color:var(--warn)}
-#hero{padding:20px;margin-top:20px}
-#hero .big{font-size:clamp(2.6rem,13vw,4.2rem);font-weight:700;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin:6px 0 10px}
-#hero svg{display:block;width:100%;height:auto;margin-top:16px}
-svg text{font-size:13px;fill:var(--muted)}svg .s{fill:var(--ink);font-weight:600}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
-.two .card{padding:16px}.two b{display:block;font-size:1.7rem;letter-spacing:-.02em;line-height:1.15;margin:2px 0 4px;font-variant-numeric:tabular-nums}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px;scrollbar-width:none}
-button{font-family:inherit;font-size:.94rem;font-weight:600;color:var(--ink);background:var(--card);border:0;min-height:44px;cursor:pointer}
-.chips button{flex:none;border-radius:999px;padding:0 18px}
-.chips button[aria-pressed=true]{background:light-dark(#0068d9,#0a6fdc);color:#fff}
-.more{width:100%;color:var(--accent);border-top:1px solid var(--line)}
-:focus-visible{outline:3px solid var(--fill);outline-offset:2px}.card :focus-visible{outline-offset:-3px}
-.row{display:block;padding:13px 16px;color:inherit;text-decoration:none}
-.row+.row{border-top:1px solid var(--line)}
-.t{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.t b{font-weight:600;overflow-wrap:anywhere}.t span{flex:none;font-variant-numeric:tabular-nums}
-.bar{position:relative;height:6px;border-radius:3px;background:var(--line);margin:9px 0 8px}
-.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--fill)}
-.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--moon)}
-.flag{color:var(--warn);font-weight:600}
-.empty{padding:20px 16px;color:var(--muted)}
-.go{color:var(--accent)}
-footer{margin-top:32px;color:var(--muted);font-size:.86rem;display:grid;gap:8px}footer a,.link{color:var(--accent)}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Sister page to Saggart Sky Station: the same night, seen from further out. Coral is always the asteroid you picked. */
+:root{color-scheme:dark;--ink:#05070f;--text:#fff;--muted:#b9c3da;--rock:#ff9d76;--earth:#8cc8ff;--line:#2b3550;--font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.45 var(--font);overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+.btn{min-height:44px;padding:0 16px;border:1px solid #ffffff70;border-radius:3px;background:#05070f99;font-weight:650;font-size:15px}
+.btn:hover,.btn[aria-pressed=true]{background:#fff;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <h1>Space Desk</h1>
-  <p class="m" id="updated">Loading the latest data</p>
-  <p class="sample" id="sample" hidden></p>
-
-  <section class="card" id="hero" aria-label="Next flyby"><p class="m">Looking for the next flyby</p></section>
-  <div class="two">
-    <div class="card" id="nextBig"><p class="m">Next big one</p><b>Not loaded yet</b></div>
-    <div class="card" id="apophis"></div>
+<style>
+#stage{position:relative;height:100vh;height:100svh;min-height:620px;overflow:hidden;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 66% 45%,#0d1836,#05070f 60%)}
+#space{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#space.held{cursor:grabbing}#space:focus-visible{outline-offset:-5px}
+#tags{position:absolute;inset:0;pointer-events:none;font-size:14px;font-weight:600;text-shadow:0 0 5px #05070f,0 0 12px #05070f}
+#tags span{position:absolute;left:0;top:0;white-space:nowrap;color:#aab6d2;will-change:transform}#tags .pick{color:var(--rock);font-size:16px;font-weight:700}
+.top{position:absolute;z-index:2;left:22px;right:22px;top:12px;pointer-events:none;text-shadow:0 0 6px #05070fcc,0 0 22px #05070f}
+.top a{pointer-events:auto}
+.bar{display:flex;gap:18px;align-items:center;font-size:15px}
+.bar a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none}.bar a:hover{text-decoration:underline}
+h1{font-size:15px;font-weight:650;color:var(--muted)}
+#when{font-weight:600;font-size:16px;margin-top:4px}
+#say{font-size:clamp(42px,6.6vw,104px);line-height:.93;font-weight:700;letter-spacing:-.04em;font-stretch:86%;margin-top:4px;text-wrap:balance;max-width:8.2em}
+#why{margin-top:12px;max-width:27em;font-size:clamp(16.5px,1.35vw,20px);line-height:1.36;text-wrap:pretty}
+#why b{color:var(--rock)}
+#sample{margin-top:10px;font-size:14px;color:#ffd9a0;max-width:34em}
+.dock{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:40px 22px 12px;pointer-events:none;background:linear-gradient(transparent,#05070fd9 45%)}.dock>*{pointer-events:auto}
+.sides{display:flex;justify-content:space-between;gap:16px;pointer-events:none;margin-bottom:6px;line-height:1.15}
+.sides p:last-child{text-align:right}.sides b{display:block;font-size:15px;font-weight:650;color:var(--muted)}
+.sides strong{white-space:nowrap;font-size:clamp(25px,3vw,42px);line-height:1;font-weight:700;letter-spacing:-.03em;font-stretch:90%;font-variant-numeric:tabular-nums}
+#strip{display:block;width:100%;height:112px;touch-action:none;cursor:ew-resize}
+.under{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.under .gap{flex:1}
+.zoom{width:46px;padding:0;font-size:20px}
+@media (max-width:600px){.top{top:6px}#say{font-size:clamp(38px,12vw,60px)}#why{margin-top:8px;line-height:1.3;font-size:16px}#strip{height:96px}.under{gap:6px}.under .btn{padding:0 11px}.under .zoom{padding:0;width:42px}}
+@media (max-height:520px){#stage{min-height:440px}#say{font-size:36px;max-width:12em}#why{font-size:14px;margin-top:4px}#when{display:none}#strip{height:76px}}
+</style>
+<section id="stage" aria-label="Asteroids passing Earth">
+  <canvas id="space" tabindex="0" role="img" aria-label="3D view of Earth, the Moon and passing asteroids. Use the left and right arrow keys to turn it."></canvas>
+  <div id="tags" aria-hidden="true"></div>
+  <div class="top">
+    <div class="bar"><a href="../portfolio/index.html">← Portfolio</a><h1>Space Desk</h1></div>
+    <p id="when"></p><h2 id="say" aria-live="polite">Looking out…</h2><p id="why"></p><p id="sample" hidden></p>
   </div>
-
-  <h2>Coming past Earth</h2>
-  <p class="m">Bars show how far away each one stays. The upright mark is the Moon.</p>
-  <div class="chips" role="group" aria-label="Filter flybys">
-    <button type="button" id="f-all" data-f="all" aria-pressed="true">All</button>
-    <button type="button" id="f-moon" data-f="moon" aria-pressed="false">Closer than the Moon</button>
-    <button type="button" id="f-big" data-f="big" aria-pressed="false">Over 50 m</button>
-    <button type="button" id="f-past" data-f="past" aria-pressed="false">Just passed</button>
+  <div class="dock">
+    <div class="sides"><p><b id="nextLabel">Next one passes in</b><strong id="count">–</strong></p><p><b>Closest coming up</b><strong id="near">–</strong></p></div>
+    <canvas id="strip" tabindex="0" role="slider" aria-label="Move through the flybys" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+    <div class="under"><button class="btn" id="play" type="button" aria-pressed="false">Play 60 days</button><button class="btn" id="now" type="button" hidden>Back to now</button><span class="gap"></span><button class="btn zoom" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn zoom" id="zout" type="button" aria-label="Zoom out">−</button></div>
   </div>
-  <div class="card"><div id="list"><p class="empty">Flybys appear here once the first data update has run.</p></div><button type="button" class="more" id="more" hidden></button></div>
+</section>
 
-  <h2>Risk board</h2>
-  <p class="m" id="riskIntro">Asteroids NASA can't yet completely rule out, most notable first.</p>
-  <div class="card" id="risk"><p class="empty">The risk list appears here once the first data update has run.</p></div>
-  <p class="m" id="riskNote" style="margin-top:10px">The Torino scale runs from 0 (no concern) to 10 (certain global catastrophe). Objects usually drop off this list as more observations pin down their paths.</p>
+<style>
+.below{max-width:1240px;margin:0 auto;padding:64px 22px 0}
+.below h2{font-size:clamp(32px,4.6vw,62px);line-height:.98;letter-spacing:-.035em;font-stretch:88%;text-wrap:balance;max-width:14em}
+.below .lead{margin-top:12px;max-width:40em;color:var(--muted)}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+#size{display:block;width:100%;height:clamp(300px,42vw,470px);margin-top:14px}
+</style>
+<p class="below lead-note" style="padding-top:18px;color:#8f9bb8;font-size:14px">Distances are real but squeezed, so close passes don’t hide against the Earth. Earth, the Moon and the rocks are drawn far too big. NASA's list gives each distance, not a direction, so the directions are invented.</p>
 
-  <h2>More space</h2>
-  <div class="card" id="links"></div>
+<section class="below"><h2 id="sizeTitle">Park it on O’Connell Street</h2><p class="lead" id="sizeText"></p>
+  <div class="picks" role="group" aria-label="Choose an asteroid to compare"><button class="btn" id="p-next" type="button">Next</button><button class="btn" id="p-closest" type="button">Closest</button><button class="btn" id="p-biggest" type="button">Biggest</button></div>
+  <canvas id="size" role="img" aria-label="The asteroid drawn to scale beside a person, a bus, a jumbo jet and the Dublin Spire"></canvas>
+</section>
 
-  <footer>
-    <p>Data from NASA/JPL's <a href="https://cneos.jpl.nasa.gov/ca/">close-approach</a> and <a href="https://cneos.jpl.nasa.gov/sentry/">Sentry</a> services, saved twice a day. Distances are from the centre of the Earth. Most sizes are estimated from brightness, so they are given as a range.</p>
-    <p>"Potentially hazardous" is a label for larger asteroids whose orbits come fairly near Earth's. It doesn't mean one is expected to hit.</p>
-  </footer>
+<style>
+#list{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 40px}
+#list button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center;width:100%;min-height:80px;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+#list button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#list i{justify-self:center;border-radius:48% 52% 45% 55%/55% 46% 54% 45%;background:radial-gradient(circle at 34% 28%,#d9cfc6,#7b6f68 55%,#2c2728)}
+#list b{display:block;font-size:19px;line-height:1.2;letter-spacing:-.02em;font-stretch:94%;overflow-wrap:anywhere}#list span{display:block;color:var(--muted);font-size:15px}
+#list [aria-current=true] b{color:var(--rock)}
+#list em{font-style:normal;color:#ffd08a;font-weight:600}
+#more{margin-top:14px}
+</style>
+<section class="below"><h2>Coming past Earth</h2><p class="lead" id="listText">Touch one to watch it go by.</p>
+  <div class="picks" role="group" aria-label="Filter flybys"><button class="btn" type="button" id="f-all" data-f="all" aria-pressed="true">All</button><button class="btn" type="button" id="f-moon" data-f="moon" aria-pressed="false">Closer than the Moon</button><button class="btn" type="button" id="f-big" data-f="big" aria-pressed="false">Over 50 m</button><button class="btn" type="button" id="f-past" data-f="past" aria-pressed="false">Just passed</button></div>
+  <ul id="list"></ul><button class="btn" id="more" type="button" hidden></button>
+</section>
+
+<style>
+#apophis{margin-top:64px;background:linear-gradient(#0a1330,#101f4a);padding-bottom:40px}
+#apophis .below{padding-top:52px}
+#apophis strong{display:block;font-size:clamp(84px,19vw,250px);line-height:.86;letter-spacing:-.055em;font-stretch:82%;font-variant-numeric:tabular-nums}
+#apophis h2{margin-top:8px}
+#apoSvg{display:block;width:100%;height:auto;margin-top:26px}
+#apoSvg text{font:600 14px var(--font);fill:#c9d4ee}
+#nextBig{margin-top:18px;max-width:40em}
+</style>
+<section id="apophis"><div class="below" id="apoBox"><strong id="apoDays"></strong><h2 id="apoTitle">days until Apophis</h2><p class="lead">On Friday 13 April 2029, a rock about 340 m wide passes roughly 32,000 km above us, closer than TV satellites. NASA has ruled out a hit. It should be bright enough to see without a telescope from parts of Europe, Africa and Asia.</p><svg id="apoSvg" role="img" aria-label="True scale drawing: Apophis passes just inside the ring of TV satellites, with the Moon far away"></svg><p id="nextBig" class="lead" hidden></p></div></section>
+
+<style>
+#riskPicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0 20px;margin-top:22px}
+#riskPicks button{border:0;border-top:3px solid var(--line);background:none;text-align:left;padding:10px 0 12px;min-height:64px}
+#riskPicks b{display:block;font-size:17px;overflow-wrap:anywhere}#riskPicks span{color:var(--muted);font-size:15px}
+#riskPicks [aria-pressed=true]{border-color:var(--rock)}#riskPicks [aria-pressed=true] b{color:var(--rock)}
+#odds{font-size:clamp(44px,8vw,104px);font-weight:700;line-height:.95;letter-spacing:-.045em;font-stretch:86%;margin-top:26px}
+#oddsText{margin-top:8px;max-width:40em;color:var(--muted)}
+#dots{display:block;width:100%;height:clamp(240px,34vw,400px);margin-top:16px}
+#torino{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;margin-top:26px;max-width:720px}
+#torino li{height:40px;display:grid;place-items:center;font-weight:700;background:#1a2238;color:#7f8cab;border-radius:2px}
+#torino .on{background:#fff;color:var(--ink)}
+</style>
+<section class="below"><h2>What NASA can’t quite rule out</h2><p class="lead" id="riskIntro">The risk list appears here once the first data update has run.</p>
+  <div id="riskBox" hidden><div id="riskPicks" role="group" aria-label="Choose an object"></div><p id="odds" aria-live="polite"></p><p id="oddsText"></p><canvas id="dots" role="img" aria-label="A field of dots with one lit, showing the odds"></canvas>
+  <ul id="torino" aria-label="Torino danger scale"></ul><p class="lead" id="torinoText"></p></div>
+</section>
+
+<style>
+#links{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:16px;margin-top:22px}
+#links a{position:relative;display:block;overflow:hidden;min-height:260px;border-radius:4px;text-decoration:none;background:#0d142a center/cover}
+#links a::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 15%,#05070fd0 62%,#05070f)}
+#links span{position:absolute;z-index:1;left:16px;right:16px;bottom:14px;color:#d6dded;font-size:15px;line-height:1.3}
+#links b{display:block;font-size:24px;letter-spacing:-.025em;font-stretch:92%;color:#fff}#links a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#also{margin-top:16px;color:var(--muted)}
+footer{max-width:1240px;margin:0 auto;padding:44px 22px 40px;color:#93a0bf;font-size:14px;display:grid;gap:8px}footer p{max-width:52em}
+@media (max-width:760px){#links{grid-template-columns:1fr}#links a{min-height:200px}}
+</style>
+<section class="below"><h2>Now look up yourself</h2><div id="links">
+  <a href="sky-station.html" style="background-image:url(../portfolio/img/sky-station.jpg);background-size:auto 190%;background-position:72% 12%"><span><b>Saggart Sky Station</b>Stay in, look up, or drive out tonight?</span></a>
+  <a href="eclipse-calendar.html" style="background-image:url(../portfolio/img/eclipse.jpg)"><span><b>Eclipse Calendar</b>Stand anywhere and watch the shadow arrive</span></a>
+  <a href="atomarium.html" style="background-image:url(../portfolio/img/atomarium.jpg)"><span><b>Atomarium</b>Spin the elements that rocks are made of</span></a></div>
+  <p id="also">Also here: <a href="close-calls.html">Close Calls</a>, the asteroids that hit or nearly did, and the <a href="iss-tracker.html">ISS Tracker</a>.</p></section>
 </main>
-<script>
-{
-const $ = id => document.getElementById(id);
-const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = (n, d = 0) => Number(n).toLocaleString('en-IE', {maximumFractionDigits: d});
-const DAY = 864e5, SHOW = 8, FAR = 10;
-let items = [], filter = 'all', open = false;
-
-const when = iso => new Date(iso).toLocaleString('en-IE', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
-const longDate = iso => new Date(iso).toLocaleDateString('en-IE', {day:'numeric', month:'long', year:'numeric'});
-const mid = a => a.min_m && a.max_m ? Math.sqrt(a.min_m * a.max_m) : null;
-const moons = m => m < 1 ? num(m * 100) + '% of the way to the Moon' : num(m, 1) + '× the Moon’s distance';
-const metres = n => num(Number(n.toPrecision(2)), 1);
-const size = a => !mid(a) ? 'size unknown' : a.measured ? `${metres(a.max_m)} m wide` : `${metres(a.min_m)}–${metres(a.max_m)} m wide`;
-function like(a) {
-  const s = mid(a);
-  if (!s) return '';
-  for (const [max, text] of [[2.5,'about the size of a desk'],[6,'about the size of a car'],[9,'about the size of a van'],[18,'about as long as a bus'],[40,'about as long as a few buses'],[85,'about as wide as a jumbo jet'],[170,'about as long as a football pitch'],[450,'taller than the Dublin Spire']]) if (s < max) return text;
-  return 'the size of a small mountain';
-}
-function countdown(iso) {
-  const ms = new Date(iso) - Date.now(), mins = Math.max(0, Math.round(ms / 6e4));
-  const d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), m = mins % 60;
-  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
-}
-const days = iso => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / DAY));
-const pos = m => Math.sqrt(Math.min(m, FAR) / FAR);   // square root keeps the close ones apart
-
-function drawHero() {
-  const a = items.find(x => new Date(x.time) > Date.now());
-  if (!a) return;
-  const x0 = 26, w = 300, ex = m => x0 + pos(m) * w, ax = ex(a.moons), mx = ex(1), r = Math.max(4, Math.min(9, 3 + Math.log10(mid(a) || 5) * 2.4));
-  const anchor = ax > 290 ? 'end' : ax < 60 ? 'start' : 'middle';
-  $('hero').innerHTML = `<p class="m">Next past Earth, in</p><p class="big">${countdown(a.time)}</p>
-    <p><b>${esc(a.name)}</b> is ${size(a)}${like(a) ? ', ' + like(a) : ''}. It passes at ${moons(a.moons)}, moving at ${num(a.kms * 3600)} km/h.</p>
-    <p class="m" style="margin-top:6px">${when(a.time)}, your time${a.hazardous ? '. <span class="flag">Potentially hazardous</span>' : ''}</p>
-    <svg viewBox="0 0 352 92" role="img" aria-label="${esc(a.name)} passes at ${num(a.moons, 1)} times the Moon's distance">
-      <line x1="${x0}" y1="46" x2="${x0 + w}" y2="46" stroke="var(--line)" stroke-width="2"/>
-      <circle cx="${x0}" cy="46" r="14" fill="var(--fill)"/><path d="M${x0 - 14} 46a14 14 0 0 0 28 0z" fill="#000" opacity=".18"/>
-      <circle cx="${mx}" cy="46" r="7" fill="var(--moon)"/>
-      <circle cx="${ax}" cy="46" r="${r}" fill="var(--warn)" stroke="var(--card)" stroke-width="2"/>
-      <text x="12" y="84">Earth</text><text x="${mx}" y="84" text-anchor="middle">Moon</text>
-      <text class="s" x="${ax}" y="22" text-anchor="${anchor}">${esc(a.name)}</text></svg>`;
-}
-function drawApophis() {
-  const t = '2029-04-13T21:46Z', past = new Date(t) < Date.now();
-  $('apophis').innerHTML = past ? `<p class="m">Apophis passed on</p><b>13 April 2029</b>`
-    : `<p class="m">Apophis arrives in</p><b>${num(days(t))} days</b><p class="m">A 340 m asteroid passing about 32,000 km up, closer than TV satellites, on 13 April 2029. Safe, and bright enough to see without a telescope from parts of Europe.</p>`;
-}
-function drawBig(a) {
-  if (!a || new Date(a.time) < Date.now()) return;
-  $('nextBig').innerHTML = `<p class="m">Next big one, in</p><b>${num(days(a.time))} days</b><p class="m">${esc(a.name)}, ${size(a)}, passes at ${moons(a.moons)} on ${longDate(a.time)}. "Big" here means roughly 140 m or more.</p>`;
-}
-function drawList() {
-  const now = Date.now();
-  const rows = items.filter(a => {
-    const past = new Date(a.time) < now;
-    if (filter === 'past') return past;
-    return !past && (filter === 'all' || (filter === 'moon' ? a.moons < 1 : mid(a) >= 50));
-  });
-  if (filter === 'past') rows.reverse();
-  const none = {moon:'Nothing listed passes closer than the Moon. Very small ones are often found only a day or two ahead.', big:'Nothing over 50 m passes this close in the next 60 days.', past:'Nothing has passed in the last week.', all:'No flybys listed.'};
-  $('list').innerHTML = rows.slice(0, open ? rows.length : SHOW).map(a => `<a class="row" href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(a.des)}">
-    <div class="t"><b>${esc(a.name)}</b><span class="m">${when(a.time)}</span></div>
-    <div class="bar"><i style="width:${pos(a.moons) * 100}%"></i><u style="left:${pos(1) * 100}%"></u></div>
-    <p class="m">${moons(a.moons)}. ${size(a)}${like(a) ? ', ' + like(a) : ''}.${a.hazardous ? ' <span class="flag">Potentially hazardous</span>' : ''}</p></a>`).join('') || `<p class="empty">${none[filter]}</p>`;
-  $('more').hidden = rows.length <= SHOW;
-  $('more').textContent = open ? 'Show fewer' : `Show all ${rows.length}`;
-  for (const b of document.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', b.dataset.f === filter);
-}
-function drawRisk(r) {
-  const calm = r.highest_torino === 0;
-  $('riskIntro').textContent = `NASA can't yet completely rule out ${num(r.total)} objects. ` + (calm ? 'Every one is at level 0 on the Torino danger scale, meaning no concern. These are the most notable.' : `The highest is at level ${r.highest_torino ?? 'unknown'} of 10 on the Torino danger scale. These are the most notable.`);
-  $('risk').innerHTML = r.top.map(o => `<a class="row" href="https://cneos.jpl.nasa.gov/sentry/details.html#?des=${encodeURIComponent(o.des)}">
-    <div class="t"><b>${esc(o.name)}</b><span class="${o.torino ? 'flag' : 'm'}">Torino ${o.torino ?? 'not rated'}</span></div>
-    <p>1 in ${num(Number((1 / o.chance).toPrecision(2)))} chance of impact</p>
-    <p class="m">${o.size_m ? 'About ' + num(o.size_m) + ' m wide. ' : ''}Possible dates fall in ${esc(o.years).replace('-', '–')}.</p></a>`).join('');
-}
-$('links').innerHTML = [['close-calls.html','Close Calls','Past hits, near misses and the flybys coming up'],['eclipse-calendar.html','Eclipse Calendar','What you’d see from your city to 2035'],['iss-tracker.html','ISS Tracker','The space station on a live map'],['ireland_telescope_dark_sky_guide.html','Dark Sky Guide','Telescopes and dark places in Ireland'],['atomarium.html','Atomarium','The periodic table, animated']].map(l => `<a class="row" href="${l[0]}"><b class="go">${l[1]}</b><p class="m">${l[2]}</p></a>`).join('');
-
-for (const b of document.querySelectorAll('[data-f]')) b.onclick = () => { filter = b.dataset.f; open = false; if (items.length) drawList(); };
-$('more').onclick = () => { open = !open; drawList(); };
-drawApophis();
-
-fetch('data/space.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
-  if (d.sample) { $('sample').hidden = false; $('sample').textContent = d.sample; }
-  items = d.approaches?.data || [];
-  if (items.length) { drawHero(); drawList(); }
-  if (d.next_big) drawBig(d.next_big.data);
-  if (d.risk) drawRisk(d.risk.data);
-  const times = ['approaches','next_big','risk'].map(k => d[k]?.updated).filter(Boolean).sort();
-  if (times.length) {
-    const old = Date.now() - new Date(times[0]) > 2 * DAY;
-    $('updated').textContent = `Updated ${when(times[0])}` + (old ? '. Newer data hasn’t arrived, so this may be out of date.' : '');
-  }
-  setInterval(() => { drawHero(); drawApophis(); }, 3e4);
-}).catch(() => { $('updated').textContent = 'No data yet. It arrives after the first update runs.'; });
-}
-</script>
+<footer>
+  <p id="updated"></p>
+  <p>Flybys and risk data from NASA/JPL's <a href="https://cneos.jpl.nasa.gov/ca/">close-approach</a> and <a href="https://cneos.jpl.nasa.gov/sentry/">Sentry</a> services, saved twice a day. Distances are from the centre of the Earth. Most sizes are estimated from brightness, so they are given as a range. "Potentially hazardous" is a label for larger asteroids whose orbits come fairly near Earth's. It doesn't mean one is expected to hit.</p>
+  <p>Stars: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn, from the Hipparcos catalogue. Land and city lights: Natural Earth. 3D: three.js.</p>
+</footer>
+<script src="data/land.js"></script>
+<script src="data/towns.js"></script>
+<script src="data/stars.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="space-desk.js"></script>
 </body>
 </html>
