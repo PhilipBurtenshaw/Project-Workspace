@@ -323,8 +323,8 @@ addLayer({
 
 /* Aircraft: live ADS-B positions from free public feeds (no key needed), refreshed every 15 s */
 // Paste your Cloudflare Worker address here (see cloudflare-worker/aircraft-relay.js), e.g.
-// 'https://ireland-atlas-aircraft.yourname.workers.dev'. The direct feeds below are kept as fallbacks.
-const AIRCRAFT_RELAY = 'https://ireland-atlas-aircraft.philip-burtenshaw.workers.dev';
+// 'https://planes.yourdomain.com'. The direct feeds below are kept as fallbacks.
+const AIRCRAFT_RELAY = 'https://planes.philipburtenshaw.com';
 const AIR_FEEDS = [
   ...(AIRCRAFT_RELAY ? [{ url: AIRCRAFT_RELAY, kind: 'relay', credit: 'relay' }] : []),
   { url: 'https://opendata.adsb.fi/api/v3/lat/53.5/lon/-7.7/dist/250', kind: 'readsb', credit: 'adsb.fi' },
