@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Great White Fair, Dublin 1907</title>
-<meta name="claude:search" content="A 3D reconstruction of the Irish International Exhibition of 1907 at Herbert Park, Ballsbridge, Dublin, laid out from the official plan and period postcards. Scroll through a guided tour from the gate to the present day, circle the domed Grand Central Palace, walk the paths at eye level, step inside three of the halls, talk to people at each stop, ride the water chute into the lake, light the grounds with thousands of bulbs at dusk, and switch to today to see what is left. Tap a place to read about it. Similar to a world's fair fly-through or virtual heritage tour.">
+<meta name="claude:search" content="A 3D reconstruction of the Irish International Exhibition of 1907 at Herbert Park, Ballsbridge, Dublin, laid out from the official plan and period postcards. Scroll through a guided tour from the gate to the present day, circle the domed Grand Central Palace, walk the paths at eye level, step inside four of the halls, talk to people at each stop, read it all in words, ride the water chute into the lake, light the grounds with thousands of bulbs at dusk, and switch to today to see what is left. Tap a place to read about it. Similar to a world's fair fly-through or virtual heritage tour.">
 <meta name="description" content="Walk through a 3D rebuild of the 1907 Irish International Exhibition in Ballsbridge, Dublin: ride the water chute, step under the dome and see what is left today.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Great White Fair, Dublin 1907">
@@ -20,7 +20,8 @@ html,body{height:100%}
 body{margin:0;overflow:hidden;background:linear-gradient(#4f8fca,#cfe0e6 60%,#e9dfc4);color:var(--ink);font:500 17px/1.45 "Alegreya Sans",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
 h1,h2{font-family:Federo,Georgia,serif;font-weight:400;margin:0}
 button{font:700 16px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);border:0;border-radius:12px;min-height:46px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
-button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:focus-visible,a:focus-visible{outline:3px solid #fffdf7;outline-offset:0;box-shadow:0 0 0 6px var(--ink)!important}
+h2:focus{outline:none}
 button.red{background:var(--red);color:#fff}
 a{color:var(--red);font-weight:700}
 [hidden]{display:none!important}
@@ -39,15 +40,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #intro div{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 #intro button{font-size:18px;min-height:52px;padding:12px 22px}
 #intro button:not(.red){background:var(--ink);color:#fff}
+#intro button.t{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:12px 8px}
 #intro button:disabled{opacity:.6}
 @media(min-width:900px){#intro{background:linear-gradient(90deg,#fffdf7f5,#fffdf7e6 38%,#fffdf700 72%)}}
 </style>
-<div id="intro">
+<main id="intro">
 <h1>The Great White Fair</h1>
 <p>In 1907 a white city of plaster went up in Ballsbridge for six months. It drew 2.75 million visits, then it was taken down and sold. This rebuilds it from the official plan and the postcards people sent home.</p>
 <p><q>We have a grand time every day at the Exhibition.</q> Written on one of them, 4 July 1907.</p>
-<div><button id="go" class="red" disabled>Raising the dome…</button><button id="goWalk" disabled>Walk in</button><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button></div>
-</div>
+<div><button id="go" class="red" disabled>Raising the dome…</button><button id="goWalk" disabled>Walk in</button><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button><button id="goWords" class="t">Read it in words</button></div>
+</main>
 
 <style>
 #ui{position:fixed;inset:0;z-index:3;pointer-events:none}
@@ -56,7 +58,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #act{justify-self:center;min-height:52px;font-size:18px;padding:12px 24px;box-shadow:0 4px 18px #0b1a2e66}
 #card .role{font-weight:700;margin-top:2px}
 #card .row button.on{background:var(--red)}
-#tip{position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff;font-weight:700;font-size:18px;padding:0 24px;text-shadow:0 1px 10px #0b1a2ecc,0 0 3px #0b1a2e}
+#tip{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(440px,calc(100% - 40px));top:34%;text-align:center;color:#fff;font-weight:700;font-size:18px;padding:9px 16px;border-radius:14px;background:#0b1a2ec4}
 #coach{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 58px);left:50%;transform:translateX(-50%);width:min(430px,calc(100% - 24px));background:var(--paper);border-radius:18px;padding:13px 8px 13px 16px;box-shadow:0 6px 28px #0b1a2e55;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
 #cK[hidden]+div{grid-column:1/3}
 #coach b{display:block;font:400 22px/1.15 Federo,Georgia,serif;color:var(--red)}
@@ -77,8 +79,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media(min-width:900px){#coach{top:16px}}
 #nub{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:2px solid #ffffffa0;background:#0b1a2e30}
 #nub i{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:#fffdf7d0}
-#head{max-width:calc(100% - 200px);position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));color:#fff;text-shadow:0 1px 10px #0b1a2ecc,0 0 2px #0b1a2e}
-#head b{display:block;font:400 21px/1.1 Federo,Georgia,serif}
+#head{max-width:calc(100% - 186px);position:absolute;left:max(12px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));color:#fff;background:#0b1a2ea8;border-radius:13px;padding:5px 11px 6px;font-size:16px;line-height:1.3}
+#head h1{display:block;font:400 20px/1.15 Federo,Georgia,serif}
 #top{position:absolute;display:flex;gap:8px;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
 #foot{position:absolute;left:0;right:0;bottom:0;padding:0 0 max(14px,env(safe-area-inset-bottom));display:grid;gap:10px}
 #sw{display:flex;gap:8px;justify-content:center;padding:0 12px;flex-wrap:wrap}
@@ -89,7 +91,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #chips::-webkit-scrollbar{display:none}
 #chips button{flex:none;box-shadow:0 2px 12px #0b1a2e40}
 #chips button[aria-pressed=true]{background:var(--red);color:#fff}
-#card{pointer-events:auto;margin:0 12px;background:var(--paper);border-radius:18px;padding:16px 18px 14px;box-shadow:0 6px 28px #0b1a2e55;max-width:520px;justify-self:center;width:calc(100% - 24px);max-height:46vh;overflow:auto;touch-action:pan-y}
+#card{pointer-events:auto;margin:0 12px;background:var(--paper);border-radius:18px;padding:16px 18px 14px;box-shadow:0 6px 28px #0b1a2e55;max-width:520px;justify-self:center;width:calc(100% - 24px);max-height:46vh;overflow:auto;touch-action:pan-y pinch-zoom;-webkit-user-select:text;user-select:text}
+.out{display:inline-flex;align-items:center;flex-wrap:wrap}.out a{padding:11px 4px}.out a i{font-style:normal;font-weight:500}.out .src{padding:11px 8px;font-weight:500;font-size:.92em;color:#4b5a6b}
+#card .note{margin-top:4px}
 #card h2{font-size:25px;line-height:1.1;color:var(--red);padding-right:44px}
 #card p{margin:7px 0 0}
 #card small{display:block;margin-top:8px;font-size:15px;line-height:1.35;color:#4b5a6b}
@@ -103,8 +107,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #fade.s{transition:none}
 #fade{position:fixed;inset:0;display:grid;place-items:center;color:#f3e2b4;font:400 26px Federo,Georgia,serif;background:#0b1522;opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}
 </style>
-<div id="ui" hidden>
-<div id="head"><b id="hT">The Great White Fair</b><span id="hS">Ballsbridge, Dublin, 1907</span></div>
+<main id="ui" hidden>
+<div id="head"><h1 id="hT">The Great White Fair</h1><span id="hS">Ballsbridge, Dublin, 1907</span></div>
 <div id="top"><button id="bWalk" class="red">Walk</button><button id="more">About</button></div>
 <div id="foot">
 <div id="cardW"><section id="card" hidden aria-live="polite"></section></div>
@@ -117,7 +121,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 </div>
 <section id="coach" hidden role="status"><div id="cK" aria-hidden="true"></div><div><b id="cN"></b><p id="cP"></p></div><div id="cE"><span id="cS"></span><button id="cX">Skip</button></div></section><div id="tip" hidden></div><div id="nub" hidden><i></i></div>
 <div id="ride" hidden><button id="rAgain" class="red" hidden>Go again</button><button id="rBack">Back to the grounds</button></div>
-</div>
+</main>
 <style>
 #tour{position:fixed;inset:0;z-index:5;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 #tour::-webkit-scrollbar{display:none}
@@ -142,5 +146,29 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="tMap" hidden></div>
 <div id="tTop" hidden><button id="tSnd">Sound off</button><button id="tOut">Leave the tour</button></div>
 <div id="fade"></div>
+<style>
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;color:var(--ink);overflow:auto;overscroll-behavior:contain;touch-action:auto;-webkit-user-select:text;user-select:text}
+#words{background:var(--paper);font-size:18px}
+#words header{position:sticky;top:0;z-index:1;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--paper);border-bottom:1px solid #1c2a3b2e;padding:max(10px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 10px max(18px,env(safe-area-inset-left))}
+#words h1{font-size:clamp(22px,6vw,32px);line-height:1.1;color:var(--red)}
+#words header button{flex:none;background:var(--red);color:#fff}
+#wBody{max-width:680px;margin:0 auto;padding:18px 18px max(60px,env(safe-area-inset-bottom))}
+#wBody h2{font-size:30px;margin:34px 0 4px}
+#wBody h3{font:800 21px/1.25 "Alegreya Sans",system-ui,sans-serif;margin:26px 0 0}
+#wBody p,#wBody dl{margin:6px 0 0}#wBody dt{font-weight:800;margin-top:10px}#wBody dd{margin:2px 0 0}
+#wBody .how{font-size:16px;color:#4b5a6b}#wBody ul{list-style:none;margin:4px 0 0;padding:0}#wBody article button{margin-top:10px;background:var(--ink);color:#fff}
+#pic{background:#14100c;color:#f6efe0}
+#pic[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:14px;overflow:hidden}
+#pV{width:100%;height:100%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden}
+#pV img{max-width:min(100%,1240px);max-height:100%;object-fit:contain;cursor:zoom-in;transition:opacity .2s}#pV img.wait{opacity:.15}
+.old #pV img{border-radius:4px;background:#2a231b}.gal #pV img{border:clamp(8px,1.6vw,18px) solid #b18a3a;outline:2px solid #6b4f1c}
+#pV.big{display:block;overflow:auto;touch-action:pan-x pan-y}#pV.big img{display:block;max-width:none;max-height:none;width:clamp(900px,190%,2000px);cursor:zoom-out}#pV:focus-visible{outline:3px solid #fffdf7;outline-offset:-3px}
+#pB{max-width:640px;max-height:100%;overflow:auto;text-align:center;padding:6px}#pic h2{font-size:26px;line-height:1.15}#pic p{margin:5px 0 0}#pic a{padding:12px 6px;color:#f3d58c}
+#pic nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}#pX{background:var(--red);color:#fff}
+#card .row .see,#wBody article .see{background:#dfe6ec;color:var(--ink);margin:0}#wBody li{margin-top:8px}
+@media(max-height:560px) and (orientation:landscape){#pic[open]{grid-template:minmax(0,1fr)/minmax(0,1fr) 300px;align-items:center}}
+</style>
+<dialog id="words" aria-labelledby="wT"><header><h1 id="wT">The fair in words</h1><button id="wX">Close</button></header><div id="wBody"></div></dialog>
+<dialog id="pic" aria-labelledby="pN" aria-describedby="pT"><div id="pV" role="group" aria-label="Picture"><img id="pImg" alt=""></div><div id="pB"><div aria-live="polite"><h2 id="pN"></h2><p id="pT"></p></div><p><span id="pC"></span> <span id="pS"></span></p><nav aria-label="Pictures"><button id="pP">Previous</button><button id="pF">Next</button><button id="pZ">Zoom in</button><button id="pX">Back to the fair</button></nav></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>

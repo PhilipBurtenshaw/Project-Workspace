@@ -1,7 +1,7 @@
 const V=(x,y,z)=>new T.Vector3(x,y,z),cc={},col=h=>cc[h]||(cc[h]=new T.Color(h).convertSRGBToLinear()),tint=(h,m)=>{const c=col(h);return{r:c.r*m,g:c.g*m,b:c.b*m}};
 /* a frame stands at x,z facing the way r points. Inside it, x runs along the wall, y up and z out */
 const Fr=(x,z,r=0,y=0)=>new T.Matrix4().makeRotationY(r).setPosition(x,y,z),I=new T.Matrix4();
-const WHITE='#f4ecda',TRIM='#fffaee',BASE='#e2d6bd',LEAD='#7b7f7d',DOME='#525b5e',GLASS='#33424f',SAND='#b7ab95',GRASS='#5f7440',WOOD='#8a6a48',DARK='#3a3431',ROOF='#a05a48',CLAY={'#a05a48':1,'#c23b22':1,'#8b6b45':1,'#a5533b':1,'#7b6250':1,'#6d5347':1};
+const WHITE='#f4ecda',TRIM='#fffaee',BASE='#e2d6bd',LEAD='#7b7f7d',DOME='#525b5e',GLASS='#33424f',SAND='#b7ab95',GRASS='#5f7440',WOOD='#8a6a48',DARK='#3a3431',ROOF='#a05a48',CLAY={'#a05a48':1,'#8a4d3b':1,'#c23b22':1,'#8b6b45':1,'#a5533b':1,'#7b6250':1,'#6d5347':1};
 class Batch{
  constructor(){this.P=[];this.N=[];this.C=[];this.K=[]}
  v(F,p,n,c,k){const e=F.elements;this.P.push(e[0]*p[0]+e[4]*p[1]+e[8]*p[2]+e[12],e[1]*p[0]+e[5]*p[1]+e[9]*p[2]+e[13],e[2]*p[0]+e[6]*p[1]+e[10]*p[2]+e[14]);this.N.push(e[0]*n[0]+e[4]*n[1]+e[8]*n[2],e[1]*n[0]+e[5]*n[1]+e[9]*n[2],e[2]*n[0]+e[6]*n[1]+e[10]*n[2]);this.C.push(Math.sqrt(c.r)*255,Math.sqrt(c.g)*255,Math.sqrt(c.b)*255,k*12);if(this.W)this.W.push(...(this.uv||[0,0]))}

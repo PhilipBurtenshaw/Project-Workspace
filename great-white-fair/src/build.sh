@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 {
 const $=i=>document.getElementById(i),T=window.THREE,PI=Math.PI,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const fail=m=>{$("go").textContent=m};
-'; cat data.js glsl.js; echo '
+'; cat data.js words.js glsl.js; echo '
 function build(AS){'; cat batch.js start.js; cat geo.js lamps.js; echo 'const p3=V(0,0,0);'; cat surf.js leaf.js world2.js crowd.js world3.js; 
 cat crowd2.js cast.js rooms.js tail2.js post.js tour.js coach.js main.js; cat <<'J'
 }
