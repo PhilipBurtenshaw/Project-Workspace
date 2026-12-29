@@ -6,9 +6,9 @@
 <title>Jet Propel Air</title>
 <meta name="claude:search" content="An interactive airliner flight simulator and aerodynamics lab in the browser, styled like an iPhone app. Set airspeed, angle of attack, flaps and gear on a 3D jet in a virtual wind tunnel, plan a flight from New York to Dublin or from Dublin to London using a real wind forecast or made-up weather, then command one of three jets through storms, busy airspace, a shifting wind and fog, with a debrief showing what each decision would have cost. Four real engine-out emergencies test your call against what the crew did. Similar to an airline dispatch or flight planning game.">
 <style>
-:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--tx:#000;--mut:#65656a;--sep:#e5e5ea;--sep2:#d1d1d6;--fill:#7878801f;--acc:#0a6fe8;--onacc:#fff;--blue:#007aff;--orange:#f08300;--green:#28a745;--red:#e5352b;--purple:#af52de;--raise:#fff}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--tx:#fff;--mut:#a1a1a8;--sep:#38383a;--sep2:#2c2c2e;--fill:#7878805c;--acc:#3b9bff;--onacc:#00132b;--blue:#3b9bff;--orange:#ff9f0a;--green:#30d158;--red:#ff5a4f;--purple:#cf7df7;--raise:#48484c}}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--tx:#fff;--mut:#a1a1a8;--sep:#38383a;--sep2:#2c2c2e;--fill:#7878805c;--acc:#3b9bff;--onacc:#00132b;--blue:#3b9bff;--orange:#ff9f0a;--green:#30d158;--red:#ff5a4f;--purple:#cf7df7;--raise:#48484c}
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--tx:#000;--mut:#65656a;--sep:#e5e5ea;--sep2:#d1d1d6;--fill:#7878801f;--acc:#0062cc;--onacc:#fff;--blue:#007aff;--orange:#f08300;--green:#28a745;--red:#e5352b;--purple:#af52de;--raise:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--tx:#fff;--mut:#a1a1a8;--sep:#38383a;--sep2:#2c2c2e;--fill:#7878805c;--acc:#6cb6ff;--onacc:#00132b;--blue:#3b9bff;--orange:#ff9f0a;--green:#30d158;--red:#ff5a4f;--purple:#cf7df7;--raise:#48484c}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--tx:#fff;--mut:#a1a1a8;--sep:#38383a;--sep2:#2c2c2e;--fill:#7878805c;--acc:#6cb6ff;--onacc:#00132b;--blue:#3b9bff;--orange:#ff9f0a;--green:#30d158;--red:#ff5a4f;--purple:#cf7df7;--raise:#48484c}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:12px}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-text-size-adjust:100%;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow-x:clip}
 .wrap{max-width:1160px;margin:0 auto}.num{font-variant-numeric:tabular-nums}[hidden]{display:none!important}
@@ -38,9 +38,14 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 .k-b,.c0{background:var(--blue)}.k-o,.c1{background:var(--orange)}.k-g,.c2{background:var(--green)}.k-p{background:var(--purple)}.k-r{background:var(--red)}.k-m{background:var(--mut)}
 </style>
 <div class="top">
+  <a class="home" href="../portfolio/more.html#jet-propel-air">← Portfolio</a>
   <h1>Jet Propel Air</h1>
   <p>Test an airliner in a virtual wind tunnel, plan a flight, then take command. Cross the Atlantic to Dublin by night, or hop from Dublin to London by day. The wind is a real forecast and everything else is simulated.</p>
 </div>
+<style>
+.home{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:600;font-size:16px;text-decoration:none}
+.pane[hidden]{display:none!important}.nx{margin:22px 0 0;text-align:center}.nx .btn{display:inline-flex;align-items:center;min-height:48px;text-decoration:none}
+</style>
 <nav id="jump" aria-label="Sections"><a href="#tunnel" class="hot">Tunnel</a><a href="#aero">Aero</a><a href="#plan">Plan</a><a href="#calls">Emergencies</a><a href="#flight">Fly it</a></nav>
 
 <style>
@@ -56,10 +61,11 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 @media(min-width:760px){#tun{height:440px}.hud b{font-size:26px}}
 @media(min-width:960px){.tcard{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:24px;padding-bottom:10px}.tcard .stick{align-self:start;top:10px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}#tun{height:500px}}
 </style>
+<div class="pane">
 <h2 class="gh" id="tunnel">Wind tunnel</h2>
 <section class="card tcard">
   <div class="stick">
-    <div id="tun" class="stage"><canvas id="gl" role="img" aria-label="3D airliner in a wind tunnel. Drag to turn it."></canvas><div id="nogl">The 3D view needs WebGL. The numbers and charts below still work.</div>
+    <div id="tun" class="stage"><canvas id="gl" role="img" aria-label="3D airliner in a wind tunnel. Drag to turn it."></canvas><div id="nogl">The 3D view needs WebGL. The numbers and charts still work.</div>
       <span class="cap" id="hint">Drag to rotate</span>
       <div class="lb" id="lbL"></div><div class="lb" id="lbW"></div><div class="lb" id="lbD"></div>
       <div class="ramp" aria-hidden="true">Slow<i></i>Fast</div>
@@ -89,6 +95,10 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 .ch{padding:14px 0;border-top:.5px solid var(--sep)}.ch:first-child{border-top:0}.ch h3{margin:0 0 6px;font-size:17px;font-weight:600}.ch canvas{width:100%;height:200px;display:block}.ch p{margin:6px 0 0;font-size:14px;color:var(--mut)}
 @media(min-width:900px){.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.ch{border-top:0}}
 </style>
+<p class="nx"><a class="btn" href="#aero">Next: Aero analysis →</a></p>
+</div>
+
+<div class="pane">
 <h2 class="gh" id="aero">Aero analysis</h2>
 <section class="card"><div class="cg">
   <div class="ch"><h3>Lift against angle</h3><canvas id="cLift" role="img" aria-label="Lift against angle of attack, rising until the wing stalls"></canvas><div class="lg"><span><i class="k-b"></i>Your flaps</span><span id="upK"><i class="k-m"></i>Flaps up</span></div><p id="pLift"></p></div>
@@ -105,6 +115,10 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 .best{padding:12px 0 14px;font-size:16px;color:var(--mut);display:flex;flex-direction:column;gap:10px;align-items:flex-start;border-top:.5px solid var(--sep)}.best b{color:var(--tx)}
 #cSec{width:100%;height:200px;display:block}.pd{padding:14px 0 10px}.pd h3{margin:0 0 6px;font-size:17px;font-weight:600}
 </style>
+<p class="nx"><a class="btn" href="#plan">Next: Flight plan →</a></p>
+</div>
+
+<div class="pane">
 <h2 class="gh" id="plan">Flight plan</h2>
 <section class="card">
   <div class="seg legs" role="group" aria-label="Choose a flight"><button data-l="atl" class="on" aria-pressed="true">New York to Dublin</button><button data-l="lon" aria-pressed="false">Dublin to London</button></div>
@@ -129,6 +143,10 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 .bar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden}.bar span{display:block;height:100%;width:0;border-radius:3px;background:color-mix(in srgb,var(--mut) 60%,transparent)}.op.you .bar span{background:var(--acc)}.op .bar{align-self:center}
 .dt{font-size:17px;font-weight:600;margin:18px 0 4px}.lnk{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:600;font-size:16px;text-decoration:none}
 </style>
+<p class="nx"><a class="btn" href="#calls">Next: Real emergencies →</a></p>
+</div>
+
+<div class="pane">
 <h2 class="gh" id="calls">Real emergencies</h2>
 <section class="card" id="scn" aria-live="polite"></section>
 <p class="foot">Four times a jet lost its engines and everyone aboard survived. The simulator replays each choice with a simple glide model in still air and approximate distances. It tests the decision, not the exact flight.</p>
@@ -168,6 +186,10 @@ html.flyfull{overflow:hidden}
 @media(orientation:landscape) and (max-height:600px){#fcard.full #fstage{height:calc(100vh - 130px);height:calc(100dvh - 130px)}#fcard.full.ask .rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}}
 @media(min-width:960px){#fcard.full #fstage{height:calc(100vh - 230px);height:calc(100dvh - 230px)}#fcard.full .rgrid>div:first-child{top:10px}}
 </style>
+<p class="nx"><a class="btn" href="#flight">Next: Take command →</a></p>
+</div>
+
+<div class="pane">
 <h2 class="gh" id="flight">Take command</h2>
 <section class="card" id="fcard">
   <div id="legF"><div class="seg legs" role="group" aria-label="Choose a flight"><button data-l="atl" class="on" aria-pressed="true">New York to Dublin</button><button data-l="lon" aria-pressed="false">Dublin to London</button></div></div>
@@ -203,6 +225,8 @@ html.flyfull{overflow:hidden}
   <div class="row"><label for="evFo" id="evFl">Fog in Dublin</label><input type="checkbox" role="switch" id="evFo" class="sw" checked></div>
 </section>
 <p class="foot" id="ftF"></p>
+</div>
+
 <p class="foot" style="text-align:center;margin-top:22px">Educational sandbox. A simplified model of a fictional jet, not for real flight planning. <a class="lnk" style="font-size:14px;min-height:0" href="../downforce-racing/index.html" target="_blank" rel="noopener">See Downforce Racing, the Formula 1 version</a></p>
 </div>
 
@@ -727,7 +751,7 @@ function callList(){CG.k=null;$('scn').innerHTML=Object.entries(CALLS).map(([k,z
 function callOpen(k){const z=CALLS[k];Object.assign(CG,{k,o:z.o(z),you:-1,t:0,i:0,go:false,all:false});
   $('scn').innerHTML='<h3 tabindex="-1" id="cgH">'+z.t+'</h3><p class="meta">'+z.m+'</p><canvas id="cg" role="img" aria-label="Side view of the glide"></canvas><p style="margin-top:12px">'+z.b+'</p><div class="dt" id="cgQ">'+z.q+'</div><div id="cgO" class="opt">'+CG.o.map((o,i)=>'<button data-i="'+i+'">'+o.n+'<small>'+o.s+'</small></button>').join('')+'</div><div class="btns" style="padding-bottom:16px"><button class="btn" id="cgB">Back to all four</button></div>';
   document.querySelectorAll('#cgO button').forEach(b=>b.onclick=()=>{CG.you=+b.dataset.i;CG.i=CG.you;CG.t=reduce?1:0;CG.go=true;document.querySelectorAll('#cgO button').forEach(q=>q.disabled=true);if(reduce)callDone();$('cg').scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})});
-  $('cgB').onclick=()=>{callList();$('calls').scrollIntoView({block:'start'})};$('cgH').focus({preventScroll:true});callDraw();$('calls').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}
+  $('cgB').onclick=()=>{callList();into('calls').scrollIntoView({block:'start'})};$('cgH').focus({preventScroll:true});callDraw();into('calls').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}
 function callDone(){const z=CALLS[CG.k];CG.go=false;CG.all=true;$('cgQ').textContent=CG.you===z.best?'That\u2019s the best of these options':'How each choice works out in the simulator';$('cgO').className='';
   $('cgO').innerHTML=CG.o.map((o,i)=>'<div class="op'+(i===CG.you?' you':'')+'"><div class="on"><span class="dot" style="margin:0;background:'+OC[i]+'"></span><span>'+o.n+'</span>'+(i===CG.you?'<i>Your call</i>':'')+(i===z.best?'<i class="b">Best</i>':'')+(i===z.crew?'<i>The crew</i>':'')+'</div><b></b><em>'+z.say(o.h,o)+'</em></div>').join('')+'<div class="dt">What really happened</div><p style="margin:0 0 4px">'+z.r+'</p><a class="lnk" href="'+z.src+'" target="_blank" rel="noopener">'+(z.src.includes('wikipedia')?'Read more on Wikipedia':'Read the official report')+'</a>';callDraw()}
 const OC=['#ff8f5a','#59b2ff','#ffd24a','#5fe08c'];
@@ -869,7 +893,7 @@ function step(dt){if(!RC.play||RC.wait||!RC.seen||!RC.r.length)return;const L=at
     if(L.x>M.D/2&&L.ph==='fly')once('half','Halfway. '+tn(L.fuel)+' of fuel left.');if(L.ph==='hold')once('hold','Joining the queue above '+M.leg.to+'.');if(e.fog&&RC.t>e.fog.t*60&&L.ph!=='done')once('lift',M.leg.ap+' says the fog is lifting.');if(L.ph==='div')once('div','That\u2019s all the fuel we can spare. We\u2019re going to '+M.leg.alt+'.');else if(L.left<100&&L.ph==='fly')once('down','Starting down. Cabin crew are getting ready.');if(L.ph==='done')once('end','Welcome to '+(r.div?M.leg.alt:M.leg.to)+', captain.')}
   if(RC.t>=RC.end){RC.t=RC.end;RC.play=false;RC.done=true;fnote('');if(RC.me>=0)once('end','Welcome to '+(r.div?M.leg.alt:M.leg.to)+', captain.')}draw()}
 $('board').innerHTML=[0,1,2].map(i=>'<div class="rr" id="r'+i+'"><span class="po num"></span><b class="bdg c'+i+'">'+AB[i]+'</b><div class="ti"><div class="tn num"></div><div class="bar"><span></span></div></div><span class="gp num"></span></div>').join('');
-$('fPlay').onclick=()=>{if(RC.wait)return;if(RC.done)build(true);RC.play=!RC.play;if(RC.play&&RC.t===0&&!$('fcard').classList.contains('full')){const r=$('fcard').getBoundingClientRect();if(r.top<0||$('fstage').getBoundingClientRect().bottom>innerHeight*.8)$('flight').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}draw()};
+$('fPlay').onclick=()=>{if(RC.wait)return;if(RC.done)build(true);RC.play=!RC.play;if(RC.play&&RC.t===0&&!$('fcard').classList.contains('full')){const r=$('fcard').getBoundingClientRect();if(r.top<0||$('fstage').getBoundingClientRect().bottom>innerHeight*.8)into('flight').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}draw()};
 $('fScr').oninput=e=>{RC.t=e.target.value/1000*RC.end;RC.done=RC.t>=RC.end;RC.pj=0;draw()};
 document.querySelectorAll('#fRate button').forEach(b=>b.onclick=()=>{RC.rate=+b.dataset.r;press('#fRate button',x=>x===b);if(!RC.wait&&!RC.done)fnote()});
 const pickSync=()=>press('#pickS button',b=>+b.dataset.me===RC.me);document.querySelectorAll('#pickS button').forEach(b=>b.onclick=()=>{RC.me=+b.dataset.me;pickSync();build(true);save()});
@@ -961,9 +985,9 @@ const viewSync=()=>{const m=!(SK.ok&&RC.view==='3d');$('fstage').classList.toggl
 document.querySelectorAll('#fView button').forEach(b=>b.onclick=()=>{RC.view=b.dataset.v;viewSync()});
 
 /* ---------- choosing a flight ---------- */
-const FOOT={atl:['The trip is 2,755 nautical miles, about 5,100 km, and all miles in the plan and the flight are nautical. Cost is fuel at &euro;0.82 a kilo plus &euro;48 for every minute in the air. Higher is thriftier once the jet has burned off some weight, but too high too soon and it can&rsquo;t climb. Extra fuel costs fuel to carry, so it only pays off if something goes wrong. The real wind is forecast at three heights between 30,000 and 39,000 feet and estimated below that. The storm, the wind shift and the fog in the flight are invented, even on a real-wind day.','All three leave New York together, each with its plan from above. The lowest trip cost wins, not the first to land. The computer flies the ones you don&rsquo;t command. Save fuel is Mach 0.75 and Hurry is Mach 0.83. A rough ride adds &euro;1,800 for checks. A diversion adds &euro;9,500 for coaches and a delayed return flight. Land with less than 1.2 tonnes and you&rsquo;ve declared a fuel emergency, which puts you last. Real crews give storms about 20 miles of room, and none would gamble on a gap.'],lon:[
+const FOOT={atl:['The trip is 2,755 nautical miles, about 5,100 km, and all miles in the plan and the flight are nautical. Cost is fuel at &euro;0.82 a kilo plus &euro;48 for every minute in the air. Higher is thriftier once the jet has burned off some weight, but too high too soon and it can&rsquo;t climb. Extra fuel costs fuel to carry, so it only pays off if something goes wrong. The real wind is forecast at three heights between 30,000 and 39,000 feet and estimated below that. The storm, the wind shift and the fog in the flight are invented, even on a real-wind day.','All three leave New York together, each with its plan from the Plan tab. The lowest trip cost wins, not the first to land. The computer flies the ones you don&rsquo;t command. Save fuel is Mach 0.75 and Hurry is Mach 0.83. A rough ride adds &euro;1,800 for checks. A diversion adds &euro;9,500 for coaches and a delayed return flight. Land with less than 1.2 tonnes and you&rsquo;ve declared a fuel emergency, which puts you last. Real crews give storms about 20 miles of room, and none would gamble on a gap.'],lon:[
   'The trip is 243 nautical miles, about 450 km, and all miles in the plan and the flight are nautical. Cost is fuel at \u20ac0.82 a kilo plus \u20ac48 for every minute in the air. The jet is climbing or coming down for most of it, so your cruise height makes only a small difference. Extra fuel costs very little to carry this far, and it buys waiting time at Heathrow. The wind is read off the same real forecast as the Atlantic, so it is coarse at this scale. The storm, the busy sky and the fog are invented.',
-  'All three leave Dublin together, each with its plan from above. The lowest trip cost wins, not the first to land. The computer flies the ones you don\u2019t command. Save fuel is Mach 0.70 and Hurry is Mach 0.81. A rough ride adds \u20ac1,800 for checks. A diversion to Birmingham adds \u20ac6,500 for coaches and a late flight home. Land with less than 1,200 kg and you\u2019ve declared a fuel emergency, which puts you last. Real crews would give a storm more room than this, and none would gamble on a gap.']};
+  'All three leave Dublin together, each with its plan from the Plan tab. The lowest trip cost wins, not the first to land. The computer flies the ones you don\u2019t command. Save fuel is Mach 0.70 and Hurry is Mach 0.81. A rough ride adds \u20ac1,800 for checks. A diversion to Birmingham adds \u20ac6,500 for coaches and a late flight home. Land with less than 1,200 kg and you\u2019ve declared a fuel emergency, which puts you last. Real crews would give a storm more room than this, and none would gamble on a gap.']};
 function legText(){const g=M.leg,l=g.id==='lon';document.querySelectorAll('.legs button').forEach(b=>{const on=b.dataset.l===g.id;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('ftP').innerHTML=FOOT[g.id][0];$('ftF').innerHTML=FOOT[g.id][1];setTxt('qEl','To '+g.to);setTxt('evWl',l?'Busy sky on the climb':'Jet stream shifts');setTxt('evFl',g.fog);
   $('atl').setAttribute('aria-label','Map of '+(l?'the Irish Sea, Wales and England with the wind':'the North Atlantic with the jet stream')+' and three routes from '+g.from+' to '+g.to);$('fmap').setAttribute('aria-label','Map of the flight from '+g.from+' to '+g.to+' with the three jets')}
 function useLeg(id,quiet){if(id===M.leg.id&&!quiet)return;PLANS[M.leg.id]=STR.map(p=>({...p}));M.setLeg(id);PLANS[id].forEach((p,i)=>STR[i]={...p});bestP=null;PR=[];legText();wxNote();if(!quiet)renderPlans()}
@@ -985,11 +1009,15 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);new 
 try{restore(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 callList();readS();legText();wxNote();renderPlans();drawPlan();initGL();ready=true;viewSync();liveWind();
 try{self.claude?.hot?.ready?.(d=>{if(d&&d.s){restore(d);bestP=null;readS();legText();wxNote();renderPlans()}})}catch(e){}
-document.querySelectorAll('#jump a').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.hash.slice(1)).scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})});
-{const links=[...document.querySelectorAll('#jump a')],nav=$('jump');let tick=0,last;
-const spy=()=>{tick=0;const line=nav.getBoundingClientRect().bottom+40,end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;let cur=links[0],best=-1e9;links.forEach(a=>{const r=$(a.hash.slice(1)).getBoundingClientRect();if(r.top<=line&&r.top>best){best=r.top;cur=a}});if(end&&scrollY>0)cur=links[links.length-1];
-if(cur!==last){last=cur;links.forEach(a=>{a.classList.toggle('hot',a===cur);a===cur?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')});nav.scrollTo({left:cur.offsetLeft-nav.offsetLeft-24,behavior:reduce?'auto':'smooth'})}};
-addEventListener('scroll',()=>{if(!tick)tick=requestAnimationFrame(spy)},{passive:true});addEventListener('resize',spy);spy()}
+/* one section shows at a time. openPane brings up the one an element belongs to */
+const PANES=[...document.querySelectorAll('.pane')],TABS=[...document.querySelectorAll('#jump a')];
+function paneMark(p){TABS.forEach(a=>{const on=p.contains($(a.hash.slice(1)));a.classList.toggle('hot',on);on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');if(on){const n=$('jump');n.scrollTo({left:a.offsetLeft-n.offsetLeft-24,behavior:'instant'})}})}
+function openPane(el){const p=el.closest('.pane');if(!p||!p.hidden)return;PANES.forEach(z=>z.hidden=z!==p);paneMark(p);redraw()}
+function into(id){openPane($(id));return $(id)}
+document.querySelectorAll('#jump a,.nx a').forEach(a=>a.onclick=e=>{e.preventDefault();into(a.hash.slice(1));try{history.replaceState(null,'',a.hash)}catch(_){}
+  const y=document.querySelector('.top').getBoundingClientRect().bottom+scrollY;if(scrollY>y)scrollTo({top:y,behavior:'instant'})});
+PANES.forEach((p,i)=>p.hidden=i>0);paneMark(PANES[0]);
+{const h=()=>{const t=TABS.find(a=>a.hash===location.hash);if(t)into(t.hash.slice(1))};setTimeout(h,0);addEventListener('hashchange',h)}
 {const c=$('fcard'),b=$('fFull');let y=0;const full=on=>{if(on)y=scrollY;c.classList.toggle('full',on);document.documentElement.classList.toggle('flyfull',on);b.textContent=on?'Done':'Full screen';b.setAttribute('aria-pressed',on);if(on)c.scrollTop=0;else scrollTo({top:y,behavior:'instant'});draw()};
 b.onclick=()=>full(!c.classList.contains('full'));addEventListener('keydown',e=>{if(e.key==='Escape'&&c.classList.contains('full'))full(false)})}
 if(self.IntersectionObserver){const w=(id,f,m)=>new IntersectionObserver(e=>f(e[e.length-1].isIntersecting),{rootMargin:m||'0px'}).observe($(id));w('tun',v=>vis.tun=v);w('atl',v=>vis.atl=v);RC.seen=false;w('fcard',v=>RC.seen=v);w('fcard',v=>{if(v)initSky()},'600px')}else{vis.atl=true;initSky()}

@@ -12,6 +12,8 @@
          font-family: 'Share Tech Mono', monospace; min-height: 100vh; padding: 28px 16px 56px; }
   header { text-align: center; margin-bottom: 28px; }
   h1 { font-family: 'Press Start 2P', monospace; font-size: clamp(22px, 5vw, 38px); color: var(--accent); text-shadow: 0 0 18px #39ff1488; }
+  .home { display: flex; width: max-content; align-items: center; min-height: 44px; margin: -14px 0 6px; color: var(--accent2); text-decoration: none; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; } .card { padding: 13px !important; } .card h2 { font-size: 10.5px !important; } }
   header p { color: var(--dim); margin-top: 12px; }
   main { max-width: 1040px; margin: 0 auto; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
@@ -33,6 +35,7 @@
 </head>
 <body>
 <header>
+  <a class="home" href="../portfolio/more.html#games-hub">← Portfolio</a>
   <h1>GAMES HUB</h1>
   <p>Pick a game. Your best scores and wins are saved in this browser.</p>
 </header>

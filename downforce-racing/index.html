@@ -6,8 +6,8 @@
 <title>Downforce Racing</title>
 <meta name="claude:search" content="An interactive Formula 1 race engineering simulator in the browser, styled like an iPhone app. Set wing angles and ride height, test a 3D car in a virtual wind tunnel, see lap telemetry and plan pit stops. Then run a 3D night race from the pit wall: control one of three cars, set its pace, call its stops and answer a surprise safety car and a rain shower, with a debrief showing what each call would have given and synthesised engine, rain, crowd and radio sound. A Retro view shows the race in late-1990s console style, with several camera angles and live engineering readouts. A ghost lap runs your setup against a baseline setup and shows the time gained or lost at each turn. Seven races start from real 2026 pit decisions and compare your call with what the team did. Similar to an F1 manager game or strategy sandbox.">
 <style>
-:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--tx:#000;--mut:#6c6c70;--sep:#e5e5ea;--sep2:#d1d1d6;--fill:#7878801f;--acc:#007aff;--blue:#007aff;--orange:#ff9500;--green:#34c759;--red:#ff3b30;--purple:#af52de}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#fff;--mut:#98989f;--sep:#38383a;--sep2:#2c2c2e;--fill:#7878805c;--acc:#0a84ff;--blue:#0a84ff;--orange:#ff9f0a;--green:#30d158;--red:#ff453a;--purple:#bf5af2}}
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--tx:#000;--mut:#6c6c70;--sep:#e5e5ea;--sep2:#d1d1d6;--fill:#7878801f;--acc:#0062cc;--onacc:#fff;--blue:#007aff;--orange:#ff9500;--green:#34c759;--red:#ff3b30;--purple:#af52de}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#fff;--mut:#aeaeb4;--sep:#38383a;--sep2:#2c2c2e;--fill:#7878805c;--acc:#6cb6ff;--onacc:#00132b;--blue:#0a84ff;--orange:#ff9f0a;--green:#30d158;--red:#ff453a;--purple:#bf5af2}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-text-size-adjust:100%;padding:max(12px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
 .wrap{max-width:1160px;margin:0 auto}.num{font-variant-numeric:tabular-nums}
@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,B
 .top{margin:14px 4px 18px}
 .top h1{margin:0;font-size:2.15rem;letter-spacing:-.03em;font-weight:700;line-height:1.1}
 .top p{margin:6px 0 0;color:var(--mut);font-size:15px}
-#jump{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 20px 4px;scrollbar-width:none}#jump::-webkit-scrollbar{display:none}#jump a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);color:var(--acc);font-size:16px;font-weight:600;text-decoration:none}#jump a.hot{background:var(--acc);color:#fff}
+#jump{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 20px 4px;scrollbar-width:none}#jump::-webkit-scrollbar{display:none}#jump a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);color:var(--acc);font-size:16px;font-weight:600;text-decoration:none}#jump a.hot{background:var(--acc);color:var(--onacc)}
 .gh{scroll-margin-top:10px;margin:22px 4px 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:8px}
 .card{background:var(--card);border-radius:14px;padding:0 16px 4px;overflow:visible}
 .foot{color:var(--mut);font-size:13px;margin:8px 6px 0}
@@ -36,7 +36,7 @@ select{-webkit-appearance:none;appearance:none;background:url("data:image/svg+xm
 select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:2px}
 .btn{border:0;background:var(--fill);color:var(--acc);font:inherit;font-size:16px;font-weight:600;min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer;transition:transform .15s ease-out,opacity .15s}
 .btn:active{transform:scale(.97);opacity:.8}
-.btn.pri{background:var(--acc);color:#fff}
+.btn.pri{background:var(--acc);color:var(--onacc)}
 .btns{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
 
 .seg{display:flex;background:var(--fill);border-radius:10px;padding:2px;gap:2px;margin:12px 0 2px}
@@ -49,6 +49,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .k-b{background:var(--blue)}.k-o{background:var(--orange)}.k-g{background:var(--green)}.k-p{background:var(--purple)}.k-r{background:var(--red)}
 </style>
 <div class="top">
+  <a class="home" href="../portfolio/more.html#downforce-racing">← Portfolio</a>
   <h1>Downforce Racing</h1>
   <p>Test a Formula 1 car in a virtual wind tunnel, then run the race from the pit wall. All numbers are simulated.</p>
 </div>
@@ -77,7 +78,12 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 @media(min-width:760px){#tun{height:440px}.hud b{font-size:26px}}
 @media(min-width:960px){.tcard{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:24px;padding-bottom:10px}.stick{align-self:start;position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}#tun{height:470px}}
 </style>
+<style>
+.home{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:600;font-size:16px;text-decoration:none}
+.pane[hidden]{display:none!important}.nx{margin:22px 0 0;text-align:center}.nx .btn{display:inline-flex;align-items:center;min-height:48px;text-decoration:none}
+</style>
 <nav id="jump" aria-label="Sections"><a href="#tunnel" class="hot">Tunnel</a><a href="#aero">Aero</a><a href="#telemetry">Lap</a><a href="#strategy">Strategy</a><a href="#calls">Calls</a><a href="#race">Race</a></nav>
+<div class="pane">
 <div class="gh" id="tunnel">Wind tunnel</div>
 <section class="card tcard">
   <div class="stick">
@@ -123,6 +129,10 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .ch p{margin:6px 0 0;font-size:13px;color:var(--mut)}
 @media(min-width:900px){.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.ch{border-top:0}}
 </style>
+<p class="nx"><a class="btn" href="#aero">Next: Aero analysis →</a></p>
+</div>
+
+<div class="pane">
 <div class="gh" id="aero">Aero analysis</div>
 <section class="card"><div class="cg">
   <div class="ch"><h3>Forces vs speed</h3><canvas id="cForce"></canvas>
@@ -151,6 +161,10 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .scrub input{flex:1}
 @media(min-width:760px){.tel{grid-template-columns:repeat(6,1fr)}.tel>div+div{border-left:.5px solid var(--sep)!important}.tw{display:grid;grid-template-columns:1fr 1fr;gap:14px}#map{height:290px}#spd{margin-top:0;height:290px}}
 </style>
+<p class="nx"><a class="btn" href="#telemetry">Next: A lap →</a></p>
+</div>
+
+<div class="pane">
 <div class="gh" id="telemetry">Telemetry</div>
 <section class="card">
   <div class="lapbig"><b class="num" id="lapT">0:00.000</b><span class="chip" id="lapD"></span><span class="chip num" id="topS"></span></div>
@@ -195,6 +209,10 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .best b{color:var(--tx)}
 @media(min-width:900px){.sgw{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}}
 </style>
+<p class="nx"><a class="btn" href="#strategy">Next: Pit stop strategy →</a></p>
+</div>
+
+<div class="pane">
 <div class="gh" id="strategy">Pit stop strategy</div>
 <section class="card">
   <div class="seg tabs" id="tabs" role="group" aria-label="Strategy to edit"><button class="on">Strategy A</button><button>Strategy B</button><button>Strategy C</button></div>
@@ -228,7 +246,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .wh{display:flex;align-items:center;gap:12px;margin-bottom:12px}.wh>b{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px;color:#000}.wh>b.c0{color:#fff}
 .wh>div{flex:1;min-width:0}.wh strong{display:block;font-size:22px;line-height:1.15;letter-spacing:-.02em}.wh span{font-size:14px;color:var(--mut);display:block;line-height:1.3}.wh .ga{flex:none;display:flex;align-items:center;gap:9px;text-align:left}.wh .ga span b{display:block;color:var(--tx);font-size:14px}
 .tyb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tyb button{border:0;background:var(--fill);color:var(--tx);font:inherit;font-size:16px;font-weight:600;min-height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:6px;transition:background .15s ease-out,transform .15s ease-out}.tyb button:active{transform:scale(.97)}.tyb button:disabled{opacity:.4}
-.tyb button.on{background:var(--acc);color:#fff}.tyb span{text-align:left;line-height:1.2}.tyb small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+.tyb button.on{background:var(--acc);color:var(--onacc)}.tyb span{text-align:left;line-height:1.2}.tyb small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
 .pip{flex:none;width:26px;height:26px;border-radius:50%;border:4px solid;background:#141417;color:#fff;font-style:normal;font-size:11px;font-weight:800;display:grid;place-items:center}
 .nx{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut);min-height:44px;margin-top:4px}.lk{border:0;background:none;color:var(--acc);font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer;white-space:nowrap}
 #wall .pl{margin:14px 0 8px}
@@ -285,10 +303,17 @@ html.racefull{overflow:hidden}
 #deb .real{font-size:16px;line-height:1.4;color:var(--tx);margin:4px 0 2px}#deb .rlk{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:600;font-size:16px;text-decoration:none}
 .rr .tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
+<p class="nx"><a class="btn" href="#calls">Next: Real calls from 2026 →</a></p>
+</div>
+
+<div class="pane">
 <div class="gh" id="calls">Real calls from 2026</div>
 <section class="card" id="scn" aria-live="polite"></section>
 <p class="foot">Seven moments when a 2026 race turned on a pit call. The simulator uses its own circuit and equal cars, so it tests the decision, not the real race. They come from the 2026 Formula 1 season.</p>
+<p class="nx"><a class="btn" href="#race">Next: The race →</a></p>
+</div>
 
+<div class="pane">
 <div class="gh" id="race">The race</div>
 <section class="card" id="raceCard">
   <div class="rhead"><b class="num" id="rLap">Lap 1</b><em id="rSC" hidden>Safety car</em><em id="rWX" hidden>Rain</em><span class="num" id="rClock">0:00:00.0</span><button type="button" id="rFull" aria-pressed="false">Full screen</button></div>
@@ -329,7 +354,8 @@ html.racefull{overflow:hidden}
   <div class="row swr2"><label for="rnSw">Rain shower</label><input type="checkbox" role="switch" id="rnSw" class="sw" checked></div>
   <div id="rNote">45 times real speed</div>
 </section>
-<p class="foot">Each car starts with its strategy from above, and all three use your setup. The computer runs the cars you don&rsquo;t control. Pushing gains about half a second a lap but wears tyres 75% faster. Saving loses 0.4 seconds and nearly halves the wear. Under the safety car everyone laps slower and closes up, and a stop costs 12 seconds instead of 22. Cars don&rsquo;t otherwise hold each other up. Rain makes everyone slower. On a soaked track dry tyres lose about 10 seconds a lap to wets, on a dry one wets lose 4.5, and they swap over when the track is about 45% wet. The radar can be wrong by a lap or two. Retro view shows highlights: on board for the big moments, fast-forward in between. The numbers on screen come from the same model as the rest of the page, for the car you are looking at. The ghost lap runs your setup against your baseline for one clean lap, with the same tyres and fuel. The strategy table above never includes the weather, the safety car or your calls.</p>
+<p class="foot">Each car starts with its plan from the Strategy tab, and all three use your setup. The computer runs the cars you don&rsquo;t control. Pushing gains about half a second a lap but wears tyres 75% faster. Saving loses 0.4 seconds and nearly halves the wear. Under the safety car everyone laps slower and closes up, and a stop costs 12 seconds instead of 22. Cars don&rsquo;t otherwise hold each other up. Rain makes everyone slower. On a soaked track dry tyres lose about 10 seconds a lap to wets, on a dry one wets lose 4.5, and they swap over when the track is about 45% wet. The radar can be wrong by a lap or two. Retro view shows highlights: on board for the big moments, fast-forward in between. The numbers on screen come from the same model as the rest of the page, for the car you are looking at. The ghost lap runs your setup against your baseline for one clean lap, with the same tyres and fuel. The table in the Strategy tab never includes the weather, the safety car or your calls.</p>
+</div>
 
 <p class="foot" style="text-align:center;margin-top:22px">Educational sandbox. A simplified model with made-up numbers, not real team data. <a href="../jet-propel-air/index.html" style="color:var(--acc);font-weight:600;text-decoration:none;display:inline-block;padding:12px 4px">See Jet Propel Air, the aviation version</a></p>
 </div>
@@ -864,7 +890,7 @@ function leaveScn(){if(!RC.scn)return;RC.keep.st.forEach((x,i)=>STR[i]=x);RC.me=
 function scnDraw(){const b=$('scn'),z=SCN[RC.scn];document.querySelector('.swr').hidden=document.querySelector('.swr2').hidden=!!z;
   if(!z){b.innerHTML=Object.entries(SCN).map(([k,z])=>'<button class="sr" data-k="'+k+'"><span><b>'+z.t+'</b><small>'+ROUND(k)+'. You\u2019re '+z.who[0]+'.</small></span><i aria-hidden="true">\u203a</i></button>').join('');b.querySelectorAll('.sr').forEach(e=>e.onclick=()=>{loadScn(e.dataset.k);$('scnGo').focus({preventScroll:true})});return}
   b.innerHTML='<h3>'+z.t+'</h3><div class="who">'+z.who.map((w,i)=>'<span><b class="c'+i+'">'+AB[i]+'</b>'+w+(i?'':', you')+'</span>').join('')+'</div><p>'+z.b+'</p><div class="bt"><button class="btn pri" id="scnGo">Join on lap '+(z.s-1)+'</button><button class="btn" id="scnNo">Back to all calls</button></div>';
-  $('scnGo').onclick=()=>{if(RC.done||RC.t>RC.join)raceBuild(true);raceStart();$('raceCard').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})};$('scnNo').onclick=leaveScn}
+  $('scnGo').onclick=()=>{if(RC.done||RC.t>RC.join)raceBuild(true);raceStart();into('raceCard').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})};$('scnNo').onclick=leaveScn}
 const scnReal=()=>'<div class="dt">What really happened</div><p class="real">'+SCN[RC.scn].r+'</p>';
 /* a shower: when it starts, how long it lasts and how wet it gets. fs and fk are how wrong the radar is, in laps and in strength */
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1094,7 +1120,7 @@ const ghSame=()=>S.fw===BASE.fw&&S.rw===BASE.rw&&S.ride===BASE.ride;
 function ghText(){
   const same=ghSame(),d=sim.lap-baseSim.lap;$('gBtn').disabled=!GH.on&&(RC.wait||RC.pre>0);
   setTxt('gBtn',GH.on?(GH.done?'Run it again':'Stop'):same?'Load fastest setup':'Ghost lap');
-  $('ghT').innerHTML=GH.on&&!GH.done?'One lap at '+GH.rate+' times real speed. The pale car is your baseline.':same?'Your setup is still the baseline, so there is nothing to compare. Change a wing above, or load the fastest setup.':'Race your setup against a ghost of your baseline and see where the lap time comes from.';
+  $('ghT').innerHTML=GH.on&&!GH.done?'One lap at '+GH.rate+' times real speed. The pale car is your baseline.':same?'Your setup is still the baseline, so there is nothing to compare. Change a wing in the Tunnel tab, or load the fastest setup.':'Race your setup against a ghost of your baseline and see where the lap time comes from.';
   $('gX').hidden=!(GH.on&&GH.done);$('gGo').hidden=same;
 }
 function ghPanel(){
@@ -1121,7 +1147,7 @@ function ghStart(){
   if(RC.wait||RC.pre>0||!RC.cars.length)return;if(!RG.tried)initRaceGL();RC.play=false;if(!GH.on)GH.vw=RC.view;
   const show=RG.ok&&!reduce;Object.assign(GH,{on:true,done:!show,t:show?0:Math.max(sim.lap,baseSim.lap),me:RC.me>=0?RC.me:0,seg:ghSegs(),pop:null,n:0});GH.g=(GH.me+1)%3;
   $('radio').classList.remove('show');$('raceCard').classList.add('ghost');ghState();if(RG.ok){RC.view='retro';viewSync();RG.ghost(true)}ghText();ghPanel();raceDraw();
-  const r=$('rstage').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight*.8)$('raceCard').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
+  openPane($('raceCard'));const r=$('rstage').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight*.8)into('raceCard').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
 }
 function ghEnd(){if(!GH.on)return;GH.on=GH.done=false;if(RG.ok){RG.ghost(false);RC.view=GH.vw;viewSync()}$('raceCard').classList.remove('ghost');ghPanel();ghText();if(RC.cars.length)raceDraw();rnote()}
 function ghFrame(dt){
@@ -1164,7 +1190,7 @@ function raceFrame(dt){
 function raceStart(){SND.gun=-1;if(RC.t===0||RC.t>=RC.end){RC.holdL=-3;RC.hold=0}else RC.holdL=RC.holdL||0;
   if(RC.t>=RC.end&&RC.cars.length)raceBuild(true);RC.counted=false;RC.play=true;RC.now=0;
   if(RC.t===0){RC.pre=reduce?0:3.6;RC.lit=0;if(RC.pre){$('lights').classList.add('show')}else RC.now=1.6;
-    const r=$('raceCard').getBoundingClientRect();if(r.top<0||$('rstage').getBoundingClientRect().bottom>innerHeight*.72)$('raceCard').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}
+  openPane($('raceCard'));const r=$('raceCard').getBoundingClientRect();if(r.top<0||$('rstage').getBoundingClientRect().bottom>innerHeight*.72)into('raceCard').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}
   raceDraw();
 }
 $('board').innerHTML=[0,1,2].map(i=>'<div class="rr" id="r'+i+'"><span class="po num"></span><b class="c'+i+'">'+AB[i]+'</b><div class="ti"><div class="tn num"></div><div class="bar"><span></span></div></div><span class="gp num"></span></div>').join('');
@@ -1180,11 +1206,15 @@ document.querySelectorAll('#rRate button').forEach(b=>b.onclick=()=>{document.qu
 document.querySelectorAll('#rView button').forEach(b=>b.onclick=()=>{if(GH.on){if(b.dataset.v==='retro')return;ghEnd()}RC.view=b.dataset.v;document.querySelectorAll('#rView button').forEach(z=>{z.classList.toggle('on',z===b);z.setAttribute('aria-pressed',z===b)});$('rstage').classList.toggle('gl',RG.ok&&RC.view!=='map');if(RG.setView)RG.setView();raceDraw();save()});
 $('rnSw').onchange=e=>{RC.rnOn=e.target.checked;raceBuild();save()};
 $('scSw').onchange=e=>{RC.scOn=e.target.checked;raceBuild();save()};
-document.querySelectorAll('#jump a').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.hash.slice(1)).scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})});
-{const links=[...document.querySelectorAll('#jump a')],nav=$('jump');let tick=0,last;
-const spy=()=>{tick=0;const line=nav.getBoundingClientRect().bottom+40;let cur=links[0],best=-1e9;links.forEach(a=>{const t=$(a.hash.slice(1)),r=t.getBoundingClientRect();if(t.offsetParent&&r.top<=line&&r.top>best){best=r.top;cur=a}});if(scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=links[links.length-1];
-if(cur!==last){last=cur;links.forEach(a=>{a.classList.toggle('hot',a===cur);a===cur?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')});nav.scrollTo({left:cur.offsetLeft-nav.offsetLeft-24,behavior:'instant'})}};
-addEventListener('scroll',()=>{if(!tick)tick=requestAnimationFrame(spy)},{passive:true});spy()}
+/* one section shows at a time. openPane brings up the one an element belongs to */
+const PANES=[...document.querySelectorAll('.pane')],TABS=[...document.querySelectorAll('#jump a')];
+function paneMark(p){TABS.forEach(a=>{const on=p.contains($(a.hash.slice(1)));a.classList.toggle('hot',on);on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');if(on){const n=$('jump');n.scrollTo({left:a.offsetLeft-n.offsetLeft-24,behavior:'instant'})}})}
+function openPane(el){const p=el.closest('.pane');if(!p||!p.hidden)return;PANES.forEach(z=>z.hidden=z!==p);paneMark(p);resize()}
+function into(id){openPane($(id));return $(id)}
+document.querySelectorAll('#jump a,.nx a').forEach(a=>a.onclick=e=>{e.preventDefault();into(a.hash.slice(1));try{history.replaceState(null,'',a.hash)}catch(_){}
+  const y=document.querySelector('.top').getBoundingClientRect().bottom+scrollY;if(scrollY>y)scrollTo({top:y,behavior:'instant'})});
+PANES.forEach((p,i)=>p.hidden=i>0);paneMark(PANES[0]);
+{const h=()=>{const t=TABS.find(a=>a.hash===location.hash);if(t)into(t.hash.slice(1))};setTimeout(h,0);addEventListener('hashchange',h)}
 {const c=$('raceCard'),b=$('rFull');let y=0;const full=on=>{if(on)y=scrollY;c.classList.toggle('full',on);document.documentElement.classList.toggle('racefull',on);b.textContent=on?'Done':'Full screen';b.setAttribute('aria-pressed',on);if(!on)scrollTo(0,y);else c.scrollTop=0};
 b.onclick=()=>full(!c.classList.contains('full'));addEventListener('keydown',e=>{if(e.key==='Escape'&&c.classList.contains('full'))full(false)})}
 
@@ -2014,7 +2044,7 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resize,120)
 if(self.ResizeObserver)new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(resize,120)}).observe($('tun'));
 try{restore(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 layoutTunnel();initParts();renderStrats();update(true);initGL();ready=true;scnDraw();
-{const hk=()=>{const k=location.hash.replace(/^#call/,'r');if(!SCN[k])return;loadScn(k);let mv=false;['wheel','touchstart','keydown','pointerdown'].forEach(e=>addEventListener(e,()=>mv=true,{once:true,passive:true}));const g=()=>{if(!mv)$('calls').scrollIntoView({block:'start'})};g();[300,900,1800].forEach(t=>setTimeout(g,t))};hk();addEventListener('hashchange',hk)}
+{const hk=()=>{const k=location.hash.replace(/^#call/,'r');if(!SCN[k])return;loadScn(k);let mv=false;['wheel','touchstart','keydown','pointerdown'].forEach(e=>addEventListener(e,()=>mv=true,{once:true,passive:true}));const g=()=>{if(!mv)into('calls').scrollIntoView({block:'start'})};g();[300,900,1800].forEach(t=>setTimeout(g,t))};hk();addEventListener('hashchange',hk)}
 try{self.claude?.hot?.ready?.(d=>{if(d&&d.s){const k=RC.scn;RC.scn=null;restore(d);renderStrats();update(true);if(k)loadScn(k)}})}catch(e){}
 if(self.IntersectionObserver)new IntersectionObserver(e=>seen=e[e.length-1].isIntersecting).observe($('tun'));
 if(reduce&&!GL.ok){for(let i=0;i<110;i++)flowFrame(.02)}

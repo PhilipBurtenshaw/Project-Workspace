@@ -695,3 +695,13 @@
     text-decoration:none;
   }
   .footer-nav a:hover{color:var(--gold);}
+
+  /* ---------- way back, folding parts, and a menu that stays on one line on a phone ---------- */
+  .site-nav .home{display:inline-flex;align-items:center;min-height:44px;font-family:'Space Mono',monospace;font-size:0.8rem;color:var(--vellum);text-decoration:none;white-space:nowrap;}
+  .fold summary{cursor:pointer;min-height:44px;padding:0.7rem 0;color:var(--gold);font-family:'Space Mono',monospace;font-size:0.85rem;}
+  .site-nav a.nav-link{padding-top:0.7rem;padding-bottom:0.7rem;}
+  @media (max-width:760px){
+    .site-nav .wrap{padding:0.3rem 1.2rem 0;gap:0 1.2rem;}
+    .site-nav .nav-links{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;}
+    .site-nav a.nav-link{white-space:nowrap;}
+  }

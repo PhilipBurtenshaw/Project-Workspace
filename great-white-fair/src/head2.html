@@ -13,6 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Federo&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--paper:#fffdf7;--ink:#1c2a3b;--red:#b3261e;--sky:#4d8fcb}
 *{box-sizing:border-box;min-width:0}
@@ -34,6 +35,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <style>
 #intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:linear-gradient(#fffdf700 26%,#fffdf7d9 43%,#fffdf7f7 58%);transition:opacity .7s}
 #intro.off{opacity:0;pointer-events:none}
+#intro .home{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:13px;background:#0b1a2ea8;color:#fff;font-weight:700;text-decoration:none}
+#intro.still{background:linear-gradient(#fffdf700 26%,#fffdf7d9 43%,#fffdf7 58%),url(preview.jpg) center top/auto 60% no-repeat,#fffdf7}
+@media(min-width:900px){#intro.still{background:linear-gradient(90deg,#fffdf7,#fffdf7e6 38%,#fffdf700 72%),url(preview.jpg) center/cover no-repeat}}
 #intro h1{font-size:clamp(40px,11.4vw,76px);line-height:1;color:var(--red);max-width:9em}
 #intro p{margin:10px 0 0;max-width:35em}
 #intro q{font-style:italic}
@@ -44,11 +48,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #intro button:disabled{opacity:.6}
 @media(min-width:900px){#intro{background:linear-gradient(90deg,#fffdf7f5,#fffdf7e6 38%,#fffdf700 72%)}}
 </style>
-<main id="intro">
+<main id="intro" class="still">
+<a class="home" href="../portfolio/index.html#fair">← Portfolio</a>
 <h1>The Great White Fair</h1>
 <p>In 1907 a white city of plaster went up in Ballsbridge for six months. It drew 2.75 million visits, then it was taken down and sold. This rebuilds it from the official plan and the postcards people sent home.</p>
 <p><q>We have a grand time every day at the Exhibition.</q> Written on one of them, 4 July 1907.</p>
-<div><button id="go" class="red" disabled>Raising the dome…</button><button id="goWalk" disabled>Walk in</button><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button><button id="goWords" class="t">Read it in words</button></div>
+<div><button id="go" class="red" disabled>Take the tour</button><button id="goWalk" disabled>Walk in</button><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button><button id="goWords" class="t">Read it in words</button></div>
 </main>
 
 <style>
@@ -80,7 +85,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #nub{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:2px solid #ffffffa0;background:#0b1a2e30}
 #nub i{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:#fffdf7d0}
 #head{max-width:calc(100% - 186px);position:absolute;left:max(12px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));color:#fff;background:#0b1a2ea8;border-radius:13px;padding:5px 11px 6px;font-size:16px;line-height:1.3}
-#head h1{display:block;font:400 20px/1.15 Federo,Georgia,serif}
+#head a{display:inline-flex;align-items:center;min-height:36px;color:#fff;font-weight:700;text-decoration:none}#head h1{display:block;font:400 20px/1.15 Federo,Georgia,serif}
 #top{position:absolute;display:flex;gap:8px;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
 #foot{position:absolute;left:0;right:0;bottom:0;padding:0 0 max(14px,env(safe-area-inset-bottom));display:grid;gap:10px}
 #sw{display:flex;gap:8px;justify-content:center;padding:0 12px;flex-wrap:wrap}
@@ -108,7 +113,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #fade{position:fixed;inset:0;display:grid;place-items:center;color:#f3e2b4;font:400 26px Federo,Georgia,serif;background:#0b1522;opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}
 </style>
 <main id="ui" hidden>
-<div id="head"><h1 id="hT">The Great White Fair</h1><span id="hS">Ballsbridge, Dublin, 1907</span></div>
+<div id="head"><a href="../portfolio/index.html#fair">← Portfolio</a><h1 id="hT">The Great White Fair</h1><span id="hS">Ballsbridge, Dublin, 1907</span></div>
 <div id="top"><button id="bWalk" class="red">Walk</button><button id="more">About</button></div>
 <div id="foot">
 <div id="cardW"><section id="card" hidden aria-live="polite"></section></div>

@@ -22,7 +22,7 @@
   const nav = document.querySelector('[data-nav]');
   if (nav) {
     nav.className = 'site-nav';
-    nav.innerHTML = '<div class="wrap"><a class="brand" href="index.html">Teach <em>Sacra</em></a>' +
+    nav.innerHTML = '<div class="wrap"><a class="home" href="../portfolio/more.html#teach-sacra">← Portfolio</a><a class="brand" href="index.html">Teach <em>Sacra</em></a>' +
       '<nav class="nav-links" aria-label="Site">' +
       PAGES.map(([href, label]) =>
         `<a class="nav-link${href === current ? ' current' : ''}" href="${href}"${href === current ? ' aria-current="page"' : ''}>${label}</a>`).join('') +
@@ -32,9 +32,9 @@
   const foot = document.querySelector('[data-footer]');
   if (foot) {
     foot.className = 'wrap';
-    foot.innerHTML = '<div class="eyebrow">Sources &amp; further reading</div><ul>' +
+    foot.innerHTML = '<details class="fold"><summary>Sources and further reading</summary><ul>' +
       SOURCES.map(s => `<li>${s}</li>`).join('') + '</ul>' +
-      `<p class="note">${NOTE}</p>` +
+      `<p class="note">${NOTE}</p></details>` +
       '<div class="footer-nav">' + PAGES.map(([h, l]) => `<a href="${h}">${l}</a>`).join('') + '</div>';
   }
 })();

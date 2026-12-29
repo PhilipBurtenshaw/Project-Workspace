@@ -30,15 +30,15 @@ anim('lean',8,lambda t,u:{**stand(.6,.10),'PEL':rx(9),'SP':rx(8),'CH':rx(6+1.0*s
 anim('psol',8,lambda t,u:{**stand(.5),**hang,'PEL':rz(2)@ry(4),'SP':rz(-1.6),'CH':br(t),'UAL':[.24,-1,.14],'FAL':[-.34,-.75,.70],'rollL':10,**PS(t),'HDw':look(-2,10+9*sn(t))})
 anim('cane',8,lambda t,u:{**stand(-.4),**hang,'CH':br(t,-3),'UAL':[.40,-1,-.20],'FAL':[-.42,-.70,.55],'HAL':[-.62,-.70,.2],'curlL':40,**CN(0),'HDw':look(-3,-10+10*sn(t))})
 anim('tray',8,lambda t,u:{**stand(.3+.3*sn(t)),'CH':br(t,-3),**TR(t),'HDw':look(-1+2*sn(t),14*sn(t))})
-anim('play',8,lambda t,u:{**stand(.1,.09),'CH':br(t,-4),'UAL':[.55,-.55,.62],'FAL':[-.52,.42,1],'HAL':[-.85,.2,.8],'UAR':[.50,-.60,.45],'FAR':[-.40,.62,1],'HAR':[-.7,.3,.9],'rollL':30,'rollR':10,'curlL':52,'curlR':46,'HDw':look(-1+1.5*sn(2*t),2*sn(t))})
 SH=dict(sit,THL=[.10,-.06,1],THR=[.10,-.06,1],SHL=[.02,-1,.12],SHR=[.02,-1,.04])
 anim('sitM',8,lambda t,u:{**SH,'THL':[.17,-.06,1],'THR':[.17,-.06,1],'PEL':rx(-7),'SP':rx(5),'CH':br(t,4),'UAL':[.22,-1,.26],'FAL':[-.10,-.55,1],'UAR':[.22,-1,.24],'FAR':[-.12,-.55,1],'rollL':75,'rollR':75,'curlL':22,'curlR':22,'HDw':look(-2,14*sn(t))})
 anim('sitL',8,lambda t,u:{**SH,'PEL':rx(-3),'SP':rx(1),'CH':br(t,2),'UAL':[.22,-1,.26],'FAL':[-.50,-.42,1],'HAL':[-1,-.2,.6],'UAR':[.22,-1,.26],'FAR':[-.50,-.36,1],'HAR':[-1,-.1,.6],'rollL':50,'rollR':50,'curlL':34,'curlR':34,'HDw':look(-2,13*sn(t+1))})
-SITS=('sitM','sitL');names=list(A);start={};FR=[]
+SITS=('sitM','sitL');names=list(A);start={};FR=[]   # the band is added at the end, for one figure only
 for n in names:start[n]=[len(FR),len(A[n])];FR+=A[n]
 def hold(J,R,bone,v,f):               # from posed space back to rest space of one bone
     p=fk(J,R);return one((v-p[bone])@R[bone]+J[bone],f,bone)
-STAND=dict(parasol='psol',cane='cane');POSE=['stand','psol']+['stand']*7+['cane']+['stand']*3+['play','stand','tray','stand','stand','stand']
+F0=len(FR)
+STAND=dict(parasol='psol',cane='cane');POSE=['stand','psol']+['stand']*7+['cane']+['stand']*3+['cornet','stand','tray','stand','stand','stand']
 def assemble(r,pose):
     c,J,y0=r['c'],r['J'],r['y0'];P=[p for p in r['P'] if p[1] is not None]
     if c.get('prop') in STAND:
@@ -74,10 +74,12 @@ def assemble(r,pose):
         lods.append(dict(v=v,n=n,w=w,c=cd,s=sh,a=ao,f=f))
     return lods
 if __name__=='__main__':
-    rs=pickle.load(open('/tmp/p07.pkl','rb'));L=[assemble(r,p) for r,p in zip(rs,POSE)];pickle.dump((L,[r['J'] for r in rs],[r['y0'] for r in rs]),open('/tmp/p07l.pkl','wb'))
+    rs=pickle.load(open('/tmp/p07.pkl','rb'));import band;who=[r['c']['n'] for r in rs].index('bandsman');BD=band.make(rs[who]);A.update(BD['anim']);L=[assemble(r,p) for r,p in zip(rs,POSE)];pickle.dump((L,[r['J'] for r in rs],[r['y0'] for r in rs]),open('/tmp/p07l.pkl','wb'))
     blob=b'';meta=[]
     def put(a):
         global blob;o=len(blob);blob+=a.tobytes();blob+=b'\0'*((4-len(blob)%4)%4);return o
+    bs={}
+    for n,q in BD['anim'].items():bs[n]=[len(FR),len(q)];FR+=q
     blob=b'';qo=put(np.round(np.array([[quat(R[b]) for b in B] for R in FR])*32767).astype('<i2'));SEATED=[i for n in SITS for i in range(start[n][0],start[n][0]+start[n][1])]
     PL=[]
     def pal(S):
@@ -89,11 +91,18 @@ if __name__=='__main__':
         return o
     for r,l in zip(rs,L):
         c,J,y0=r['c'],r['J'],r['y0'];K=.1*(.985 if c['sex']=='f' else .985);a=l[1];ft=(a['w'][:,BI['FOL']]+a['w'][:,BI['FOR']])>.5;foot=[]
-        for R in FR:foot.append(round(float((y0-skin(J,R,a['v'][ft],a['w'][ft])[:,1].min())*K),3))
+        for R in (FR if c['n']=='bandsman' else FR[:F0]):foot.append(round(float((y0-skin(J,R,a['v'][ft],a['w'][ft])[:,1].min())*K),3))
         O=[]
         for a in l:
             t=np.argsort(-a['w'],1)[:,:3];tw=np.take_along_axis(a['w'],t,1);tw/=tw.sum(1,keepdims=True);o=np.argsort(a['f'][:,0],kind='stable')
             O.append(dict(nv=len(a['v']),ni=int(a['f'].size),p=put(np.round((a['v']-[0,y0,0])*K*12000).astype('<i2')),r=put(np.round(a['n']*127).astype('i1')),b=put(np.hstack([t,a['c'][:,None]]).astype('u1')),w=put(np.hstack([np.round(np.hstack([tw[:,:2],a['a'][:,None]])*255),pal(a['s'])[:,None]]).astype('u1')),i=put(a['f'][o].astype('<u2'))))
         zs=[fk(J,R)['FOL'][2] for R in FR[start['walk' if c['sex']=='m' or c.get('kid') else 'walkL'][0]:][:16]]
         meta.append(dict(n=c['n'],j=((np.array([J[b] for b in B])-[0,y0,0])*K).round(4).tolist(),y=foot,stride=round(float(2*(zs[0]-zs[8])*K),3),lod=O))
-    d=dict(par=[-1 if PAR[b] is None else BI[PAR[b]] for b in B],anim=start,seated=[start[n] for n in SITS],q=qo,F=len(FR),pal=PL,who=meta,data=base64.b64encode(blob).decode());json.dump(d,open(__file__.replace('\\','/').rsplit('/',3)[0]+'/a/crowd.json','w'),separators=(',',':'));import os;print(len(blob),len(blob)*4//3,len(FR),[m['stride'] for m in meta]);print(start,len(PL))
+    gear={}
+    for g in BD['gear']:
+        n=g['n'];ft=np.array(meta[who]['y'][bs[n][0]:][:bs[n][1]]);T=g['T'].copy()
+        if g['held']:T[:,:,1,3]+=ft[:,None]
+        O=[]
+        for a in g['lod']:O.append(dict(nv=len(a['v']),ni=int(a['f'].size),p=put(np.round(a['v']*12000).astype('<i2')),r=put(np.round(a['n']*127).astype('i1')),b=put(np.hstack([a['b'][:,None],a['b'][:,None]*0,a['b'][:,None]*0,np.zeros((len(a['b']),1))]).astype('u1')),w=put(np.hstack([np.tile([255,0],(len(a['v']),1)),np.full((len(a['v']),1),235),pal(a['s'])[:,None]]).astype('u1')),i=put(a['f'].astype('<u2'))))
+        gear[n]=dict(t=put(T.reshape(-1).astype('<f4')),parts=T.shape[1],lod=O)
+    d=dict(par=[-1 if PAR[b] is None else BI[PAR[b]] for b in B],anim=start,seated=[start[n] for n in SITS],q=qo,F=F0,band=bs,gear=gear,bandsman=who,pal=PL,who=meta,data=base64.b64encode(blob).decode());json.dump(d,open(__file__.replace('\\','/').rsplit('/',3)[0]+'/a/crowd.json','w'),separators=(',',':'));import os;print(len(blob),len(blob)*4//3,len(FR),[m['stride'] for m in meta]);print(start,len(PL))

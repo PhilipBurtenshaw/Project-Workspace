@@ -37,7 +37,7 @@ body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:12p
 #help-box ol{margin:10px 0 10px 18px}#help-box ul{margin:4px 0 4px 16px}
 #help-box li{margin:4px 0}#help-box b{color:var(--glow);font-weight:normal}
 .help-tip{color:var(--amber);border-left:2px solid var(--amber);padding-left:10px;margin:10px 0}
-#help-close{margin-top:8px;padding:8px 16px;background:#0a180a;border:1px solid var(--glow);color:var(--glow);font-family:var(--font);letter-spacing:2px;cursor:pointer}
+#help-more summary{cursor:pointer;color:var(--cyan);padding:12px 0}#help-close{position:sticky;bottom:0;margin-top:8px;min-height:44px;padding:8px 16px;background:#0a180a;border:1px solid var(--glow);color:var(--glow);font-family:var(--font);letter-spacing:2px;cursor:pointer}
 #help-close:hover{background:#123012}
 
 #hdr{display:flex;align-items:center;justify-content:space-between;
@@ -201,7 +201,7 @@ select.ci{padding:3px 4px}
 
 <header id="hdr">
   <div id="hdr-left">
-    <a id="back" href="../portfolio/index.html#radar" title="Back to portfolio">← Portfolio</a>
+    <a id="back" style="display:inline-flex;align-items:center;min-height:36px" href="../portfolio/more.html#irish-atc-simulator" title="Back to portfolio">← Portfolio</a>
     <h1 id="title">⬡ Irish ATC</h1>
     <div id="airport-tabs" role="group" aria-label="Airport view">
 <button class="apt-tab active" type="button" data-apt="ALL" aria-pressed="true" title="All of Ireland" onclick="focusAirport('ALL')">ALL</button>
@@ -227,6 +227,7 @@ select.ci{padding:3px 4px}
     <p>You're the radar controller for Irish airspace, the area inside the dashed line. Aircraft land by themselves. <b>Your job is to stop them getting too close.</b> A shift is two hours on the sim clock, about 12 minutes at 10×.</p>
     <p class="help-tip">Too close means less than 5 nautical miles apart <i>and</i> less than 1,000 ft in height. Amber warns you up to 3 minutes ahead (sim time). Red means it has happened. Tap a warning to pick that aircraft, then change its height or heading.</p>
     <p>Safe landing +10 · warning you cleared +25 · too close −50</p>
+    <details id="help-more"><summary>All the controls</summary>
     <ol>
       <li><b>Pick an aircraft:</b> tap its green arrow on the radar, or its card in the <b>STRIPS</b> list. It turns cyan and its route shows as a dotted line.</li>
       <li><b>Give instructions</b> in the panel:
@@ -242,7 +243,7 @@ select.ci{padding:3px 4px}
       <li><b>Watch the strips:</b> each card shows route, aircraft type, level, target level, speed, heading, squawk and phase (CLIMB, CRUISE, DESCENT).</li>
       <li><b>Filter by airport</b> with the DUB / ORK / SNN… tabs at the top, and follow the radio calls in <b>COMMS</b>.</li>
       <li><b>Control time</b> with the <b>Sim ×</b> slider (1–120×); <b>P</b> or <b>PAUSE</b> pauses. Pick lighter or busier skies with <b>Traffic</b>. The sim pauses itself when you switch tabs.</li>
-    </ol>
+    </ol></details>
     <p><a href="atc-how-it-was-built.html" style="color:var(--cyan)">How this was built →</a></p>
     <button id="help-close" type="button" onclick="closeHelp()">Start controlling</button>
   </div>
