@@ -333,6 +333,7 @@ function createTimeline(map, { onYear, onPause }) {
 
   const ORDER = ['coal', 'gas', 'hydro', 'sea', 'bio', 'battery', 'solar', 'wind'];
   let shown = null, saying = null;
+  const standing = () => show.power ? '' : [show.railway && 'Railways spread, then shrink.', show.wrecks && 'Each gold dot is a ship lost at sea.'].filter(Boolean).join(' ');
   function update() {
     sheet.draw(); drawChart();
     const y = year(), f = totals[y], key = y + '|' + show.railway + show.wrecks + show.power;
@@ -348,7 +349,8 @@ function createTimeline(map, { onYear, onPause }) {
     byId('key').innerHTML = show.power ? Object.entries(KINDS).filter(([k]) => s?.by[k] > 0).sort((a, b) => s.by[b[0]] - s.by[a[0]]).map(([k, [name, colour]]) => `<li><i style="background:${colour}"></i>${name}${solo ? ` <b>${num(s.by[k])}</b>` : ''}</li>`).join('') + '<li class="dc"><i></i>Data centres</li>' : '';
     byId('facts').innerHTML = facts.join('');
     const say = momentFor(y);
-    if (say !== saying) { saying = say; const p = byId('moment'); p.classList.remove('in'); if (say) { p.textContent = say; void p.offsetWidth; p.classList.add('in'); } }
+    const line = say || standing();                 // between events, say what the map is showing instead of leaving a gap
+    if (line !== saying) { saying = line; const p = byId('moment'); p.classList.remove('in', 'still'); if (line) { p.textContent = line; void p.offsetWidth; p.classList.add(say ? 'in' : 'still'); } }
     slider.setAttribute('aria-valuenow', y);
     slider.setAttribute('aria-valuetext', [y, ...facts.map(s => s.replace(/<[^>]+>/g, '')), say].filter(Boolean).join('. '));
     onYear(y);
