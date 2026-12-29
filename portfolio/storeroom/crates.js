@@ -11,7 +11,7 @@ export const SIZES = [
   [2.70, 0.90, 1.20],  // Downforce Racing
   [2.30, 0.95, 1.15],  // Jet Propel Air
   [1.50, 1.50, 1.20],  // Atomarium
-  [1.36, 1.16, 1.05],  // Close Calls
+  [1.36, 1.16, 1.05],  // Space Desk
   [1.16, 1.95, 1.10],  // Teach Sacra
   [1.90, 0.95, 1.05],  // Saggart Weather, Corrected
   [1.30, 1.46, 1.05],  // Games Hub

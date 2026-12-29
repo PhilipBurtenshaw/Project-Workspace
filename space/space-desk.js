@@ -1,6 +1,6 @@
 /* Space Desk: asteroids passing Earth, in 3D.
    build_space_data.py saves NASA/JPL's lists to data/space.json; this file only draws them.
-   If 3D isn't available, the timeline, sizes, list and odds still work. */
+   If 3D isn't available, the timeline, list and odds still work. */
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,7 +8,7 @@ const num = (n, d = 0) => Number(n).toLocaleString('en-IE', { maximumFractionDig
 const DAY = 864e5, HOUR = 36e5, CORAL = '#ff9d76', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-let items = [], pick = null, t = Date.now(), live = true, playing = false, glide = null, filter = 'all', open = false, compare = null;
+let items = [], pick = null, t = Date.now(), live = true, playing = false, glide = null, filter = 'all';
 let first = t - 7 * DAY, last = t + 60 * DAY;
 
 /* ---------- words ---------- */
@@ -34,9 +34,9 @@ const upcoming = () => items.filter(a => a.ms > Date.now());
 
 function choose(a, move) {
   if (!a) return;
-  const same = a === pick; pick = a; compare = a;
+  const same = a === pick; pick = a;
   if (move) { live = false; stop(); glide = calm ? null : { from: t, to: a.ms, at: performance.now() }; if (calm) t = a.ms; }
-  if (!same) { frameFor(a); words(); marks(); sizeWords(); }
+  if (!same) { frameFor(a); words(); marks(); }
   strip();
 }
 function words() {
@@ -45,7 +45,7 @@ function words() {
   $('when').textContent = date(a.ms, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   $('say').textContent = `A ${kind(a)}rock ${soon(a.ms)}.`;
   const gone = a.ms < Date.now(), path = a.moons < 1 ? `${gone ? 'came' : 'comes'} closer than the Moon, ${km(a)} away,` : `${gone ? 'stayed' : 'stays'} ${far(a.moons)},`;
-  $('why').innerHTML = `<b>${esc(a.name)}</b> ${path} moving at ${num(a.kms * 3600)} km/h. It’s ${size(a)}.${a.hazardous ? ' NASA labels it potentially hazardous.' : ''} <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(a.des)}">See its orbit</a>`;
+  $('why').innerHTML = `<b>${esc(a.name)}</b> ${path} moving at ${num(a.kms * 3600)} km/h. It’s <span style="white-space:nowrap"><button class="in" type="button" data-note="size">${size(a)}</button>.</span>${a.hazardous ? ' NASA labels it potentially hazardous.' : ''} <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(a.des)}">See its orbit</a>`;
 }
 function marks() { for (const b of document.querySelectorAll('#list button')) b.setAttribute('aria-current', b.dataset.id === pick?.id); }
 
@@ -162,7 +162,7 @@ function build3d() {
   }
 
   const eye = { yaw: -.2, pitch: .4, goal: null, sun: 0, dist: 30, want: 30, turn: 0 }; let W = 1, H = 1, onScreen = true;
-  function fit() { W = canvas.clientWidth; H = canvas.clientHeight; gl.setSize(W, H, false); cam.aspect = W / H; const wide = W > 820; cam.setViewOffset(W, H, W / 2 - W * (wide ? .67 : .5), H / 2 - H * (wide ? .43 : .57), W, H); dusk(); if (pick) frameFor(pick); }
+  function fit() { if (!canvas.clientWidth) return; W = canvas.clientWidth; H = canvas.clientHeight; gl.setSize(W, H, false); cam.aspect = W / H; const wide = W > 820; cam.setViewOffset(W, H, W / 2 - W * (wide ? .67 : .5), H / 2 - H * (wide ? .43 : .57), W, H); dusk(); if (pick) frameFor(pick); }
   frameFor = a => { const s = clamp(S(Math.max(a.moons, .55)) * 1.12, 6.6, 28), wide = W > 820; eye.want = s / Math.tan(cam.fov * Math.PI / 360) / Math.min(wide ? .8 : 1, (W / H) * (wide ? .62 : .98)); eye.want = clamp(eye.want, 15, 150);
     // Turn so the chosen one is beyond the Earth and to the right, where nothing covers it. The sunlight comes along, so Earth keeps its daylight side to us.
     where(a, live && Math.abs(a.ms - t) < 2 * DAY ? t : a.ms, v); let to = Math.atan2(v.x, v.z) - (wide ? 2.15 : 2.5); to += Math.round((eye.yaw - to) / 6.2832) * 6.2832; if (eye.goal === null) eye.yaw = eye.sun = to; eye.goal = to; };
@@ -231,61 +231,23 @@ function stop() { playing = false; controls(); }
 $('play').onclick = () => { if (!items.length) return; playing = !playing; if (playing) { live = false; glide = null; if (t > last - DAY || t < Date.now() - DAY) t = Date.now(); } controls(); };
 $('now').onclick = () => { stop(); live = true; glide = null; t = Date.now(); choose(upcoming()[0] || pick); controls(); };
 
-/* ---------- to scale, on O'Connell Street ---------- */
-let shown = 0;
-const cv = $('size');
-function sizeWords() { if (!compare || !mid(compare)) return; $('sizeText').textContent = `${compare.name} is ${size(compare)}. ` + (compare.measured ? 'It’s drawn beside things you know, all to the same scale.' : 'The solid rock is the smallest it could be and the outline is the biggest, beside things you know at the same scale.'); if (calm || !shown) shown = compare.max_m; drawSize(); }
-function lump(g, x, y, r, seed) { const k = hash(seed), p = Array.from({ length: 14 }, () => .84 + k() * .16); g.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * 6.2832, b = (i + .5) / 14 * 6.2832, m = p[i % 14], n = (m + p[(i + 1) % 14]) / 2; if (!i) { const z = (p[13] + p[0]) / 2, c = -.5 / 14 * 6.2832; g.moveTo(x + Math.cos(c) * r * z, y + Math.sin(c) * r * z); } g.quadraticCurveTo(x + Math.cos(a) * r * m * 1.05, y + Math.sin(a) * r * m * 1.05, x + Math.cos(b) * r * n, y + Math.sin(b) * r * n); } g.closePath(); }
-function drawSize() {
-  const [g, w, h] = sheet(cv); if (!w || !compare || !shown) return;
-  const D = shown, low = compare.min_m / compare.max_m * D, big = D > 32, floor = h - 40, narrow = w < 600;
-  const need = big ? D * 1.25 + 100 + D * .2 : (narrow ? 15 : 24) + D * 1.5, tall = Math.max(D, big ? 126 : 5.4), k = Math.min(w / need, (floor - 26) / tall), spread = 11 + D + (big ? 150 : 14), ox = Math.max(14, (w - spread * k) / 2), X = m => ox + m * k;
-  let sky = g.createLinearGradient(0, 0, 0, floor); sky.addColorStop(0, '#05070f'); sky.addColorStop(1, '#1d2547'); g.fillStyle = sky; g.fillRect(0, 0, w, floor);
-  const r = hash('stars'); g.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { g.globalAlpha = .2 + r() * .5; g.fillRect(r() * w, r() * floor * .8, 1.4, 1.4); } g.globalAlpha = 1;
-  // Georgian rooftops, 14 m tall
-  const b = hash('street'); g.fillStyle = '#121833'; for (let x = -4 - ox / k; X(x) < w; ) { const bw = 7 + b() * 4, bh = 12 + b() * 5; g.fillStyle = '#121833'; g.fillRect(X(x), floor - bh * k, bw * k + 1, bh * k); g.fillRect(X(x + 1), floor - (bh + 1.6) * k, 1.3 * k, 1.7 * k); if (k > 1.6) for (let c = 0; c < 3; c++) for (let f = 0; f < 4; f++) { g.fillStyle = b() < .32 ? '#ffcf8a70' : '#0a0f22'; g.fillRect(X(x + 1 + c * (bw - 2) / 3), floor - (3 + f * 2.7) * k, 1.1 * k, 1.6 * k); } x += bw; }
-  g.fillStyle = '#0a0e1d'; g.fillRect(0, floor, w, h - floor); g.fillStyle = '#ffffff30'; g.fillRect(0, floor, w, 1);
-  const labels = [], name = (s, x, c) => labels.push([s, x, c]);
-  // person
-  const man = (x) => { const u = k * 1.75; g.fillStyle = '#fff'; g.beginPath(); g.arc(X(x), floor - u * .9, u * .1, 0, 7); g.fill(); g.beginPath(); g.moveTo(X(x) - u * .14, floor - u * .76); g.lineTo(X(x) + u * .14, floor - u * .76); g.lineTo(X(x) + u * .1, floor); g.lineTo(X(x) + u * .02, floor); g.lineTo(X(x), floor - u * .4); g.lineTo(X(x) - u * .02, floor); g.lineTo(X(x) - u * .1, floor); g.fill(); }; man(.8);
-  // double-decker, 11 m
-  const bx = 2.2, L = 11, hh = 4.35; g.fillStyle = '#f2c230'; g.beginPath(); g.roundRect ? g.roundRect(X(bx), floor - (hh + .35) * k, L * k, hh * k, .5 * k) : g.rect(X(bx), floor - (hh + .35) * k, L * k, hh * k); g.fill(); g.fillStyle = '#1b4f9c'; g.fillRect(X(bx), floor - 1.35 * k, L * k, .95 * k); g.fillStyle = '#ffe9b8'; g.fillRect(X(bx + .4), floor - 4.2 * k, (L - .8) * k, .95 * k); g.fillRect(X(bx + .4), floor - 2.6 * k, (L - 2.4) * k, .95 * k); g.fillStyle = '#0c1020'; for (const q of [2, 8.6]) { g.beginPath(); g.arc(X(bx + q), floor - .5 * k, .5 * k, 0, 7); g.fill(); }
-  name(big && k * 11 < 70 ? 'Bus' : 'Bus, 11 m', X(bx + L / 2), '#f6d67a');
-  // the rock, resting on the street
-  const rx = bx + L + 1.5 + D / 2, cx = X(rx), R = D / 2 * k, rl = low / 2 * k;
-  if (!compare.measured) { lump(g, cx, floor - R * .97, R, compare.des); g.fillStyle = '#ff9d7622'; g.fill(); g.setLineDash([5, 5]); g.strokeStyle = CORAL; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); }
-  lump(g, cx, floor - rl * .97, rl, compare.des); const gr = g.createRadialGradient(cx - rl * .4, floor - rl * 1.5, rl * .1, cx, floor - rl, rl * 1.25); gr.addColorStop(0, '#f0d5c4'); gr.addColorStop(.45, '#a07d6c'); gr.addColorStop(1, '#2b1f22'); g.fillStyle = gr; g.fill();
-  g.save(); g.clip(); const cr = hash(compare.des + 'c'); for (let i = 0; i < 16; i++) { const a = cr() * 6.28, d = Math.sqrt(cr()) * rl * .85, s = rl * (.04 + cr() * .13), x = cx + Math.cos(a) * d, y = floor - rl + Math.sin(a) * d; g.fillStyle = '#1c121455'; g.beginPath(); g.ellipse(x, y, s, s * .8, 0, 0, 7); g.fill(); g.strokeStyle = '#ffe3d233'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, s, .2, 2.4); g.stroke(); } g.restore();
-  name(compare.name, cx, CORAL);
-  // jumbo, 71 m, and the Spire, 120 m
-  const jx = rx + D / 2 + 3, J = 71; if (X(jx) < w) { const P = (x, y) => [X(jx + x), floor - y * k]; g.fillStyle = '#dfe7f7'; g.beginPath(); g.moveTo(...P(0, 6)); g.quadraticCurveTo(...P(3, 11), ...P(12, 11.2)); g.quadraticCurveTo(...P(18, 11), ...P(24, 9.6)); g.lineTo(...P(56, 9.4)); g.lineTo(...P(66, 19)); g.lineTo(...P(71, 19)); g.lineTo(...P(66.5, 8)); g.quadraticCurveTo(...P(58, 3.6), ...P(46, 3)); g.lineTo(...P(8, 3)); g.quadraticCurveTo(...P(1, 3.2), ...P(0, 6)); g.fill(); g.fillStyle = '#9fb0d4'; g.beginPath(); g.moveTo(...P(25, 5)); g.lineTo(...P(48, 7.6)); g.lineTo(...P(50, 7.4)); g.lineTo(...P(37, 4)); g.fill(); g.fillStyle = '#7185b2'; for (const q of [28, 36]) { g.beginPath(); g.ellipse(X(jx + q), floor - 3.2 * k, 2.6 * k, 1.3 * k, 0, 0, 7); g.fill(); } g.fillStyle = '#0c1020'; for (const q of [10, 36, 40]) { g.beginPath(); g.arc(X(jx + q), floor - .9 * k, .9 * k, 0, 7); g.fill(); } if (X(jx + J / 2) < w - 40) name('Jumbo jet, 71 m', X(jx + J / 2), '#c9d6f2'); }
-  const sx = jx + J + 34; if (X(sx) < w - 6 && big) { const sg = g.createLinearGradient(X(sx) - 1.5 * k, 0, X(sx) + 1.5 * k, 0); sg.addColorStop(0, '#fff'); sg.addColorStop(1, '#7f8cb0'); g.fillStyle = sg; g.beginPath(); g.moveTo(X(sx) - Math.max(1.5, 1.5 * k), floor); g.lineTo(X(sx) - .5, floor - 121 * k); g.lineTo(X(sx) + .5, floor - 121 * k); g.lineTo(X(sx) + Math.max(1.5, 1.5 * k), floor); g.fill(); g.font = '650 14' + FONT; g.textAlign = 'left'; const st = 'The Spire, 121 m', left = X(sx) + 10 + g.measureText(st).width > w; g.textAlign = left ? 'right' : 'left'; g.fillText(st, X(sx) + (left ? -10 : 10), Math.max(18, floor - 112 * k)); }
-  // labels, dropped if they'd collide; the rock's always stays
-  g.font = '650 14' + FONT; g.textAlign = 'center'; const used = []; labels.sort((a, b) => (b[2] === CORAL) - (a[2] === CORAL));
-  for (const [q, x, c] of labels) { const hw = g.measureText(q).width / 2, p = clamp(x, hw + 6, w - hw - 6); if (used.some(u => Math.abs(u[0] - p) < u[1] + hw + 10)) continue; used.push([p, hw]); g.fillStyle = c; g.fillText(q, p, h - 14); }
-}
-$('p-next').onclick = () => { compare = upcoming()[0] || compare; sizeWords(); };
-$('p-closest').onclick = () => { compare = [...upcoming()].filter(mid).sort((a, b) => a.moons - b.moons)[0] || compare; sizeWords(); };
-$('p-biggest').onclick = () => { compare = [...items].sort((a, b) => (mid(b) || 0) - (mid(a) || 0))[0] || compare; sizeWords(); };
-
 /* ---------- list ---------- */
 function list() {
-  const now = Date.now(), rows = items.filter(a => filter === 'past' ? a.ms < now : a.ms >= now && (filter === 'all' || (filter === 'moon' ? a.moons < 1 : mid(a) >= 50))), cut = innerWidth < 760 ? 8 : 12;
+  const now = Date.now(), rows = items.filter(a => filter === 'past' ? a.ms < now : a.ms >= now && (filter === 'all' || (filter === 'moon' ? a.moons < 1 : mid(a) >= 50)));
   if (filter === 'past') rows.reverse();
   const none = { moon: 'Nothing listed comes closer than the Moon. Very small ones are often found only a day or two ahead.', big: 'Nothing over 50 m passes this close in the next 60 days.', past: 'Nothing has passed in the last week.', all: 'No flybys listed.' };
-  $('list').innerHTML = rows.slice(0, open ? rows.length : cut).map(a => { const d = clamp(8 + Math.log2((mid(a) || 5) / 1.5) * 4.4, 8, 42); return `<li><button type="button" data-id="${esc(a.id)}"><i style="width:${d}px;height:${d * .88}px"></i><span><b>${esc(a.name)}</b>${date(a.ms, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}<br>${a.moons < 1 ? num(a.moons * 100) + '% of the Moon’s distance' : num(a.moons, 1) + ' × the Moon’s distance'}, ${size(a)}${a.hazardous ? '. <em>Potentially hazardous</em>' : ''}</span></button></li>`; }).join('') || `<li class="lead">${none[filter]}</li>`;
-  $('more').hidden = rows.length <= cut; $('more').textContent = open ? 'Show fewer' : `Show all ${rows.length}`;
+  $('list').innerHTML = rows.map(a => { const d = clamp(8 + Math.log2((mid(a) || 5) / 1.5) * 4.4, 8, 42); return `<li><button type="button" data-id="${esc(a.id)}"><i style="width:${d}px;height:${d * .88}px"></i><span><b>${esc(a.name)}</b>${date(a.ms, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}<br>${a.moons < 1 ? num(a.moons * 100) + '% of the Moon’s distance' : num(a.moons, 1) + ' × the Moon’s distance'}, ${size(a)}${a.hazardous ? '. <em>Potentially hazardous</em>' : ''}</span></button></li>`; }).join('') || `<li class="lead">${none[filter]}</li>`;
   for (const b of document.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', b.dataset.f === filter);
   marks();
 }
-$('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; choose(items.find(a => a.id === b.dataset.id), true); controls(); $('stage').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); };
-for (const b of document.querySelectorAll('[data-f]')) b.onclick = () => { filter = b.dataset.f; open = false; if (items.length) list(); };
-$('more').onclick = () => { open = !open; list(); };
+$('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('drawer').close(); choose(items.find(a => a.id === b.dataset.id), true); controls(); };
+$('listOpen').onclick = () => { $('drawer').showModal(); $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'center' }); };
+for (const b of document.querySelectorAll('[data-f]')) b.onclick = () => { filter = b.dataset.f; if (items.length) list(); $('list').scrollTop = 0; };
 
 /* ---------- Apophis, drawn at true scale ---------- */
 function apophis() {
   const at = Date.UTC(2029, 3, 13, 21, 46), d = Math.ceil((at - Date.now()) / DAY); $('apoDays').textContent = d > 0 ? num(d) : 'Passed'; if (d <= 0) $('apoTitle').textContent = 'Apophis went by';
-  const w = $('apoSvg').clientWidth; if (!w) return; const h = clamp(w * .3, 170, 300), k = (w - 40) / (384400 + 48000), x = 20 + 46000 * k, y = h / 2, geo = 42164 * k, ap = 38000 * k, small = w < 600;
+  const w = $('apoSvg').clientWidth, h = $('apoSvg').clientHeight; if (!w) return; const k = (w - 40) / (384400 + 48000), x = 20 + 46000 * k, y = h * .5, geo = 42164 * k, ap = 38000 * k, small = w < 600;
   $('apoSvg').setAttribute('viewBox', `0 0 ${w} ${h}`);
   $('apoSvg').innerHTML = `<defs><radialGradient id="eg" cx=".32" cy=".3" r=".9"><stop offset="0" stop-color="#bfe3ff"/><stop offset=".45" stop-color="#2f7fd0"/><stop offset="1" stop-color="#0a2048"/></radialGradient></defs>
   <line x1="${x}" y1="${y}" x2="${w - 20}" y2="${y}" stroke="#ffffff30" stroke-dasharray="3 5"/><circle cx="${x}" cy="${y}" r="${geo}" fill="#ffffff08" stroke="#9fb4e6" stroke-dasharray="2 4"/>
@@ -302,18 +264,42 @@ function dots() {
   g.fillStyle = '#5a6a94'; for (let i = 0; i < want; i++) if (i !== hit || n > want * 1.01) g.fillRect((i % cols + .5) * w / cols - r, (Math.floor(i / cols) + .5) * sy - r, r * 2, r * 2);
   if (n <= want * 1.01) { const x = clamp((hit % cols + .5) * w / cols, 14, w - 14), y = (Math.floor(hit / cols) + .5) * sy; const gl = g.createRadialGradient(x, y, 0, x, y, 26); gl.addColorStop(0, '#ff9d76'); gl.addColorStop(.2, '#ff9d7699'); gl.addColorStop(1, '#ff9d7600'); g.fillStyle = gl; g.fillRect(x - 26, y - 26, 52, 52); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, Math.max(3, r * 1.4), 0, 7); g.fill(); }
   const nice = Number(n.toPrecision(2)); $('odds').textContent = '1 in ' + num(nice);
-  $('oddsText').innerHTML = `That’s the chance of <a href="https://cneos.jpl.nasa.gov/sentry/details.html#?des=${encodeURIComponent(o.des)}">${esc(o.name)}</a> hitting at some point in ${esc(o.years).replace('-', '–')}${o.size_m ? `. It’s about ${num(o.size_m)} m wide` : ''}. ` + (n <= want * 1.01 ? 'Every dot is one possible future. The bright one is the hit.' : `Here are ${num(want)} possible futures, and none is a hit. You’d need about ${num(Number((n / want).toPrecision(2)))} fields like this one to find it.`);
+  $('oddsText').innerHTML = `That’s the chance of <a href="https://cneos.jpl.nasa.gov/sentry/details.html#?des=${encodeURIComponent(o.des)}">${esc(short(o.name))}</a> hitting ${(([y, z]) => y === z || !z ? 'in ' + y : 'at some point in ' + y + '–' + z)(esc(o.years).split('-'))}${o.size_m ? `. It’s about ${num(o.size_m)} m wide` : ''}. ` + (n <= want * 1.01 ? 'Every dot is one possible future. The bright one is the hit.' : `Here are ${num(want)} possible futures, and none is a hit. You’d need about ${num(Number((n / want).toPrecision(2)))} fields like this one to find it.`);
   for (const b of $('riskPicks').children) b.setAttribute('aria-pressed', +b.dataset.i === chosen);
 }
+// '101955 Bennu (1999 RQ36)' is just Bennu, '29075 (1950 DA)' is 1950 DA
+const short = n => { const m = n.match(/^\d+ (.*?) ?(?:\((.*)\))?$/); return m && !/^\d{4} [A-Z]{2}/.test(n) ? m[1] || m[2] : n; };
 function riskBoard(r) {
-  risk = r; chosen = Math.max(0, r.top.findIndex(o => 1 / o.chance <= (innerWidth < 640 ? 6000 : 20000))); $('riskBox').hidden = false; const top = r.highest_torino;
-  $('riskIntro').textContent = `${num(r.total)} known objects still have some chance of hitting Earth in the next century or so. Almost all of them drop off the list once their paths are pinned down. These are the most notable.`;
-  $('riskPicks').innerHTML = r.top.map((o, i) => `<button type="button" data-i="${i}"><b>${esc(o.name)}</b><span>${o.size_m ? 'about ' + num(o.size_m) + ' m wide' : 'size unknown'}</span></button>`).join('');
+  $('riskSay').hidden = $('danger').hidden = $('dots').hidden = false; risk = r; chosen = Math.max(0, r.top.findIndex(o => 1 / o.chance <= (innerWidth < 640 ? 6000 : 20000))); const top = r.highest_torino;
+  $('riskIntro').textContent = `${num(r.total)} known objects still have some chance of hitting Earth. These are the most notable.`;
+  $('riskPicks').innerHTML = r.top.map((o, i) => `<button type="button" data-i="${i}"><b>${esc(short(o.name))}</b><span>${o.size_m ? num(o.size_m) + ' m wide' : 'size unknown'}</span></button>`).join('');
   $('riskPicks').onclick = e => { const b = e.target.closest('button'); if (b) { chosen = +b.dataset.i; dots(); } };
   $('torino').innerHTML = Array.from({ length: 11 }, (_, i) => `<li${i === top ? ' class="on"' : ''}>${i}</li>`).join('');
-  $('torinoText').textContent = top === 0 ? 'On the Torino danger scale, 10 means certain global catastrophe. Everything on the list today sits at 0, meaning no concern.' : top == null ? 'The Torino danger scale runs from 0, no concern, to 10, certain global catastrophe.' : `The highest on the list today is at ${top}. The Torino danger scale runs from 0, no concern, to 10, certain global catastrophe.`;
+  $('torinoText').textContent = top === 0 ? 'Torino danger scale: 10 means certain global catastrophe. Everything listed today is at 0, no concern.' : top == null ? 'The Torino danger scale runs from 0, no concern, to 10, certain global catastrophe.' : `The highest on the list today is at ${top}. The Torino danger scale runs from 0, no concern, to 10, certain global catastrophe.`;
   dots();
 }
+
+/* ---------- views: one screen each, named in the address so Back works ---------- */
+const VIEWS = ['flybys', 'apophis', 'risk', 'about'];
+let showing = '';
+function show() {
+  const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'flybys', moved = showing && showing !== name; showing = name;
+  for (const n of VIEWS) $('v-' + n).hidden = n !== name;
+  for (const a of document.querySelectorAll('nav a')) a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  if (name !== 'flybys' && playing) stop();
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  scrollTo(0, 0); redraw(); if (moved) $('v-' + name).querySelector('h2').focus({ preventScroll: true });
+}
+
+/* ---------- short explanations ---------- */
+const NOTES = {
+  flybys: ['What you’re looking at', 'Every rock here is a real asteroid from NASA’s list, passing at its real distance and speed. The dashed ring is the Moon’s orbit.', 'Two things are bent to fit the screen. Distances are squeezed, so close passes don’t hide against the Earth. And Earth, the Moon and the rocks are drawn far too big: at true scale you’d see nothing but black.', 'NASA’s list says how close each one comes, but not from which direction, so the directions are made up.'],
+  size: ['A big dark rock looks like a small shiny one', 'Telescopes see most asteroids only as a dot of light. A small shiny rock and a big dark one can look exactly the same.', 'So astronomers take the brightness and work out a range: the size if it reflects a quarter of the sunlight, up to the size if it’s as dark as coal and reflects 5%. That’s why most sizes here are a range.', 'Only radar, a heat camera or a spacecraft visit settles it.'],
+  apophis: ['How we know it’ll miss', 'When Apophis was found in 2004, the first rough path gave it a 1 in 37 chance of hitting in 2029. That was the highest risk any asteroid had been given.', 'More sightings soon ruled that out. In March 2021, radar measured its position so precisely that NASA could rule out a hit for at least 100 years.', 'Things this big are thought to come this close only about once in several thousand years.'],
+  risk: ['Why scares fade away', 'A newly found asteroid has a fuzzy path: a wide band of places it might be years from now. If Earth sits anywhere inside that band, it goes on the list.', 'Each new sighting narrows the band. While Earth is still inside, it takes up a bigger share, so the odds go up. Then the band usually shrinks past Earth and the odds drop to nothing.', 'That’s what happened with asteroid 2024 YR4. Its chance of hitting in 2032 climbed to about 3% in February 2025, then fell to almost zero within days.'],
+};
+document.onclick = e => { const b = e.target.closest?.('[data-note]'); if (!b) return; const [t1, ...ps] = NOTES[b.dataset.note]; $('noteTitle').textContent = t1; $('noteBody').innerHTML = ps.map(p => `<p>${esc(p)}</p>`).join(''); $('note').showModal(); };
+for (const d of document.querySelectorAll('dialog')) d.onclick = e => { if (e.target === d || e.target.closest('[data-shut]')) d.close(); };
 
 /* ---------- start ---------- */
 try { build3d(); } catch (e) { console.warn('3D view unavailable', e); view = null; }
@@ -325,12 +311,12 @@ function loop(now) {
   if (playing) { t += dt * 1.5 * DAY; if (t >= last) { t = last; stop(); } follow(); strip(); }
   else if (glide) { const f = Math.min(1, (now - glide.at) / 1400), e = 1 - (1 - f) ** 3; t = glide.from + (glide.to - glide.from) * e; if (f === 1) glide = null; strip(); }
   else if (live) t = Date.now();
-  if (compare && shown && Math.abs(shown - compare.max_m) > .02 * compare.max_m) { shown *= (compare.max_m / shown) ** Math.min(1, dt * 5); drawSize(); }
   if (Math.floor(now / 1000) !== second) { second = Math.floor(now / 1000); const n = upcoming()[0]; if (n) { $('count').textContent = clock(n.ms - Date.now()); if (live && pick !== n) choose(n); } if (!(second % 60)) { words(); strip(); } }
   if (view?.on) view.draw(dt);
   requestAnimationFrame(loop);
 }
-const redraw = () => { strip(); drawSize(); apophis(); dots(); };
+function redraw() { strip(); apophis(); dots(); }
+$('riskSay').hidden = $('danger').hidden = $('dots').hidden = true; addEventListener('hashchange', show); show();
 new ResizeObserver(redraw).observe(document.body); document.fonts?.ready.then(redraw);
 
 fetch('data/space.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
