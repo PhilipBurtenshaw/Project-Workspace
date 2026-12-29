@@ -68,7 +68,7 @@ footer{font-size:13px;color:var(--muted);margin-top:24px}
   <section class="how">
     <h2>How it works</h2>
     <ol>
-      <li>Every three hours a scheduled GitHub job fetches Met Éireann's forecast for Saggart and Dublin Airport's latest observations.</li>
+      <li>A few times a day a scheduled GitHub job fetches Met Éireann's forecast for Saggart and Dublin Airport's latest observations.</li>
       <li>It pairs each forecast hour with what was actually recorded. The difference is the forecast's error.</li>
       <li>A LightGBM model learns patterns in that error from the time of day, how far ahead the forecast was, the wind direction and the other forecast values.</li>
       <li>The model is tested on the most recent period (with a 48-hour gap so neighbouring hours can't flatter the score) and is only used if it beats the raw forecast.</li>
@@ -155,7 +155,7 @@ fetch('site/latest.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)thr
     : '';
   if(d.credits) $('credits').textContent=d.credits;
 }).catch(e=>{
-  $('status').innerHTML='The latest data couldn\'t be loaded right now. It refreshes every three hours.';
+  $('status').innerHTML='The latest data couldn\'t be loaded right now. It refreshes a few times a day.';
   console.error(e);
 });
 })();
