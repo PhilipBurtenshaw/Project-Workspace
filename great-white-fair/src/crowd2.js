@@ -1,6 +1,7 @@
 /* the people you can talk to each have their own look */
 const LOOKS={gate:12,tram:12,palace:18,chute:17,lake:15,band:12,ind:16,art:8,mech:17,conc:10,vil:18,helt:7,baby:14};
-const NP=720,crowdS=crowdSys(AS.people,420),CC=CLOTH.map(a=>a.map(l=>l.map(h=>col(h)))),cloth=(t,i)=>pick(CC[t][i]);
+let crowdS=null;const crowdIn=AS.people.then(d=>{crowdS=crowdSys(d,420)}).catch(e=>console.warn('The crowd did not arrive',e));
+const NP=720,CC=CLOTH.map(a=>a.map(l=>l.map(h=>col(h)))),cloth=(t,i)=>pick(CC[t][i]);
 const still=[],NM={};for(const k in N)NM[k]=P(...N[k]);const nbr={};LINKS.forEach(([a,b])=>{(nbr[a]=nbr[a]||[]).push(b);(nbr[b]=nbr[b]||[]).push(a)});
 const TW=[[-7,12.9],[-5.6,12.6],[-4.4,13],[-2.2,12.8],[3.2,12.7],[9,11.2],[10.4,11.5],[15.6,12.4],[16.6,12.9],[-16,12],[-15,11.6],[24,12.6],[-9,33],[-7.8,33.3],[8,33.1]];
 const kind=()=>{const r=R();return r<.17?0:r<.29?1:r<.41?2:r<.6?3:r<.76?4:r<.9?5:r<.95?6:7},who=(t,o)=>({t,A:cloth(t,0),B:cloth(t,1),h:rr(.93,1.06),ph:rr(0,6),...o});
@@ -17,7 +18,7 @@ for(const[x,z,a]of SEAT)if(R()<.8){const t=pick([0,1,2,3,4,5]);still.push(who(t,
  [['tuba',-39],['tuba',-25],['trombone',19],['trombone',32]].forEach(([p,d])=>put(p,6.5,d));put('bass',7.0,-7);put('side',8.2,9);put('cymbals',8.0,-20)}
 for(const[a,d]of[[PI/4,82],[3*PI/4,82],[5*PI/4,82],[7*PI/4,82],[-PI/2,56],[PI/2,40]])for(let i=0;i<13;i++){const o=rr(-9,9),e=d+rr(1.4,6);still.push(who(kind(),{x:Math.sin(a)*e+Math.cos(a)*o,z:Math.cos(a)*e-Math.sin(a)*o,y:0,a:a+PI+rr(-1,1),m:0}))}
 const groundY=(x,z)=>{if(x<-236){const b=EL(x,z)[1];return b>7&&b<14||b>32&&b<38?.17:b>13?.1:0}for(const X of BR)if(Math.abs(x-X)<4)return deck(z-LAKE_Z);return 0};
-function walk(dt){const W=room?0:U.uW.value,ex=cam.position.x,ey=cam.position.y,ez=cam.position.z,rm=room&&ROOMS[room],LS=rm?rm.ppl:ppl,ST=rm?rm.still:still,nb=rm?rm.nbr:nbr,pos=rm?rm.N:NM;crowdS.begin();
+function walk(dt){if(!crowdS)return;const W=room?0:U.uW.value,ex=cam.position.x,ey=cam.position.y,ez=cam.position.z,rm=room&&ROOMS[room],LS=rm?rm.ppl:ppl,ST=rm?rm.still:still,nb=rm?rm.nbr:nbr,pos=rm?rm.N:NM;crowdS.begin();
  if(W<.97){for(const p of LS){if(p.k){const q=LS[p.g];p.a=q.a;p.b=q.b;p.u=q.u;p.stay=q.stay}else if(p.stay>0)p.stay-=dt;else{const l=Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1])||1;p.u+=p.v*dt/l;if(p.u>=1){const o=nb[p.nb].filter(q=>q!==p.na),n=o.length?pick(o):p.na;p.a=p.b;p.na=p.nb;p.nb=n;p.b=pos[n];p.u=0;if(R()<(rm?.3:.1))p.stay=rr(2,14)}}
   const g=p.k?LS[p.g]:p,dx=p.b[0]-p.a[0],dz=p.b[1]-p.a[1],l=Math.hypot(dx,dz)||1,o=g.o*(rm?1:2.1)*Math.min(1,Math.min(p.u,1-p.u)*l/4+.35)+p.side,ux=dx/l,uz=dz/l;let x=lerp(p.a[0],p.b[0],p.u)-uz*o-ux*p.back,z=lerp(p.a[1],p.b[1],p.u)+ux*o-uz*p.back;
   const want=p.stay>0?p.face:Math.atan2(dx,dz);if(p.yaw===undefined)p.yaw=want;let e=want-p.yaw;while(e>PI)e-=PI*2;while(e<-PI)e+=PI*2;p.yaw+=e*Math.min(1,dt*4);p.mv=lerp(p.mv??(p.stay>0?0:1),p.stay>0?0:1,Math.min(1,dt*5));p.ph+=dt*g.v*(p.t>5?7.4:5.1)*p.mv;

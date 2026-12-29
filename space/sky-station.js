@@ -7,7 +7,7 @@
   const fmt = (t, o) => new Intl.DateTimeFormat('en-IE', { timeZone: M.TZ, ...o }).format(t), clock = t => { const p = M.parts(Math.round(t / 6e4) * 6e4); return `${p.hour % 12 || 12}:${String(p.minute).padStart(2, '0')}${p.hour < 12 ? 'am' : 'pm'}`; };
   const about = t => { const p = M.parts(Math.round(t / 18e5) * 18e5), h = p.hour % 12 || 12; return p.hour === 0 && !p.minute ? 'midnight' : h + (p.minute ? ':30' : '') + (p.hour < 12 ? 'am' : 'pm'); };
 
-  let tonight = 0, now = Date.now(), F = null, nights = [], N = 0, T = now, face = 180, faceTo = null, split = .5, bare = 0, bareTo = 0, tle = null, W = 0, Hh = 0, R = 1, hy = 0, dpr = 1;
+  let tonight = 0, now = Date.now(), F = null, savedAt = 0, nights = [], N = 0, T = now, face = 180, faceTo = null, split = .5, bare = 0, bareTo = 0, tle = null, W = 0, Hh = 0, R = 1, hy = 0, dpr = 1;
 
   /* ---------- the forecast ---------- */
   const at = (key, name, t) => { const h = F?.[key === 'home' ? 0 : 1].hourly; if (!h) return null; const i = (t / 1000 - h.time[0]) / 3600, a = Math.floor(i); return a < 0 || a + 1 >= h.time.length || h[name][a] == null || h[name][a + 1] == null ? null : mix(h[name][a], h[name][a + 1], i - a); };
@@ -15,9 +15,16 @@
   const get = async (u, ms = 9000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(r.status); return r; };
   async function forecast() {
     if (globalThis.SAVED) { F = SAVED.places; now = SAVED.saved * 1000; return; }
-    try { const c = JSON.parse(localStorage.getItem('sky-forecast')); if (c && now - c.at < 40 * 6e4) { F = c.F; return; } } catch {}
-    F = await (await get(`https://api.open-meteo.com/v1/forecast?latitude=${HOME.lat},${GAP.lat}&longitude=${HOME.lon},${GAP.lon}&hourly=cloud_cover,temperature_2m,wind_speed_10m&timeformat=unixtime&timezone=Europe%2FDublin&past_days=1&forecast_days=9`)).json();
-    try { localStorage.setItem('sky-forecast', JSON.stringify({ at: now, F })); } catch {}
+    let kept = null; try { kept = JSON.parse(localStorage.getItem('sky-forecast')); if (kept && now - kept.at < 40 * 6e4) { F = kept.F; return; } } catch {}
+    // Ask for the live forecast. If it's slow or down, start with the newest saved one, and swap if the live one turns up.
+    const fresh = live(), first = await Promise.race([fresh.catch(() => null), new Promise(r => setTimeout(r, 2500))]); if (first) { F = first; return; }
+    try { const j = await (await get('data/sky-forecast.json', 5000)).json(), at = j.saved * 1000; if (!kept?.F || at > kept.at) kept = { at, F: j.places }; } catch {}
+    if (kept?.F && now - kept.at < 3 * 864e5) { F = kept.F; savedAt = kept.at; fresh.then(f => { F = f; savedAt = 0; plan(); choose(N); }, () => {}); } else F = await fresh;
+  }
+  async function live() {
+    const f = await (await get(`https://api.open-meteo.com/v1/forecast?latitude=${HOME.lat},${GAP.lat}&longitude=${HOME.lon},${GAP.lon}&hourly=cloud_cover,temperature_2m,wind_speed_10m&timeformat=unixtime&timezone=Europe%2FDublin&past_days=1&forecast_days=9`)).json();
+    try { localStorage.setItem('sky-forecast', JSON.stringify({ at: now, F: f })); } catch {}
+    return f;
   }
   async function orbit() {
     if (globalThis.SAVED) return SAVED.tle; const lines = s => s.split(/\r?\n/).filter(l => /^[12] /.test(l));
@@ -197,7 +204,7 @@
     const c = Math.min(r.home.top.cloud ?? 100, r.gap.top.cloud ?? 100); return `${base} ${c > 40 ? `The ${r.w.one} meteors are best around ${about(r.gap.top.mid)}, but cloud is likely.` : `${r.w.one} meteors are best around ${about(r.gap.top.mid)}: up to ${both(r)}.`}`;
   }
   function reason0(n) {
-    const { say, home, gap } = n; if (!say) return F ? 'This night is too far ahead for a cloud forecast.' : 'The cloud forecast isn’t loading, so there’s no answer. The stars and Moon below are still right.';
+    const { say, home, gap } = n; if (!say) return F ? 'This night is too far ahead for a cloud forecast.' : 'The cloud forecast isn’t loading, so your window knows more than this page does. The stars and Moon below are still right.';
     const t = at('gap', 'temperature_2m', gap.mid), ice = say === 'drive' && t <= 2 ? ` It’ll be about ${Math.round(t)}° up there, so watch for ice.`.replace('-', '−') : '';
     if (say === 'drive') return `Sally Gap should be clear from about ${window2(gap)}, with up to ${num(gap.stars)} stars. ${home.cloud > 60 ? 'Saggart is under cloud.' : `Saggart’s best is ${num(home.stars)}.`}${ice}`;
     if (say === 'look') return `Saggart should be clear from about ${window2(home)}. ${gap.cloud > 45 ? 'The mountains are under cloud, so save the drive.' : 'The Moon is too bright to make the drive worth it.'}`;
@@ -205,12 +212,13 @@
     const later = nights.find(o => o.start > n.start && (o.say === 'drive' || o.say === 'look' || o.say === 'wake')); return `Too much cloud over Saggart and the mountains.${later ? ` ${dayName(later)[0].toUpperCase() + dayName(later).slice(1)} looks better.` : isTonight(n) ? ' No clear night in the next week yet.' : ''}`;
   }
   function choose(i, first) {
-    N = i; const n = nights[i]; $('when').textContent = (isTonight(n) ? 'Tonight, ' : '') + longDay(n.start); $('say').textContent = n.say ? SAY[n.say][0] : F ? 'Too soon to say.' : 'No forecast.'; $('why').textContent = reason(n); words();
+    N = i; const n = nights[i]; $('when').textContent = (isTonight(n) ? 'Tonight, ' : '') + longDay(n.start); $('say').textContent = n.say ? SAY[n.say][0] : F ? 'Too soon to say.' : 'Look outside.'; $('why').textContent = reason(n) + (savedAt && n.say ? ` Going by the ${now - savedAt < 20 * H ? '' : fmt(savedAt, { weekday: 'long' }) + ' '}${clock(savedAt)} forecast.` : ''); words();
     [...$('nights').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const b = n.say === 'wake' ? spell(n) : n.say === 'drive' ? n.gap : n.say ? (n.home?.seen ?? 0) >= (n.gap?.seen ?? 0) ? n.home : n.gap : null, live = isTonight(n) && now > n.dark[0].t && now < n.rise, to = live && n.say !== 'wake' ? now : b?.mid ?? n.dark[Math.min(n.dark.length - 1, 24)].t; list(n); if (n.say === 'wake') { turned = true; turn(M.stream(n.shower.w, to).az); } else if (turned) { turned = false; turn(180); }
     if (calm.matches) { T = to; go(); } else run(first ? n.set : T >= n.set && T <= n.rise ? T : n.set, to, first ? 3600 : 1800);
   }
   let turned = false, film = null; const run = (a, b, ms) => { film = { a, b, ms, at: performance.now() }; go(); };
   const fixed = (ra, dec) => t => { const [alt, az] = altaz(ra, dec, M.sidereal(t, HOME)); return { alt, az }; };
+  const WOW = { Jupiter: 10, Saturn: 10, Moon: 9, 'Orion Nebula': 8, Pleiades: 7, Venus: 6, Mars: 6, 'Andromeda Galaxy': 5, 'Hercules Cluster': 5, 'Double Cluster': 5, 'Beehive Cluster': 4 };  // a rough ranking of how good each looks in a small telescope
   function list(n) {
     const lim = n.dark.filter(s => s.t <= n.start + 13.5 * H), D2 = lim.length ? lim : n.dark, first = D2[0].t, last = D2.at(-1).t, out = [], top = fn => { let b = null; for (const s of D2) { const o = fn(s.t); if (!b || o.alt > b.alt) b = { ...o, t: s.t }; } return b; };
     const dir = o => `${M.compass(o.az)}, ${o.alt > 60 ? 'nearly overhead' : o.alt > 35 ? 'high up' : o.alt > 18 ? 'a third of the way up' : 'low down'}`;
@@ -221,7 +229,10 @@
     for (const d of Scope.DEEP) { const fn = fixed(d.ra, d.dec), o = top(fn); if (o.alt > Math.max(d.low, M.hill(HOME, o.az) + 5)) out.push([d.name, `${over(fn)}Best at ${clock(o.t)}, ${dir(o)}`, o, 1]); }
     if (n.shower) { const r = n.shower, t = r.gap.top.mid; out.unshift([r.w.name, `Shooting stars. Best around ${about(t)}, up to ${both(r)} if it’s clear. ${r.w.sharp ? 'The peak is short and could come a few hours early or late. ' : ''}Leave the telescope: lie back and take in as much sky as you can`, { ...M.stream(r.w, t), t }]); }
     const show = o => { stage.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); turn(o.az); if (calm.matches) { T = o.t; go(); } else run(T, o.t, 1500); };
-    $('upTitle').textContent = isTonight(n) ? 'Up there tonight' : `Up there on ${fmt(n.start, { weekday: 'long' })}`; $('up').replaceChildren(...out.map(([a, b, o, near]) => { const li = document.createElement('li'), h = document.createElement('h3'), x = document.createElement('p'), r = document.createElement('div'), add = (t, l, f) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = t; e.setAttribute('aria-label', l); e.onclick = f; r.append(e); }; h.textContent = a; x.textContent = b; if (near) add('Look closer', `Look closer at ${a} through a telescope`, () => Scope.open(a, o.t)); add('Face it', `Face it: turn to ${a === 'No Moon' ? 'the south' : a}`, () => show(o)); li.append(h, x, r); return li; })); station(n); $('meteors').hidden = !next || !!n.shower;
+    $('upTitle').textContent = isTonight(n) ? 'Up there tonight' : `Up there on ${fmt(n.start, { weekday: 'long' })}`; const item = ([a, b, o, near]) => { const li = document.createElement('li'), h = document.createElement('h3'), x = document.createElement('p'), r = document.createElement('div'), add = (t, l, f) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = t; e.setAttribute('aria-label', l); e.onclick = f; r.append(e); }; h.textContent = a; x.textContent = b; if (near) add('Look closer', `Look closer at ${a} through a telescope`, () => Scope.open(a, o.t)); add('Face it', `Face it: turn to ${a === 'No Moon' ? 'the south' : a}`, () => show(o)); li.append(h, x, r); return li; };
+    // the three most worth going out for, in the order they're at their best. The rest wait behind one line
+    const worth = ([a, , o, near]) => !near ? (n.shower?.w.name === a ? 99 : 0) : (WOW[a] ?? 3) * (o.alt > 35 ? 1 : o.alt > 18 ? .8 : .5), best = out.length > 4 ? [...out].sort((p, q) => worth(q) - worth(p)).slice(0, 3).sort((p, q) => p[2].t - q[2].t) : out, rest = out.filter(p => !best.includes(p));
+    $('up').replaceChildren(...best.map(item)); $('upRest').replaceChildren(...rest.map(item)); $('moreUp').hidden = !rest.length; $('moreUp').querySelector('summary').textContent = `And ${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][rest.length] ?? rest.length} more`; station(n); $('meteors').hidden = !next || !!n.shower;
   }
   function station(n) {
     const e = $('station'); if (!n.passes) { e.hidden = true; return; } e.hidden = false; const p = n.passes[0];

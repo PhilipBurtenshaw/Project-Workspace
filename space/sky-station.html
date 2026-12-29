@@ -88,12 +88,15 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 .below{max-width:1240px;margin:0 auto;padding:56px 22px 0}
 .below h2{font-size:clamp(30px,4vw,54px);line-height:1;letter-spacing:-.035em;font-stretch:88%;text-wrap:balance}
 .below>p{margin-top:12px;max-width:40em;color:var(--muted)}
-#up{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
-#up li{display:flex;flex-direction:column;border-top:1px solid var(--line);padding:14px 0 10px}#up h3{font-size:21px;line-height:1.2;letter-spacing:-.02em;font-stretch:94%}#up p{color:var(--muted);flex:1}
-#up div{display:flex;gap:20px}#up button{min-height:44px;padding:0;border:0;background:none;font-weight:650;font-size:15.5px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}#up button:hover{text-decoration-thickness:2px}
+.sights{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
+.sights li{display:flex;flex-direction:column;border-top:1px solid var(--line);padding:14px 0 10px}.sights h3{font-size:21px;line-height:1.2;letter-spacing:-.02em;font-stretch:94%}.sights p{color:var(--muted);flex:1}
+.sights div{display:flex;gap:20px}.sights button{min-height:44px;padding:0;border:0;background:none;font-weight:650;font-size:15.5px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.sights button:hover{text-decoration-thickness:2px}
+#up{margin-top:24px}
+details summary{display:flex;align-items:center;justify-content:space-between;min-height:54px;border-top:1px solid var(--line);font-weight:650;font-size:17px;cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+details summary::after{content:"";width:12px;height:12px;margin-right:6px;background:linear-gradient(currentColor,currentColor) 50%/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 50%/2px 100% no-repeat}details[open]>summary::after{background-size:100% 2px,0 0}
 #station,#meteors{border-top:1px solid var(--line);padding:14px 0;margin-top:0!important}#rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#nights button[data-say=wake]{border-color:#fff}
 </style>
-<section class="below"><h2 id="upTitle">Up there tonight</h2><p>Look closer to see each one through our telescope, a Celestron StarSense Explorer LT 114AZ, or turn to face it in the sky above.</p><ul id="up"></ul><p id="meteors" hidden></p><p id="station" hidden></p></section>
+<section class="below"><h2 id="upTitle">Up there tonight</h2><p>Look closer to see each one through our telescope, a Celestron StarSense Explorer LT 114AZ, or turn to face it in the sky above.</p><ul id="up" class="sights"></ul><details id="moreUp" hidden><summary></summary><ul id="upRest" class="sights"></ul></details><p id="meteors" hidden></p><p id="station" hidden></p></section>
 
 <style>
 #dark{display:grid;gap:14px;margin-top:26px}
@@ -101,7 +104,7 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 #dark b{font-size:18px;line-height:1.2}#dark small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
 #dark .bar2{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #dark i{display:block;height:34px;background:#4b5f8c;border-radius:0 3px 3px 0}#dark li:nth-child(1) i{background:var(--home)}#dark li:nth-child(2) i{background:var(--gap)}
-footer{max-width:1240px;margin:0 auto;padding:48px 22px 60px;font-size:14.5px;color:var(--muted)}footer p{max-width:52em;margin-top:10px}
+footer{max-width:1240px;margin:0 auto;padding:48px 22px 60px;font-size:14.5px;color:var(--muted)}footer p{max-width:52em;margin-top:10px}footer details{margin-top:16px}
 @media (max-width:480px){#dark li{grid-template-columns:1fr}}
 </style>
 <section class="below"><h2>Eighteen kilometres makes this much difference</h2><p>Stars you could count with your own eyes on a clear night with no Moon, once your eyes are used to the dark.</p><ul id="dark"></ul></section>
@@ -109,7 +112,7 @@ footer{max-width:1240px;margin:0 auto;padding:48px 22px 60px;font-size:14.5px;co
 <footer>
   <p><a href="sky-station-how-it-was-built.html">How it was built</a></p>
   <p id="source">Cloud forecast by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).</p>
-  <p>Sky darkness from David Lorenz’s <a href="https://djlorenz.github.io/astronomy/lp/">2025 light pollution atlas</a>, read at one point in each place, so the spot where you stand will differ a little. Stars from the Hipparcos catalogue via d3-celestial. Milky Way and Moon: NASA’s Scientific Visualization Studio, with Gaia DR2 data (ESA/Gaia/DPAC). Deep-sky photos: Digitized Sky Survey (STScI/NASA, Caltech, UK Schmidt Telescope/AAO), coloured by CDS, for non-commercial use (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>). Hills: Terrain Tiles, produced using Copernicus data and information funded by the European Union (EU-DEM layers). Sun, Moon and planets from Astronomy Engine. Space Station orbit from CelesTrak. Meteor showers: dates and rates from the International Meteor Organization’s <a href="https://www.imo.net/meteor-shower-calendar-2027/">2027 calendar</a>. The numbers for each place are this page’s own estimate.</p>
+  <details><summary>Where the rest comes from</summary><p>Sky darkness from David Lorenz’s <a href="https://djlorenz.github.io/astronomy/lp/">2025 light pollution atlas</a>, read at one point in each place, so the spot where you stand will differ a little. Stars from the Hipparcos catalogue via d3-celestial. Milky Way and Moon: NASA’s Scientific Visualization Studio, with Gaia DR2 data (ESA/Gaia/DPAC). Deep-sky photos: Digitized Sky Survey (STScI/NASA, Caltech, UK Schmidt Telescope/AAO), coloured by CDS, for non-commercial use (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>). Hills: Terrain Tiles, produced using Copernicus data and information funded by the European Union (EU-DEM layers). Sun, Moon and planets from Astronomy Engine. Space Station orbit from CelesTrak. Meteor showers: dates and rates from the International Meteor Organization’s <a href="https://www.imo.net/meteor-shower-calendar-2027/">2027 calendar</a>. The numbers for each place are this page’s own estimate.</p></details>
   <p>The answer only looks at the dark hours before 1:30am, unless a meteor shower is worth getting up for. Shooting stars are drawn far more often than you’d see them. It knows about cloud and cold, but not about the road: check conditions before you drive into the mountains at night.</p>
 </footer>
 <style>
@@ -147,6 +150,6 @@ dialog h2{font-size:clamp(28px,4vw,44px);line-height:1;letter-spacing:-.035em;fo
 <script src="sky-model.js?v=3"></script>
 <script src="scope.js?v=1"></script>
 <script src="spot.js?v=1"></script>
-<script src="sky-station.js?v=3"></script>
+<script src="sky-station.js?v=4"></script>
 </body>
 </html>

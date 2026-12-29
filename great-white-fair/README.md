@@ -4,7 +4,7 @@ A 3D rebuild of the Irish International Exhibition, the white city that stood in
 
 ![The fair lit up at dusk](preview.jpg)
 
-**[Visit the fair](https://philipburtenshaw.com/great-white-fair/)**
+**[Visit the fair](https://philipburtenshaw.com/great-white-fair/)** · [How it was built, with the maths in plain words](https://philipburtenshaw.com/great-white-fair/how-it-was-built.html)
 
 ## What you can do
 
@@ -58,7 +58,8 @@ Checked with axe-core (WCAG 2.1 AA rules) on eight screens at phone and desktop 
 
 Plain JavaScript and three.js. All the buildings, trees and people are made in code or by the scripts here. The light bouncing around the grounds and the rooms is worked out in advance by the Python scripts and saved as small pictures, so it runs in a browser.
 
-- `index.html` and `a/` are the finished page and everything it loads.
+- `index.html` and `a/` are the finished page and everything it loads. The crowd and the paintings are fetched last, so they never hold up the gate.
+- `how-it-was-built.html` is written by hand and isn't part of the build.
 - `src/` holds the working files. Edit those, then run `bash src/build.sh` to rebuild `index.html`.
 - `tools/` makes the files in `a/`. `bake.py` and `bake_room.py` work out the light, `people/` makes the crowd (body, 1907 wardrobe, poses), `trees/` grows and packs the trees, `prep.py` packs the textures, `pics.py` makes the gallery pictures and `shot.py` takes test pictures. They need Python packages such as numpy, OpenCV, trimesh, embreex and Playwright. `prep.py` and `pics.py` also need the original scans.
 

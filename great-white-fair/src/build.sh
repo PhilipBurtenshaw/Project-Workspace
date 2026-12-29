@@ -14,10 +14,13 @@ function build(AS){'; cat batch.js start.js; cat geo.js lamps.js; echo 'const p3
 cat crowd2.js cast.js rooms.js tail2.js post.js tour.js coach.js main.js; cat <<'J'
 }
 /* ---------- fetch the scans, skies and light, then build ---------- */
-const FILES={skyD:'sky_day.jpg',skyN:'sky_dusk.jpg',tc:'tex_c.jpg',tn:'tex_n.jpg',leaf:'leaf.jpg',tree:'tree.jpg',trees:'trees.json',orn:'orn.jpg',v0:'v0.jpg',v1:'v1.jpg',v2:'v2.jpg',v3:'v3.jpg',people:'crowd.json',vol:'vol.json',pics:'pics.jpg'},SIZE=/*SIZE*/4e6;let got=0;
+const FILES={skyD:'sky_day.jpg',skyN:'sky_dusk.jpg',tc:'tex_c.jpg',tn:'tex_n.jpg',leaf:'leaf.jpg',tree:'tree.jpg',trees:'trees.json',orn:'orn.jpg',v0:'v0.jpg',v1:'v1.jpg',v2:'v2.jpg',v3:'v3.jpg',vol:'vol.json'},SIZE=/*SIZE*/4e6;let got=0;
 const grab=async f=>{const r=await fetch('a/'+f);if(!r.ok)throw Error(f);const q=[],d=r.body?.getReader?.();if(!d)return r.blob();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;fail('Raising the dome… '+Math.min(99,Math.round(got/SIZE*100))+'%')}return new Blob(q)};
 const pic=async b=>{const i=new Image();i.src=URL.createObjectURL(b);await i.decode();return i};
-const start=async()=>{const A={};await Promise.all(Object.entries(FILES).map(async([k,f])=>{const b=await grab(f);A[k]=/json$/.test(f)?JSON.parse(await b.text()):await pic(b)}));fail('Opening the gates…');await new Promise(r=>setTimeout(r,40));window.fair=build(A)};
+const start=async()=>{const A={};await Promise.all(Object.entries(FILES).map(async([k,f])=>{const b=await grab(f);A[k]=/json$/.test(f)?JSON.parse(await b.text()):await pic(b)}));fail('Opening the gates…');
+ /* the crowd and the paintings follow once the fair itself is in, so nobody waits at the door for them */
+ const after=async(f,h)=>{const r=await fetch('a/'+f);if(!r.ok)throw Error(f);return h(r)};A.people=after('crowd.json',r=>r.json());A.people.catch(()=>{});A.pics=after('pics.jpg',async r=>pic(await r.blob())).catch(()=>null);
+ await new Promise(r=>setTimeout(r,40));window.fair=build(A)};
 /* the 3D is heavy, so it is only fetched and built once someone asks for it */
 const IDS=['go','goLook','goWalk','goRide'];let going=false;
 const open3d=id=>{if(going)return;going=true;for(const i of IDS)$(i).disabled=true;fail('Raising the dome…');
@@ -36,7 +39,7 @@ const open3d=id=>{if(going)return;going=true;for(const i of IDS)$(i).disabled=tr
 J
 } > ../index.html
 # the opening page shows download progress, so it needs the size of what it fetches (room files load later)
-S=$(ls ../a/* | grep -v /i_ | xargs cat | wc -c | tr -d ' ')
+S=$(ls ../a/* | grep -vE '/(i_|crowd|pics)' | xargs cat | wc -c | tr -d ' ')
 sed "s#/\*SIZE\*/4e6#$S#" ../index.html > ../index.tmp
 mv ../index.tmp ../index.html
 ls -la ../index.html

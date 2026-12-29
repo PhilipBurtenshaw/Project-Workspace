@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Great White Fair was built · Philip Burtenshaw</title>
+<meta name="description" content="How an old plan, some postcards and three pieces of plain maths put a lost white city back in Ballsbridge.">
+<link rel="canonical" href="https://philipburtenshaw.com/great-white-fair/how-it-was-built.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b3261e'/%3E%3Cpath d='M6 24h20M8 24v-6h16v6M10 18a6 6 0 0 1 12 0M16 12V7' stroke='%23fffdf7' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<meta property="og:title" content="How the Great White Fair was built">
+<meta property="og:description" content="How an old plan, some postcards and three pieces of plain maths put a lost white city back in Ballsbridge.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.com/great-white-fair/how-it-was-built.html">
+<meta property="og:image" content="https://philipburtenshaw.com/great-white-fair/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:Federo;font-display:swap;src:url(fonts/federo.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-700.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:800;font-display:swap;src:url(fonts/alegreya-sans-800.woff2) format("woff2")}
+:root{color-scheme:light;--paper:#fffdf7;--card:#f4eedf;--ink:#1c2a3b;--soft:#4e5a69;--red:#b3261e;--line:#d9cfb8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 18px/1.5 "Alegreya Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px max(5vw,18px) 64px}
+h1,h2,h3{font-family:Federo,Georgia,serif;font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,7vw,62px);line-height:1.02;color:var(--red)}
+h2{font-size:clamp(28px,4.4vw,36px);line-height:1.1;margin-top:52px;color:var(--red)}
+h3{font-size:24px;line-height:1.15}
+p{margin:12px 0 0;text-wrap:pretty}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.nav{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:14px;font-size:16px}
+.nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none}.nav a:hover{text-decoration:underline}
+.lede{font-size:21px;line-height:1.4;color:var(--soft)}
+.views{position:relative;aspect-ratio:1.5;margin-top:24px;border-radius:12px;overflow:hidden;background:#22304a}
+.views img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;opacity:0;transition:opacity .7s}.views img.on{opacity:1}
+.pick{position:absolute;left:12px;bottom:12px;display:flex;background:var(--paper);border-radius:12px;padding:3px}
+button{font:700 16px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:none;border:0;border-radius:9px;min-height:44px;padding:0 15px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 0;padding:0;list-style:none}
+.facts b{display:block;font:400 clamp(26px,4.6vw,36px)/1.05 Federo,Georgia,serif;color:var(--red)}.facts span{font-size:15.5px;line-height:1.25;color:var(--soft);display:block}
+@media (max-width:560px){.facts{grid-template-columns:1fr 1fr}}
+.sum{margin-top:26px;padding:20px 20px 22px;background:var(--card);border-radius:12px}
+.eq{font:400 clamp(21px,3.6vw,27px)/1.25 Federo,Georgia,serif;color:var(--red);margin-top:8px}
+.toy{margin-top:16px;border-radius:9px;overflow:hidden;background:var(--paper)}.toy canvas{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 14px 12px}
+.bar label{flex:1 1 210px;font-weight:700;font-size:16.5px}.bar input{display:block;width:100%;height:32px;margin:0;accent-color:var(--red);cursor:pointer}
+.bar output{font-variant-numeric:tabular-nums}.go{background:var(--red);color:var(--paper);border-radius:12px;padding:0 20px;min-height:48px}
+.two{display:grid;gap:26px 34px;margin-top:22px}@media (min-width:640px){.two{grid-template-columns:1fr 1fr}}
+.two p{margin-top:6px}
+.cta{display:inline-flex;align-items:center;min-height:52px;margin-top:34px;padding:0 24px;border-radius:12px;background:var(--red);color:var(--paper);font-weight:800;text-decoration:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../portfolio/index.html#fair">← Portfolio</a><a href="index.html">Visit the fair</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/tree/main/great-white-fair">Source code</a></div>
+  <h1>How the Great White Fair was built</h1>
+  <p class="lede">For six months in 1907 a white city stood in Ballsbridge. It was iron and wood with a skin of plaster, and then it was gone. This is how a plan, some postcards and a little maths put it back.</p>
+
+  <div class="views" id="views"><img class="on" src="../portfolio/img/fair-day.webp" alt="The rebuilt fair by day: a white domed palace with four long wings, among paths and lawns" width="1000" height="1000"><img src="../portfolio/img/fair-lit.webp" alt="" width="1000" height="1000"><img src="../portfolio/img/fair-now.webp" alt="" width="1000" height="1000">
+    <div class="pick" role="group" aria-label="Choose a view"><button type="button" aria-pressed="true">Day</button><button type="button" aria-pressed="false">Lights on</button><button type="button" aria-pressed="false">Today</button></div></div>
+  <ul class="facts"><li><b>6,505</b><span>light bulbs, each in its own place</span></li><li><b>2,580</b><span>trees</span></li><li><b>1,106</b><span>people out for the day</span></li><li><b>€0</b><span>to run</span></li></ul>
+
+  <h2>From a paper plan to a place</h2>
+  <p>The exhibition printed its own plan. Scan it and it's a grid of dots, so once you know how much ground one dot covers, every building has an address.</p>
+  <p class="eq">metres = dots × 0.716</p>
+  <p>On my copy the main arch is 210 dots from the middle of the dome. 210 × 0.716 is about 150, so when you walk in, the palace is 150 metres in front of you. Every path, wing and flower bed is placed with that one sum.</p>
+
+  <h2>The maths, in plain words</h2>
+
+  <section class="sum"><h3>How fast was the water chute?</h3>
+    <p class="eq">speed = √(2 × 9.81 × height)</p>
+    <p>Falling turns height into speed. The 9.81 is how hard Earth pulls. The square root is the surprise: to go twice as fast you need a tower four times as tall. Try it, and let the boat go.</p>
+    <div class="toy"><canvas id="chute" role="img" aria-label="A boat at the top of a wooden chute beside a lake"></canvas>
+      <div class="bar"><label>Height <output id="hOut">17.6 m</output><input id="h" type="range" min="4" max="40" step="0.2" value="17.6"></label><button class="go" id="drop" type="button">Let go</button></div></div>
+    <p id="chuteSay" aria-live="polite"></p>
+    <p>The sum leaves out friction, so a real boat would be a little slower. On the page, water then takes about a third of the boat's speed every second, which is why it skims a long way and stops gently.</p></section>
+
+  <section class="sum"><h3>Light, worked out in advance</h3>
+    <p class="eq">2,145,780 spots × 64 looks = 137 million</p>
+    <p>White plaster is hard to fake, because most of the light on it has already bounced off something else. So a script stood at 2.1 million spots around the grounds and looked out in 64 directions from each, asking: is that sky, sun, grass or a wall? The answers are saved as four small pictures, so your phone only has to look them up.</p>
+    <p>Which directions? The same trick a sunflower uses. Turn 137.5° each time and you never line up with where you've already been. Move the slider a little and watch the gaps open.</p>
+    <div class="toy"><canvas id="seeds" role="img" aria-label="Dots spiralling out like the seeds of a sunflower"></canvas>
+      <div class="bar"><label>Turn each time <output id="aOut">137.5°</output><input id="a" type="range" min="130" max="145" step="0.1" value="137.5"></label><button id="back" type="button">Back to 137.5°</button></div></div></section>
+
+  <section class="sum"><h3>1,106 people from 19</h3>
+    <p class="eq">size on screen = height ÷ distance</p>
+    <p>There are only 19 figures, each modelled and dressed for 1907. Give them different colours, heights, poses and walks, and a crowd appears.</p>
+    <p>Then the page saves effort where you can't see it. Someone 100 metres away looks a tenth of the size of someone 10 metres away, so they get a much simpler figure. Only the few people closest to you, never further than 13 metres, are drawn in full.</p></section>
+
+  <h2>Problems worth solving</h2>
+  <div class="two">
+    <div><h3>Opening on a phone</h3><p>The first screen is one picture. The 3D is only fetched when you ask for it, and the crowd comes last, so nobody waits at the gate for a thousand people to arrive.</p></div>
+    <div><h3>Record or guess?</h3><p>The layout and the size of the big halls are on record. Heights, most colours, the trees and the backs of buildings are guesses. The chute's 17.6 metres is my estimate too. <a href="https://github.com/PhilipBurtenshaw/Project-Workspace/blob/main/great-white-fair/README.md#what-is-real-and-what-is-a-guess">The full list is here</a>.</p></div>
+    <div><h3>What to leave out</h3><p>In 1907 people from British Somaliland were put on show here. That plot is left empty on purpose, with a sign that says why.</p></div>
+    <div><h3>Not everyone can use 3D</h3><p>So everything it says is also written out, with the same links, and it opens even where the 3D can't run.</p></div>
+  </div>
+
+  <h2>What it's made of</h2>
+  <p>Plain JavaScript and <a href="https://threejs.org/">three.js</a> in the browser, and Python for the light, trees and crowd. The plan and postcards are in <a href="https://digital.library.villanova.edu/Item/vudl:658769">Villanova University's Falvey Library</a>. Skies and stone are from <a href="https://polyhaven.com/">Poly Haven</a> and <a href="https://ambientcg.com/">ambientCG</a>, people start from <a href="https://github.com/makehumancommunity/makehuman">MakeHuman</a>'s free figure, and the trees were grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>.</p>
+  <a class="cta" href="index.html">Visit the fair</a>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), calm=matchMedia('(prefers-reduced-motion:reduce)').matches, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pics=[...$('views').querySelectorAll('img')], picks=[...$('views').querySelectorAll('button')];
+const ALT=['The rebuilt fair by day: a white domed palace with four long wings, among paths and lawns','The same view at dusk, with thousands of bulbs along the roofs','The same view today: the pond, trees and houses of Herbert Park'];
+picks.forEach((b,i)=>b.onclick=()=>{ pics.forEach((p,k)=>{ p.classList.toggle('on',k===i); p.alt=k===i?ALT[k]:''; }); picks.forEach((q,k)=>q.setAttribute('aria-pressed',k===i)); });
+const pen=(cv,ratio,draw)=>{ const c=cv.getContext('2d'); let w=0,h=0; const size=()=>{ const d=Math.min(2,devicePixelRatio||1); w=cv.clientWidth; h=w*ratio(w); cv.style.height=h+'px'; cv.width=w*d; cv.height=h*d; c.setTransform(d,0,0,d,0,0); draw(c,w,h); }; new ResizeObserver(size).observe(cv.parentElement); return ()=>w&&draw(c,w,h); };
+
+/* the chute: height becomes speed on the way down, then the water takes it back */
+const G=9.81, RUN=43, HOLD=.4; let run=null;            // RUN: metres along the ground from the top to the water. HOLD: how hard the water grips
+const speed=()=>Math.sqrt(2*G*+$('h').value), fall=()=>{ const L=Math.hypot(RUN,+$('h').value); return 2*L/speed(); };
+const chute=pen($('chute'),w=>w<520?.62:.44,(c,w,h)=>{
+  const top=+$('h').value, v=speed(), span=12+RUN+75, m=Math.min(w/span,(h*.74)/42), X=x=>(x+12)*m, water=h*.86, Y=y=>water-y*m;
+  const sky=c.createLinearGradient(0,0,0,water); sky.addColorStop(0,'#a9cbe4'); sky.addColorStop(1,'#eef0e4'); c.fillStyle=sky; c.fillRect(0,0,w,h);
+  c.fillStyle='#8fae72'; c.fillRect(0,water-3,X(RUN),h); c.fillStyle='#4a7f9c'; c.fillRect(X(RUN),water,w,h); c.fillStyle='#ffffff30'; for(let i=0;i<9;i++) c.fillRect(X(RUN)+((i*97)%100)/100*(w-X(RUN)),water+6+i%4*6,26,1.5);
+  c.strokeStyle='#7a5636'; c.lineCap='round'; c.lineWidth=Math.max(1.2,m*.45); c.beginPath(); for(let x=-6;x<RUN-3;x+=6){ const y=x<0?top:top*(1-x/RUN); c.moveTo(X(x),Y(0)); c.lineTo(X(x),Y(y)); const x2=Math.min(RUN,x+6), y2=x2<=0?top:top*(1-x2/RUN); c.moveTo(X(x),Y(0)); c.lineTo(X(x2),Y(y2)); } c.stroke();
+  c.strokeStyle='#5a3c22'; c.lineWidth=Math.max(2.5,m); c.beginPath(); c.moveTo(X(-7),Y(top)); c.lineTo(X(0),Y(top)); c.lineTo(X(RUN),Y(0)); c.stroke();
+  let x=-4,y=top,a=0,now=0,wet=0; if(run!=null){ const T=fall(); if(run<T){ const k=(run/T)**2; x=RUN*k; y=top*(1-k); a=Math.atan2(top,RUN); now=v*run/T; } else { wet=run-T; x=RUN+v/HOLD*(1-Math.exp(-HOLD*wet)); y=.25+Math.abs(Math.sin(wet*4.2))*1.1*Math.exp(-wet*1.25); now=v*Math.exp(-HOLD*wet); } }
+  if(wet&&wet<2.4){ c.fillStyle='#ffffffcc'; for(let i=0;i<26;i++){ const q=wet*1.5, u=((i*61)%26)/26, sx=x-2-u*7, sy=Math.max(0,(2+u*7)*q-6*q*q)*(1-wet/2.4); c.beginPath(); c.arc(X(sx),Y(sy),Math.max(1,m*.35*(1-u*.5)),0,7); c.fill(); } }
+  c.save(); c.translate(X(x),Y(y)-m*.5); c.rotate(a); const b=Math.max(m,4); c.fillStyle='#b3261e'; c.beginPath(); c.moveTo(-3.4*b,-1.2*b); c.lineTo(3.8*b,-1.6*b); c.lineTo(2.6*b,0); c.lineTo(-3*b,0); c.fill(); c.fillStyle='#1c2a3b'; for(let i=0;i<4;i++){ c.beginPath(); c.arc((-2.3+i*1.4)*b,-2*b,.52*b,0,7); c.fill(); } c.restore();
+  const s=run==null?0:now; c.fillStyle='#1c2a3b'; c.textAlign='right'; c.font=`400 ${clamp(w*.085,30,54)}px Federo,Georgia,serif`; c.fillText(Math.round(s*3.6)+' km/h',w-16,clamp(w*.085,30,54)+8);
+});
+const say=()=>{ const h=+$('h').value, v=speed(); $('hOut').textContent=h.toFixed(1)+' m'; $('chuteSay').textContent=`From ${h.toFixed(1)} metres: √(2 × 9.81 × ${h.toFixed(1)}) is ${v.toFixed(1)} metres a second, or ${Math.round(v*3.6)} km/h at the bottom.`; };
+$('h').oninput=()=>{ run=null; say(); chute(); };
+let going=0; $('drop').onclick=()=>{ cancelAnimationFrame(going); const t0=performance.now(), end=fall()+7; if(calm){ run=fall()-.01; return chute(); } const step=t=>{ run=(t-t0)/1000; if(run<0) run=0; chute(); if(run<end) going=requestAnimationFrame(step); else { run=null; chute(); } }; going=requestAnimationFrame(step); };
+say();
+
+/* the sunflower: each dot turned by the same angle from the one before */
+const seeds=pen($('seeds'),w=>w<520?.8:.52,(c,w,h)=>{ const turn=+$('a').value*Math.PI/180, R=Math.min(w,h)*.47, N=420; c.fillStyle='#1c2a3b'; c.fillRect(0,0,w,h);
+  for(let i=0;i<N;i++){ const r=R*Math.sqrt((i+.5)/N), t=i*turn; c.fillStyle=i<64?'#ffd98a':'#e8e2d2'; c.globalAlpha=i<64?1:.72; c.beginPath(); c.arc(w/2+Math.cos(t)*r,h/2+Math.sin(t)*r,R*.021,0,7); c.fill(); } c.globalAlpha=1; });
+$('a').oninput=()=>{ $('aOut').textContent=(+$('a').value).toFixed(1)+'°'; seeds(); }; $('back').onclick=()=>{ $('a').value=137.5; $('a').oninput(); };
+document.fonts?.ready.then(()=>{ chute(); });
+}
+</script>
+</body>
+</html>
