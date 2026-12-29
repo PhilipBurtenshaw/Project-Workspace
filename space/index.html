@@ -87,9 +87,9 @@ nav{position:fixed;left:0;right:0;bottom:0;height:var(--foot);padding-bottom:env
 </section>
 
 <style>
-#street{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;background:#05070f}#street:focus-visible{outline-offset:-5px}
+#street{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#05070f}#street:active{cursor:grabbing}#street:focus-visible{outline-offset:-5px}
 #pins{position:absolute;inset:0;pointer-events:none;font-size:14px;font-weight:650;text-shadow:0 0 5px #05070f,0 0 12px #05070f}
-#pins span{position:absolute;left:0;top:0;white-space:nowrap;color:#fff;opacity:0;transition:opacity .25s}#pins .pick{color:#ffb08f;font-size:17px;font-weight:700}
+#pins span{position:absolute;left:0;top:0;white-space:nowrap;color:#fff;opacity:0;transition:opacity .25s}#pins .hint{padding:5px 12px;border-radius:99px;background:#071226b8;font-weight:600;transition:opacity .6s}#pins .pick{color:#ffb08f;font-size:17px;font-weight:700}
 #v-size .told{background:linear-gradient(#071226d9,#07122699 72%,transparent);top:0;left:0;right:0;padding:calc(var(--top) + 4px) 22px 34px}
 #big{font-size:clamp(34px,5vw,76px);line-height:.95;font-weight:700;letter-spacing:-.04em;font-stretch:86%;max-width:10em;text-wrap:balance}
 #bigWhy{margin-top:8px;max-width:27em;font-size:clamp(16px,1.3vw,19px);line-height:1.35}
@@ -100,7 +100,7 @@ nav{position:fixed;left:0;right:0;bottom:0;height:var(--foot);padding-bottom:env
 @media (max-width:760px) and (max-height:700px){#big{font-size:29px}#bigWhy{font-size:15px;line-height:1.28}}
 </style>
 <section class="view" id="v-size" hidden aria-label="Size">
-  <canvas id="street" tabindex="0" role="img" aria-label="O’Connell Street in Dublin on a clear morning with the chosen asteroid hovering beside the Spire, to scale. Use the left and right arrow keys to move."></canvas>
+  <canvas id="street" tabindex="0" role="img" aria-label="O’Connell Street in Dublin on a clear morning with the chosen asteroid hovering beside the Spire, to scale. Drag, or use the arrow keys, to go all the way round it."></canvas>
   <div id="pins" aria-hidden="true"></div>
   <div class="told"><h2 id="big" tabindex="-1" aria-live="polite"></h2><p id="bigWhy"></p><button class="why" type="button" data-note="size">Why isn’t the size certain?</button></div>
   <div class="dock"><div id="rocks" role="group" aria-label="Choose an asteroid"></div>
