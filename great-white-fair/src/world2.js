@@ -30,7 +30,7 @@ for(let i=0;i<FENCE.length;i++){const a=FENCE[i],b=FENCE[(i+1)%FENCE.length],l=M
 /* keep the trees off the road and out of its terraces, and plant three on the pavement where the postcard shows them */
 TREES.splice(0,TREES.length,...TREES.filter(t=>{const[a,b]=EL(t[0],t[2]);return!(t[0]>90&&t[0]<134&&t[2]>68&&t[2]<113||t[0]>219&&t[0]<256&&t[2]>30&&t[2]<59||Math.abs(a)<200&&b>-1&&b<54||Math.abs(a)<112&&b>-7&&b<54)}));for(const[a,b,s,sp,q]of[[6.6,12.2,.74,1,1.1],[20.5,12,.8,0,2.3],[-21.5,12.2,.42,2,.4],[-40,12.4,.7,1,3],[42,12.4,.72,1,4]]){const[x,z]=EW(a,b);TREES.push([x,0,z,s,q,.5,sp,0])}
 const cM=cardM(),cZ=cardM(1);Object.assign(cZ,{polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:2});
-const tg=[0,1,2].map(k=>treeGeo(k,[900,820,420][k])),imp=impostors(tg);U.iA.value=imp[0];U.iB.value=imp[1];
+const tg=[0,1,2].map(k=>treeGeo(k)),imp=impostors(tg);U.iA.value=imp[0];U.iB.value=imp[1];
 const nearT=tg.map((g,k)=>pool(g,cM,TREES.filter(t=>t[6]===k).length,{depth:cZ}));nearT.forEach(m=>m.layers.enable(1));
 const farT=(()=>{const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(2,2);g.index=q.index;g.setAttribute('position',q.attributes.position);return pool(g,impM(),TREES.length)})();
 /* shrub beds on the lawns, as the view from the water chute shows them */

@@ -60,7 +60,7 @@ Plain JavaScript and three.js. All the buildings, trees and people are made in c
 
 - `index.html` and `a/` are the finished page and everything it loads.
 - `src/` holds the working files. Edit those, then run `bash src/build.sh` to rebuild `index.html`.
-- `tools/` makes the files in `a/`. `bake.py` and `bake_room.py` work out the light, `people.py` makes the crowd, `prep.py` packs the textures, `pics.py` makes the gallery pictures and `shot.py` takes test pictures. They need Python packages such as numpy, OpenCV, trimesh, embreex and Playwright. `prep.py` and `pics.py` also need the original scans.
+- `tools/` makes the files in `a/`. `bake.py` and `bake_room.py` work out the light, `people/` makes the crowd (body, 1907 wardrobe, poses), `trees/` grows and packs the trees, `prep.py` packs the textures, `pics.py` makes the gallery pictures and `shot.py` takes test pictures. They need Python packages such as numpy, OpenCV, trimesh, embreex and Playwright. `prep.py` and `pics.py` also need the original scans.
 
 ## Run it on your own computer
 
@@ -74,7 +74,9 @@ Then open http://localhost:8000/great-white-fair/
 
 ## Credits
 
-- Skies, stone, gravel, leaves and the scenes behind the gallery pictures: [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0 (public domain)
+- Skies, stone, gravel, shrub leaves and the scenes behind the gallery pictures: [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0 (public domain)
+- People: built on the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, its targets and its default rig, CC0 (public domain). The clothes, hats, poses and walking are made by the scripts in `tools/people/`
+- Trees and their leaf pictures: grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree), MIT licence
 - [three.js](https://threejs.org), MIT licence
 - Fonts: Federo and Alegreya Sans, from Google Fonts
 - The waltz and the organ piece were written for this page

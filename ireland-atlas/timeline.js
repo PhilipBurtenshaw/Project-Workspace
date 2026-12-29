@@ -7,7 +7,7 @@ const FIRST_YEAR = 1834, THIS_YEAR = new Date().getFullYear();
 
 function createTimeline(map, { onYear, onPause }) {
   const TAU = Math.PI * 2, REST = .999;            // a paused year is shown complete, at its last moment
-  const INK = { sea: '#1b36d9', land: '#2f4ff5', beyond: '#223fe4', open: '#ffffff', ghost: 'rgba(176,190,255,.42)', lost: '#ffd23f' };
+  const INK = { sea: '#1b36d9', land: '#0c1a6b', beyond: '#1730bf', open: '#ffffff', ghost: 'rgba(176,190,255,.42)', lost: '#ffd23f' };
   const byId = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show = { railway: false, wrecks: false, power: false };
@@ -40,7 +40,7 @@ function createTimeline(map, { onYear, onPause }) {
   const wrecks = WRECKS.map(([lat, lng, lostIn, name, kind, where], i) =>
     place({ lat, lng, year: lostIn || null, name, kind, place: where, at: (i * .618034) % 1 * .72 }));   // spread through the year
 
-  const KINDS = { wind: ['Wind', '#ffffff'], gas: ['Gas and oil', '#ff7d4f'], coal: ['Coal and peat', '#0b1038'], hydro: ['Hydro', '#6fe3ff'], sea: ['Sea', '#2bffae'], solar: ['Solar', '#ffd23f'], battery: ['Batteries', '#ff9df0'], bio: ['Bioenergy and waste', '#a9e53a'] };
+  const KINDS = { wind: ['Wind', '#ffffff'], gas: ['Gas and oil', '#ff7d4f'], coal: ['Coal and peat', '#b9a99a'], hydro: ['Hydro', '#6fe3ff'], sea: ['Sea', '#2bffae'], solar: ['Solar', '#ffd23f'], battery: ['Batteries', '#ff9df0'], bio: ['Bioenergy and waste', '#a9e53a'] };
   const plants = (window.POWER || []).map(([lat, lng, kind, mw, opened, closed, name, source, fuel, operator], i) => place({ lat, lng, kind, mw, opened, closed, name, source, fuel, operator, at: (i * .618034) % 1 * .8 }));
   const running = (p, y) => (p.opened ? y >= p.opened : y >= THIS_YEAR) && !(p.closed && y >= p.closed);   // no known year: today only
   const supply = [];
@@ -171,7 +171,7 @@ function createTimeline(map, { onYear, onPause }) {
       const box = [x + r + 5, y - 8, x + r + 7 + c.measureText(name).width, y + 8];
       if (taken.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
       taken.push(box);
-      c.lineWidth = 3.5; c.strokeStyle = INK.sea; c.strokeText(name, box[0], y);
+      c.lineWidth = 3.5; c.strokeStyle = INK.land; c.strokeText(name, box[0], y);
       c.fillStyle = state === 'open' ? '#fff' : '#c3cdff'; c.fillText(name, box[0], y);
     }
   }
@@ -211,7 +211,7 @@ function createTimeline(map, { onYear, onPause }) {
       const pop = playing ? Math.max(0, 1 - age / 1.2) : 0;
       if (pop) { c.globalAlpha = pop * .5; c.beginPath(); c.arc(px, py, r + 3 + (1 - pop) * 14, 0, TAU); c.strokeStyle = colour; c.lineWidth = 1.5; c.stroke(); }
       c.globalAlpha = r > 7 ? .88 : 1; c.beginPath(); c.arc(px, py, r * (1 + pop * .5), 0, TAU); c.fillStyle = colour; c.fill();
-      c.globalAlpha = 1; c.lineWidth = p.kind === 'coal' ? 1.4 : 1; c.strokeStyle = p.kind === 'coal' ? '#dfe5ff' : INK.sea; c.stroke();
+      c.globalAlpha = 1; c.lineWidth = 1; c.strokeStyle = INK.land; c.stroke();
       if (p.name && (z >= 10 || (z >= 8.5 && p.mw >= 80))) names.push([p.name, px, py, 'open', r]);
     }
     if (names.length) label(v, names, 6);

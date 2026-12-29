@@ -271,7 +271,7 @@ function Atlas(){ let y=calm?1917.99:NOW+.99, rest=calm?1e9:0; const pace=y=>y<1
     if(rest>0) rest-=dt; else if(y>=NOW+.99) y=1834; else { y=Math.min(NOW+.99,y+dt*pace(y)); if(y>=NOW+.99) rest=4; }
     const h=s*.9, f=(la,lo)=>[s*.045+(lo+10.6)*K/4.25*h, s*.05+(55.45-la)/4.25*h], w=Math.max(1,s*.0042);
     c.fillStyle='#1b36d9'; c.fillRect(0,0,s,s);
-    c.beginPath(); ring(c,IRELAND,f); c.fillStyle='#2f4ff5'; c.fill();
+    c.beginPath(); ring(c,IRELAND,f); c.fillStyle='#0c1a6b'; c.fill();
     c.lineJoin=c.lineCap='round';
     const stroke=(test,colour,lw)=>{ c.beginPath(); for(const l of LINES) if(test(l)){ const n=(l.q.length-1)*Math.min(1,(y-l.o)/.9+.05); l.q.forEach((p,i)=>{ if(i>Math.ceil(n)) return; const [a,b]=f(p[0],p[1]); i?c.lineTo(a,b):c.moveTo(a,b); }); } c.strokeStyle=colour; c.lineWidth=lw; c.stroke(); };
     stroke(l=>l.x&&y>=l.x,'#7f93ff',w*.6);
