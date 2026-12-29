@@ -239,15 +239,17 @@ function bigness(jump) {
   if (!street) return; const a = held || pick || FAMOUS[0], f = $('albedo').value / 100, lo = a.min_m || mid(a), hi = a.max_m || lo, sure = a.measured || hi / lo < 1.05, d = sure ? (lo + hi) / 2 : lo * (hi / lo) ** f, alb = .25 * .2 ** f, nice = num(Number(d.toPrecision(2)));
   $('shine').style.visibility = sure ? 'hidden' : ''; $('big').textContent = like(d);
   $('bigWhy').innerHTML = `<b style="color:var(--rock)">${esc(a.name)}</b> on O’Connell Street, to scale. ` + (sure ? 'Astronomers have measured this one, so there’s no slider.' : `If it reflects ${Math.round(alb * 100)}% of the sunlight, it’s about ${nice} m wide.`);
+  place();
   street.set(d, sure ? .05 : alb, `${nice} m`, jump);
 }
+function place() { const box = q => $('v-size').querySelector(q).getBoundingClientRect(), v = $('v-size').getBoundingClientRect(); street.insets(innerWidth > 760 ? 70 : box('.told').bottom - v.top - 14, v.bottom - box('.dock').top - 24); }
 function sizeUp() {
   if (street === null) { try { street = Street($('street'), $('pins'), calm); } catch (e) { console.warn('Street view unavailable', e); street = false; $('street').hidden = true; } }
   const next = upcoming().slice().sort((a, b) => (a === pick ? -1 : b === pick ? 1 : a.ms - b.ms)).slice(0, 7), all = [...(pick && !next.includes(pick) ? [pick] : []), ...next, ...FAMOUS]; if (held && !all.includes(held)) held = null;
   $('rocks').innerHTML = all.map((a, i) => `<button class="btn" type="button" data-i="${i}">${esc(a.name)}</button>`).join('');
   const mark = () => { [...$('rocks').children].forEach((b, i) => b.setAttribute('aria-pressed', all[i] === (held || all[0]))); }; mark();
   $('rocks').onclick = e => { const b = e.target.closest('button'); if (b) { held = all[+b.dataset.i]; mark(); bigness(); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); } };
-  bigness(true); const box = q => $('v-size').querySelector(q).getBoundingClientRect(), v = $('v-size').getBoundingClientRect(); if (street) street.insets(innerWidth > 760 ? 70 : box('.told').bottom - v.top - 24, v.bottom - box('.dock').top - 24);
+  bigness(true);
 }
 $('albedo').oninput = () => bigness();
 /* ---------- list ---------- */
