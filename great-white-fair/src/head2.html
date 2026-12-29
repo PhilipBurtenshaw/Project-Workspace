@@ -12,7 +12,8 @@
 <meta property="og:image" content="https://philipburtenshaw.com/great-white-fair/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="preload" href="preview.jpg" as="image" fetchpriority="high">
+<link rel="preload" href="hero/tall-day.webp" as="image" media="(max-aspect-ratio:1/1)" fetchpriority="high">
+<link rel="preload" href="hero/wide-day.webp" as="image" media="not all and (max-aspect-ratio:1/1)" fetchpriority="high">
 <style>
 /*FONTS: build.sh puts fonts.css here, so the text is in the right type from the first moment*/
 </style>
@@ -41,28 +42,59 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <body>
 
 <style>
-#intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:linear-gradient(#fffdf700 26%,#fffdf7d9 43%,#fffdf7f7 58%);transition:opacity .7s}
+/* The opening: three stills of this same 3D fair, one on top of the other. Day, dusk with the bulbs off, dusk with them on.
+   Dusk falls on arrival and the lights spread out from the dome. Touching the picture swaps day and night. */
+@property --r{syntax:"<percentage>";inherits:false;initial-value:0%}
+#intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;overflow:hidden;color:#fffdf7;background:linear-gradient(#7fa6c0,#8fa3b5 32%,#46553f 62%);transition:opacity .7s;padding:max(12px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));--x:49%;--y:33%}
 #intro.off{opacity:0;pointer-events:none}
-#intro .home{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:13px;background:#0b1a2ea8;color:#fff;font-weight:700;text-decoration:none}
-#intro.still{background:linear-gradient(#fffdf700 26%,#fffdf7d9 43%,#fffdf7 58%),url(preview.jpg) center top/auto 60% no-repeat,#fffdf7}
-@media(min-width:900px){#intro.still{background:linear-gradient(90deg,#fffdf7,#fffdf7e6 38%,#fffdf700 72%),url(preview.jpg) center/cover no-repeat}}
-#intro h1{font-size:clamp(40px,11.4vw,76px);line-height:1;color:var(--red);max-width:9em}
-#intro p{margin:10px 0 0;max-width:35em}
-#intro q{font-style:italic}
-#intro div{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-#intro button{font-size:18px;min-height:52px;padding:12px 22px}
-#intro button:not(.red){background:var(--ink);color:#fff}
-#intro button.t{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:12px 8px}
-#intro button:disabled{opacity:.6}
-@media(min-width:900px){#intro{background:linear-gradient(90deg,#fffdf7f5,#fffdf7e6 38%,#fffdf700 72%)}}
+#intro .pic{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;padding:0;background:none;touch-action:none}
+#intro .pic:focus-visible{outline-offset:-4px;box-shadow:none!important}
+#intro .pic i{position:absolute;inset:0;background:center top/cover no-repeat}
+#intro .pic .day{background-image:url(hero/tall-day.webp)}
+#intro .dark{opacity:0;transition:opacity .8s}
+#intro .lit{--r:0%;-webkit-mask-image:radial-gradient(circle at var(--x) var(--y),#000 var(--r),#0000 calc(var(--r) + 22%));mask-image:radial-gradient(circle at var(--x) var(--y),#000 var(--r),#0000 calc(var(--r) + 22%));opacity:0;transition:opacity .8s,--r 0s .8s}
+#intro.ready .dark{background-image:url(hero/tall-dark.webp)}
+#intro.ready .lit{background-image:url(hero/tall-lit.webp)}
+#intro.night .dark{opacity:1;transition:opacity 1.3s}
+#intro.night .lit{opacity:1;--r:110%;transition:opacity .2s 1s,--r 2.6s 1s cubic-bezier(.45,0,.4,1)}
+#intro::after{content:"";position:absolute;inset:auto 0 0;height:46%;pointer-events:none;background:linear-gradient(#0b112600,#0b1126b8 42%,#0b1126e6)}
+#intro>:not(.pic){position:relative;z-index:1}
+#intro .home{align-self:flex-start;display:flex;align-items:center;min-height:44px;margin-left:-10px;padding:0 14px;border-radius:13px;background:#0b1a2ea8;color:#fff;font-weight:700;text-decoration:none}
+#intro h1{margin-top:clamp(8px,2.4svh,26px);font-size:clamp(40px,min(14.4vw,9svh),124px);line-height:.94;color:#16243a;transition:color 1.2s;pointer-events:none}
+#intro h1 span{display:block}
+#intro.night h1{color:#fffdf7;text-shadow:0 2px 26px #0b112680}
+#intro .say{margin-top:auto;max-width:33em;pointer-events:none;font-size:18px;line-height:1.4}
+#intro p{margin:0}
+#intro .say+div{display:flex;gap:10px;margin-top:16px;max-width:440px}
+#intro .say+div button{flex:1 1 0;font-size:19px;min-height:56px;padding:12px 14px}
+#intro .say+div .red{flex-grow:1.5}
+#intro .more{display:flex;flex-wrap:wrap;justify-content:space-between;max-width:440px;margin-top:6px}
+#intro .more button{background:none;color:#fffdf7;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;padding:10px 4px}
+#intro button:disabled{opacity:1;cursor:default}
+#intro.going button:disabled:not(#go){opacity:.45}
+@media(min-aspect-ratio:1/1){
+#intro{--x:66.5%;--y:36%;padding-left:max(40px,env(safe-area-inset-left));padding-bottom:max(36px,env(safe-area-inset-bottom))}
+#intro .pic i{background-position:70% 40%}
+#intro .pic .day{background-image:url(hero/wide-day.webp)}
+#intro.ready .dark{background-image:url(hero/wide-dark.webp)}
+#intro.ready .lit{background-image:url(hero/wide-lit.webp)}
+#intro h1{font-size:clamp(38px,min(8.4vw,15svh),150px)}
+#intro::after{top:0;height:auto;background:radial-gradient(ellipse 62% 78% at 0 100%,#0b1126f0,#0b1126b3 45%,#0b112600)}
+}
+@media(max-height:560px){#intro h1{margin-top:2px}#intro .say{font-size:16px}#intro .say+div{margin-top:9px}#intro .say+div button{min-height:46px}#intro .more{margin-top:0}}
 </style>
-<main id="intro" class="still">
+<main id="intro">
+<button class="pic" id="goLit" aria-label="Turn the lights on or off" aria-pressed="false"><i class="day"></i><i class="dark"></i><i class="lit"></i></button>
 <a class="home" href="../portfolio/index.html#fair">← Portfolio</a>
-<h1>The Great White Fair</h1>
-<p>In 1907 a white city of plaster went up in Ballsbridge for six months. It drew 2.75 million visits, then it was taken down and sold. This rebuilds it from the official plan and the postcards people sent home.</p>
-<p><q>We have a grand time every day at the Exhibition.</q> Written on one of them, 4 July 1907.</p>
-<div><button id="go" class="red" disabled>Take the tour</button><button id="goWalk" disabled>Walk in</button><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button><button id="goWords" class="t">Read it in words</button></div>
+<h1><span>The Great</span> <span>White Fair</span></h1>
+<p class="say">In 1907 a white city stood in Ballsbridge for six months. After 2.75 million visits it was taken down and sold. Walk around it again.</p>
+<div><button id="go" class="red" disabled>Take the tour</button><button id="goWalk" disabled>Walk in</button></div>
+<div class="more"><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button><button id="goWords">Read it in words</button></div>
 </main>
+<script>/* dusk falls once both evening pictures are here, so the lights never come on over a gap */
+{const I=document.getElementById('intro'),b=document.getElementById('goLit'),set=v=>{I.classList.toggle('night',v);b.setAttribute('aria-pressed',v)},k=matchMedia('(min-aspect-ratio:1/1)').matches?'wide':'tall';
+let touched=false;b.onclick=()=>{if(I.classList.contains('going'))return;touched=true;set(!I.classList.contains('night'))};
+Promise.all(['day','dark','lit'].map(n=>{const i=new Image();i.src='hero/'+k+'-'+n+'.webp';return i.decode()})).then(()=>{I.classList.add('ready');setTimeout(()=>{if(!touched&&!I.classList.contains('going'))set(true)},1100)}).catch(()=>{b.disabled=true})}</script>
 
 <style>
 #ui{position:fixed;inset:0;z-index:3;pointer-events:none}

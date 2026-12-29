@@ -60,6 +60,7 @@ Plain JavaScript and three.js. All the buildings, trees and people are made in c
 
 - `index.html` and `a/` are the finished page and everything it loads. The crowd and the paintings are fetched last, so they never hold up the gate.
 - `how-it-was-built.html` is written by hand and isn't part of the build.
+- `hero/` holds the opening pictures: day, dusk with the bulbs off, and dusk with them on, in a tall and a wide shape. All six are stills of this 3D fair, taken from one spot
 - `src/` holds the working files. Edit those, then run `bash src/build.sh` to rebuild `index.html`.
 - `tools/` makes the files in `a/`. `bake.py` and `bake_room.py` work out the light, `people/` makes the crowd (body, 1907 wardrobe, poses), `trees/` grows and packs the trees, `prep.py` packs the textures, `pics.py` makes the gallery pictures and `shot.py` takes test pictures. They need Python packages such as numpy, OpenCV, trimesh, embreex and Playwright. `prep.py` and `pics.py` also need the original scans.
 
