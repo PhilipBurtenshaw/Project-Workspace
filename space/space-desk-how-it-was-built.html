@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Space Desk was built · Philip Burtenshaw</title>
+<meta name="description" content="How two lists of numbers from NASA became a sky full of asteroids you can turn, play and question.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070f'/%3E%3Ccircle cx='12' cy='19' r='7' fill='%233b8fe0'/%3E%3Cpath d='M4 8 27 14' stroke='%23ff9d76' stroke-width='1.5'/%3E%3Ccircle cx='25' cy='13.5' r='2.6' fill='%23ff9d76'/%3E%3C/svg%3E">
+<meta property="og:title" content="How Space Desk was built">
+<meta property="og:description" content="How two lists of numbers from NASA became a sky full of asteroids you can turn, play and question.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philipburtenshaw.com/space/space-desk-how-it-was-built.html">
+<meta property="og:image" content="https://philipburtenshaw.com/portfolio/img/space-desk.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05070f;--panel:#141b2e;--text:#fff;--muted:#b9c3da;--border:#2b3550;--accent:#fff;--gold:#ff9d76}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Instrument Sans",system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px max(5vw,16px) 64px}
+a{color:var(--accent)}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:28px}
+.nav a{text-decoration:none;font-weight:600}
+h1{font-size:clamp(34px,6vw,54px);line-height:1;letter-spacing:-.035em;font-stretch:88%;margin:0 0 14px;text-wrap:balance}
+.lede{font-size:19px;color:var(--muted);margin:0 0 28px}
+h2{font-size:24px;letter-spacing:-.02em;margin:40px 0 8px}
+p{margin:0 0 14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:22px 0 8px}
+.facts div{background:var(--panel);border-radius:3px;padding:12px 14px}
+.facts b{display:block;font-size:24px;color:var(--gold)}
+.facts span{font-size:13px;color:var(--muted)}
+.problem{background:var(--panel);border-radius:3px;padding:16px 18px;margin:14px 0}
+.problem h3{margin:0 0 6px;font-size:17px}
+.problem p{margin:0;color:var(--text);font-size:15.5px}
+ul{padding-left:20px}li{margin:4px 0}
+.cta{display:inline-block;margin-top:10px;padding:11px 18px;background:#ff9d76;color:#05070f;border-radius:3px;text-decoration:none;font-weight:700}
+footer{margin-top:40px;font-size:13px;color:var(--muted)}
+.sum{font-size:21px;font-weight:650;line-height:1.35;margin:4px 0 8px;color:var(--gold)}
+.pic{display:block;width:100%;height:auto;border-radius:3px;margin:0 0 8px}</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="../portfolio/index.html">← Portfolio</a><a href="index.html">Open it →</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/blob/main/space/space-desk.js">Source code ↗</a></div>
+  <h1>How Space Desk was built</h1>
+  <p class="lede">Asteroids pass Earth every week and hardly anyone hears about them. Space Desk turns NASA's list into something you can watch.</p>
+  <img class="pic" src="../portfolio/img/space-desk.jpg" width="1280" height="720" alt="Earth half in sunlight with the Moon beside it and the paths of passing asteroids curving around them">
+  <div class="facts"><div><b>60</b><span>days ahead</span></div><div><b>2</b><span>updates a day</span></div><div><b>10</b><span>Moons out, as far as it looks</span></div><div><b>€0</b><span>to run</span></div></div>
+  <h2>The idea</h2>
+  <p>It started as a list: name, size, speed, distance. All true, and very dull. A list can't show you that one rock slips inside the Moon's orbit while the next stays eight times further out. So the list became a place, with the Earth in the middle.</p>
+  <h2>How it works</h2>
+  <p>Twice a day a small Python script asks NASA's Jet Propulsion Laboratory for two things: what is passing, and what can't yet be ruled out. It saves the answers in one file on the site. The page only reads that file, so it's quick, and if NASA's service is down you still see the last good copy.</p>
+  <p>The Earth is painted in your browser from map outlines and real city positions, then lit so that day and night are where they are right now. The stars behind it are real too.</p>
+  <h2>The maths, in plain words</h2>
+  <div class="problem"><h3>Fitting space on a phone</h3><p class="sum">place on screen = √ distance</p><p>If the Moon sat 1 cm from Earth, an asteroid ten Moons out would sit 10 cm away, and anything closer than the Moon would be lost against the planet. Square roots squeeze big numbers more than small ones. √1 is 1 and √10 is about 3.2, so ten Moons away becomes about three times as far on screen, not ten.</p></div>
+  <div class="problem"><h3>Guessing size from a dot of light</h3><p class="sum">width = 1,329 km ÷ √ shininess × 10<sup>−H ÷ 5</sup></p><p>H is how bright the asteroid really is, once distance is allowed for. Shininess is the share of sunlight it reflects. We know H but rarely the shininess, so the page does the sum twice: once for a rock that reflects 25% and once for one that reflects 5%. The second is always about 2.2 times wider, because √(25 ÷ 5) is about 2.2. That's why sizes come as a range.</p></div>
+  <div class="problem"><h3>Turning a chance into a picture</h3><p class="sum">1 ÷ 0.00033 ≈ 3,000</p><p>NASA gives risk as a tiny decimal. Nobody can feel 0.00033. Divide 1 by it and you get "1 in about 3,000". Then draw 3,000 dots and light up one.</p></div>
+  <h2>Problems worth solving</h2>
+  <div class="problem"><h3>Nobody can picture 230 metres</h3><p>So the rock hovers over O'Connell Street, to scale, beside the 120-metre Spire. The street is a 3D model made from code. The Spire is built to its real size, and so are the length, porch and columns of the GPO. Clerys and the Larkin statue are simplified. The shops and other buildings are invented, though they're the right sort of height.</p><p style="margin-top:8px">The first two tries looked like drawings. What fixed it was borrowing from the <a href="../great-white-fair/index.html">Great White Fair</a>: a photographed sky, real stone and brick, sunlight that casts shadows, and trees grown branch by branch.</p></div>
+  <div class="problem"><h3>NASA doesn't say which way they come from</h3><p>The list has each asteroid's distance and speed, but no direction. The page makes up a direction from the asteroid's name, so it's the same every time you visit, and tells you so.</p></div>
+  <div class="problem"><h3>The first version was dull</h3><p>It was tidy cards on a plain background, and it said nothing about space. The second was better but far too long to scroll. This one keeps every view to a single screen.</p></div>
+  <div class="problem"><h3>Telling the truth without scaring anyone</h3><p>A page of asteroids that "might hit Earth" is easy to get wrong. So every risk comes with its odds, its danger level on the official scale, and the reason most scares fade away.</p></div>
+  <h2>Worth knowing</h2>
+  <p>Earth, the Moon and the rocks are drawn far too big, because at true scale you'd see only black. The rocks' shapes are invented, since most have only ever been seen as a dot. The Moon goes round at the right pace, but isn't placed where it is tonight. Small asteroids are often found only a day or two before they pass, so the weeks ahead always look quieter than they'll turn out to be.</p>
+  <h2>Credits</h2>
+  <ul>
+    <li>Flybys: NASA/JPL <a href="https://cneos.jpl.nasa.gov/ca/">close-approach data</a>. Risk: NASA/JPL <a href="https://cneos.jpl.nasa.gov/sentry/">Sentry</a></li>
+    <li>Stars: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn (BSD licence), from the Hipparcos catalogue</li>
+    <li>Land and city lights: <a href="https://www.naturalearthdata.com/">Natural Earth</a></li>
+    <li>Sky, stone, brick and slate: <a href="https://polyhaven.com/">Poly Haven</a> and <a href="https://ambientcg.com/">ambientCG</a>, CC0 (public domain)</li>
+    <li>Trees: grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a> (MIT licence)</li>
+    <li>3D: <a href="https://threejs.org/">three.js</a> (MIT licence)</li>
+  </ul>
+  <a class="cta" href="index.html">See what's passing</a>
+</main>
+</body>
+</html>

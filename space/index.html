@@ -4,164 +4,199 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space Desk</title>
-<meta name="claude:search" content="A live 3D view of the asteroids passing Earth. Drag a timeline through the next 60 days and watch each one fly past the Moon, compare its size with a bus or the Dublin Spire, and see NASA's impact odds as a field of dots. Dark, full-screen night sky with large type. Also a near-Earth asteroid tracker.">
-<meta name="description" content="Watch the asteroids passing Earth in 3D, see how big they are, and find out what NASA is keeping an eye on.">
+<meta name="claude:search" content="A one-screen live 3D view of the asteroids passing Earth. Drag a timeline through the next 60 days and watch each one fly past the Moon, see how big it is parked on O'Connell Street in Dublin, count down to Apophis in 2029, and see NASA's impact odds as a field of dots. Dark, full-screen night sky with large type. Also a near-Earth asteroid tracker.">
+<meta name="description" content="Watch the asteroids passing Earth in 3D, and find out what NASA is keeping an eye on.">
 <link rel="canonical" href="https://philipburtenshaw.com/space/index.html">
 <meta property="og:title" content="Space Desk">
-<meta property="og:description" content="Watch the asteroids passing Earth in 3D, see how big they are, and find out what NASA is keeping an eye on.">
+<meta property="og:description" content="Watch the asteroids passing Earth in 3D, and find out what NASA is keeping an eye on.">
+<meta property="og:image" content="https://philipburtenshaw.com/portfolio/img/space-desk.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://philipburtenshaw.com/space/index.html">
 <meta name="theme-color" content="#05070f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070f'/%3E%3Ccircle cx='12' cy='19' r='7' fill='%233b8fe0'/%3E%3Cpath d='M4 8 27 14' stroke='%23ff9d76' stroke-width='1.5'/%3E%3Ccircle cx='25' cy='13.5' r='2.6' fill='%23ff9d76'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <style>
-/* Sister page to Saggart Sky Station: the same night, seen from further out. Coral is always the asteroid you picked. */
-:root{color-scheme:dark;--ink:#05070f;--text:#fff;--muted:#b9c3da;--rock:#ff9d76;--earth:#8cc8ff;--line:#2b3550;--font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+/* Sister page to Saggart Sky Station: the same night, seen from further out. Coral is always the asteroid you picked.
+   One screen, five views, nothing to scroll. The address (#size, #risk...) says which view is showing. */
+:root{color-scheme:dark;--ink:#05070f;--text:#fff;--muted:#b9c3da;--rock:#ff9d76;--line:#2b3550;--top:60px;--foot:0px;--font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 *,*::before,*::after{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--ink);color:var(--text);font:16px/1.45 var(--font);overflow-x:clip}
-h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.4 var(--font);overflow:hidden}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 button{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid #fff;outline-offset:3px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}h2:focus{outline:0}
 [hidden]{display:none!important}
 .btn{min-height:44px;padding:0 16px;border:1px solid #ffffff70;border-radius:3px;background:#05070f99;font-weight:650;font-size:15px}
-.btn:hover,.btn[aria-pressed=true]{background:#fff;color:var(--ink)}
+.btn[aria-pressed=true]{background:#fff;color:var(--ink)}@media (hover:hover){.btn:hover{background:#fff;color:var(--ink)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gap{flex:1}
+.told .in{border:0;background:none;padding:0;font:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.why{border:0;background:none;padding:0;min-height:44px;font-weight:650;font-size:15px;color:#8cc8ff;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+header{position:fixed;z-index:6;left:0;right:0;top:0;height:var(--top);padding:0 22px;display:flex;align-items:center;gap:18px;font-size:15px;pointer-events:none}header>*{pointer-events:auto}
+header>a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none;white-space:nowrap}header>a:hover{text-decoration:underline}
+h1{font-size:15px;font-weight:650;color:var(--muted);white-space:nowrap}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{display:grid;place-items:center;min-height:44px;padding:0 13px;font-weight:650;text-decoration:none;color:#c9d4ee;border-bottom:3px solid transparent}
+nav a:hover{color:#fff}nav [aria-current]{color:#fff;border-color:var(--rock)}
+.view{position:fixed;inset:0 0 var(--foot);overflow:hidden}
+.panel{display:flex;flex-direction:column;padding:calc(var(--top) + 12px) 22px 18px;overflow-y:auto;background:linear-gradient(#05070f,#0a1230)}
+.panel>*{width:100%;max-width:1320px;margin-inline:auto;flex:none}
+.panel .fill{flex:1 1 200px;min-height:190px;display:block}
+.panel h2{font-size:clamp(32px,4.4vw,64px);line-height:.96;font-weight:700;letter-spacing:-.04em;font-stretch:86%;text-wrap:balance}
+.lead{margin-top:8px;color:var(--muted)}.lead>span{display:block;max-width:46em}
+@media (max-width:760px){:root{--top:52px;--foot:calc(56px + env(safe-area-inset-bottom,0px))}header{padding:0 18px}
+nav{position:fixed;left:0;right:0;bottom:0;height:var(--foot);padding-bottom:env(safe-area-inset-bottom,0px);background:#070b18;border-top:1px solid var(--line);gap:0}nav a{flex:1;padding:0;font-size:14.5px;border-bottom:0;border-top:3px solid transparent}
+.panel{padding:calc(var(--top) + 2px) 18px 12px}.lead{font-size:15px;line-height:1.34}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<header><a href="../portfolio/more.html#space-desk">← Portfolio</a><h1>Space Desk</h1><nav aria-label="Space Desk views"><a href="#flybys">Flybys</a><a href="#size">Size</a><a href="#apophis">Apophis</a><a href="#risk">Risk</a><a href="#about">About</a></nav></header>
 <main>
 <style>
-#stage{position:relative;height:100vh;height:100svh;min-height:620px;overflow:hidden;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 66% 45%,#0d1836,#05070f 60%)}
-#space{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#space{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #space.held{cursor:grabbing}#space:focus-visible{outline-offset:-5px}
 #tags{position:absolute;inset:0;pointer-events:none;font-size:14px;font-weight:600;text-shadow:0 0 5px #05070f,0 0 12px #05070f}
 #tags span{position:absolute;left:0;top:0;white-space:nowrap;color:#aab6d2;will-change:transform}#tags .pick{color:var(--rock);font-size:16px;font-weight:700}
-.top{position:absolute;z-index:2;left:22px;right:22px;top:12px;pointer-events:none;text-shadow:0 0 6px #05070fcc,0 0 22px #05070f}
-.top a{pointer-events:auto}
-.bar{display:flex;gap:18px;align-items:center;font-size:15px}
-.bar a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none}.bar a:hover{text-decoration:underline}
-h1{font-size:15px;font-weight:650;color:var(--muted)}
-#when{font-weight:600;font-size:16px;margin-top:4px}
+.told{position:absolute;z-index:2;left:22px;right:22px;top:var(--top);pointer-events:none;text-shadow:0 0 6px #05070fcc,0 0 22px #05070f}
+.told a,.told button{pointer-events:auto}
+#when{font-weight:600;font-size:16px}
 #say{font-size:clamp(42px,6.6vw,104px);line-height:.93;font-weight:700;letter-spacing:-.04em;font-stretch:86%;margin-top:4px;text-wrap:balance;max-width:8.2em}
-#why{margin-top:12px;max-width:27em;font-size:clamp(16.5px,1.35vw,20px);line-height:1.36;text-wrap:pretty}
-#why b{color:var(--rock)}
-#sample{margin-top:10px;font-size:14px;color:#ffd9a0;max-width:34em}
-.dock{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:40px 22px 12px;pointer-events:none;background:linear-gradient(transparent,#05070fd9 45%)}.dock>*{pointer-events:auto}
+#why{margin-top:12px;max-width:27em;font-size:clamp(16.5px,1.35vw,20px);line-height:1.36;text-wrap:pretty}#why b{color:var(--rock)}
+#sample{font-size:14px;color:#ffd9a0;max-width:34em}
+.dock{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:40px 22px 14px;pointer-events:none;background:linear-gradient(transparent,#05070fd9 45%)}.dock>*{pointer-events:auto}
 .sides{display:flex;justify-content:space-between;gap:16px;pointer-events:none;margin-bottom:6px;line-height:1.15}
 .sides p:last-child{text-align:right}.sides b{display:block;font-size:15px;font-weight:650;color:var(--muted)}
 .sides strong{white-space:nowrap;font-size:clamp(25px,3vw,42px);line-height:1;font-weight:700;letter-spacing:-.03em;font-stretch:90%;font-variant-numeric:tabular-nums}
 #strip{display:block;width:100%;height:112px;touch-action:none;cursor:ew-resize}
-.under{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
-.under .gap{flex:1}
 .zoom{width:46px;padding:0;font-size:20px}
-@media (max-width:600px){.top{top:6px}#say{font-size:clamp(38px,12vw,60px)}#why{margin-top:8px;line-height:1.3;font-size:16px}#strip{height:96px}.under{gap:6px}.under .btn{padding:0 11px}.under .zoom{padding:0;width:42px}}
-@media (max-height:520px){#stage{min-height:440px}#say{font-size:36px;max-width:12em}#why{font-size:14px;margin-top:4px}#when{display:none}#strip{height:76px}}
+@media (max-width:760px){.told,.dock{left:0;right:0}.told{padding:0 18px}.dock{padding:30px 18px 10px}#say{font-size:clamp(36px,11.4vw,60px)}#why{margin-top:6px;line-height:1.3;font-size:16px}#strip{height:92px}.zoom{display:none}.dock .btn{padding:0 13px}}
+@media (max-height:560px){#say{font-size:34px;max-width:12em}#why{font-size:14px;margin-top:4px}#when{display:none}#strip{height:70px}.sides b{display:none}}
+@media (max-width:760px) and (max-height:700px){#say{font-size:31px;max-width:11em}#why{font-size:15px;margin-top:4px}.told .why{min-height:36px}#strip{height:80px}.dock{padding-top:20px}}
 </style>
-<section id="stage" aria-label="Asteroids passing Earth">
+<section class="view" id="v-flybys" aria-label="Asteroids passing Earth">
   <canvas id="space" tabindex="0" role="img" aria-label="3D view of Earth, the Moon and passing asteroids. Use the left and right arrow keys to turn it."></canvas>
   <div id="tags" aria-hidden="true"></div>
-  <div class="top">
-    <div class="bar"><a href="../portfolio/more.html#space-desk">← Portfolio</a><h1>Space Desk</h1></div>
-    <p id="when"></p><h2 id="say" aria-live="polite">Looking out…</h2><p id="why"></p><p id="sample" hidden></p>
-  </div>
+  <div class="told"><p id="when"></p><h2 id="say" tabindex="-1" aria-live="polite">Looking out…</h2><p id="why"></p><button class="why" type="button" data-note="flybys">What am I looking at?</button><p id="sample" hidden></p></div>
   <div class="dock">
     <div class="sides"><p><b id="nextLabel">Next one passes in</b><strong id="count">–</strong></p><p><b>Closest coming up</b><strong id="near">–</strong></p></div>
     <canvas id="strip" tabindex="0" role="slider" aria-label="Move through the flybys" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
-    <div class="under"><button class="btn" id="play" type="button" aria-pressed="false">Play 60 days</button><button class="btn" id="now" type="button" hidden>Back to now</button><span class="gap"></span><button class="btn zoom" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn zoom" id="zout" type="button" aria-label="Zoom out">−</button></div>
+    <div class="row"><button class="btn" id="play" type="button" aria-pressed="false">Play 60 days</button><button class="btn" id="listOpen" type="button">List</button><button class="btn" id="now" type="button" hidden>Back to now</button><span class="gap"></span><button class="btn zoom" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn zoom" id="zout" type="button" aria-label="Zoom out">−</button></div>
   </div>
 </section>
 
 <style>
-.below{max-width:1240px;margin:0 auto;padding:64px 22px 0}
-.below h2{font-size:clamp(32px,4.6vw,62px);line-height:.98;letter-spacing:-.035em;font-stretch:88%;text-wrap:balance;max-width:14em}
-.below .lead{margin-top:12px;max-width:40em;color:var(--muted)}
-.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-#size{display:block;width:100%;height:clamp(300px,42vw,470px);margin-top:14px}
+#street{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;background:#05070f}#street:focus-visible{outline-offset:-5px}
+#pins{position:absolute;inset:0;pointer-events:none;font-size:14px;font-weight:650;text-shadow:0 0 5px #05070f,0 0 12px #05070f}
+#pins span{position:absolute;left:0;top:0;white-space:nowrap;color:#fff;opacity:0;transition:opacity .25s}#pins .pick{color:#ffb08f;font-size:17px;font-weight:700}
+#v-size .told{background:linear-gradient(#071226d9,#07122699 72%,transparent);top:0;left:0;right:0;padding:calc(var(--top) + 4px) 22px 34px}
+#big{font-size:clamp(34px,5vw,76px);line-height:.95;font-weight:700;letter-spacing:-.04em;font-stretch:86%;max-width:10em;text-wrap:balance}
+#bigWhy{margin-top:8px;max-width:27em;font-size:clamp(16px,1.3vw,19px);line-height:1.35}
+#rocks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -22px 8px;padding:0 22px}#rocks::-webkit-scrollbar{display:none}#rocks .btn{flex:none;padding:0 13px}
+#shine{display:grid;grid-template-columns:auto minmax(0,560px) auto;gap:14px;align-items:center;font-size:15px;font-weight:600}#shine input{width:100%;height:44px;margin:0;accent-color:#ff9d76}
+@media (min-width:761px){#shine{justify-content:start}#v-size::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:110px;background:linear-gradient(#071226cc,transparent);pointer-events:none}#v-size .told{background:linear-gradient(100deg,#071226e6,#071226a6 32%,transparent 58%);padding-bottom:70px;-webkit-mask:linear-gradient(#000 calc(100% - 66px),transparent);mask:linear-gradient(#000 calc(100% - 66px),transparent)}}
+@media (max-width:760px){#v-size .told{padding:calc(var(--top) + 2px) 18px 30px}#big{font-size:clamp(31px,9.4vw,46px)}#bigWhy{margin-top:5px}#rocks{margin:0 -18px 2px;padding:0 18px}}
+@media (max-width:760px) and (max-height:700px){#big{font-size:29px}#bigWhy{font-size:15px;line-height:1.28}}
 </style>
-<style>
-.fold{max-width:1240px;margin:0 auto;padding:0 22px}
-.fold summary{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:2px 16px;padding:18px 0;border-top:1px solid var(--line);cursor:pointer;list-style:none}
-.fold summary::-webkit-details-marker{display:none}
-.fold summary h2{font-size:clamp(27px,3.6vw,48px);line-height:1;letter-spacing:-.035em;font-stretch:88%;text-wrap:balance}
-.fold summary>span{grid-column:1;color:var(--muted)}
-.fold summary::after{content:"+";grid-column:2;grid-row:1/3;align-self:center;justify-self:end;font-size:34px;line-height:1;font-weight:400}
-.fold[open] summary::after{content:"−"}
-.fold summary:hover h2{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
-.fold[open]{padding-bottom:36px}.fold .lead{max-width:40em;color:var(--muted)}
-</style>
-<p class="below lead-note" style="padding-top:18px;padding-bottom:24px;color:#8f9bb8;font-size:14px">Distances are real but squeezed, so close passes don’t hide against the Earth. Earth, the Moon and the rocks are drawn far too big. NASA's list gives each distance, not a direction, so the directions are invented.</p>
-
-<details class="fold" open><summary><h2 id="sizeTitle">Park it on O’Connell Street</h2><span>How big is it, beside a bus and the Spire?</span></summary><p class="lead" id="sizeText"></p>
-  <div class="picks" role="group" aria-label="Choose an asteroid to compare"><button class="btn" id="p-next" type="button">Next</button><button class="btn" id="p-closest" type="button">Closest</button><button class="btn" id="p-biggest" type="button">Biggest</button></div>
-  <canvas id="size" role="img" aria-label="The asteroid drawn to scale beside a person, a bus, a jumbo jet and the Dublin Spire"></canvas>
-</details>
+<section class="view" id="v-size" hidden aria-label="Size">
+  <canvas id="street" tabindex="0" role="img" aria-label="O’Connell Street in Dublin on a clear morning with the chosen asteroid hovering beside the Spire, to scale. Use the left and right arrow keys to move."></canvas>
+  <div id="pins" aria-hidden="true"></div>
+  <div class="told"><h2 id="big" tabindex="-1" aria-live="polite"></h2><p id="bigWhy"></p><button class="why" type="button" data-note="size">Why isn’t the size certain?</button></div>
+  <div class="dock"><div id="rocks" role="group" aria-label="Choose an asteroid"></div>
+    <label id="shine"><span>Shiny</span><input id="albedo" type="range" min="0" max="100" value="50" aria-label="How shiny the rock is, from shiny and small to dark and big"><span>Dark</span></label></div>
+</section>
 
 <style>
-#list{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 40px}
-#list button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center;width:100%;min-height:80px;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+#v-apophis{background:linear-gradient(#070d22,#14265c)}
+#apoHead{display:flex;flex-wrap:wrap;gap:0 34px;align-items:flex-end}
+#apoDays{font-size:clamp(84px,17vw,230px);line-height:.84;letter-spacing:-.055em;font-stretch:82%;font-variant-numeric:tabular-nums}
+#apoHead div{flex:1 1 320px;padding-top:10px}#apoHead .lead{color:#d2dbf2}
+#apoSvg{width:100%;margin-top:6px}#apoSvg text{font:600 14px var(--font);fill:#c9d4ee}
+#nextBig{font-size:15px}
+@media (max-width:760px) and (max-height:700px){#apoDays{font-size:72px}#apoHead div{padding-top:4px}#apoHead .lead{font-size:15px;line-height:1.3}#nextBig{font-size:14px;line-height:1.3}}
+</style>
+<section class="view panel" id="v-apophis" hidden aria-label="Apophis">
+  <div id="apoHead"><strong id="apoDays"></strong><div><h2 id="apoTitle" tabindex="-1">days until Apophis</h2><p class="lead">On Friday 13 April 2029, a rock about 340 m wide passes roughly 32,000 km up, closer than TV satellites. It should be bright enough to see without a telescope from parts of Europe, Africa and Asia.</p><button class="why" type="button" data-note="apophis">How do we know it’ll miss?</button></div></div>
+  <svg id="apoSvg" class="fill" role="img" aria-label="True scale drawing: Apophis passes just inside the ring of TV satellites, with the Moon far away"></svg>
+  <p id="nextBig" class="lead" hidden></p>
+</section>
+
+<style>
+#riskPicks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 16px;margin-top:12px}
+#riskPicks button{border:0;border-top:3px solid var(--line);background:none;text-align:left;padding:7px 0;min-height:52px;line-height:1.2}
+#riskPicks b{display:block;font-size:16px;overflow-wrap:anywhere}#riskPicks span{color:var(--muted);font-size:14px}
+#riskPicks [aria-pressed=true]{border-color:var(--rock)}#riskPicks [aria-pressed=true] b{color:var(--rock)}
+#riskSay{display:flex;flex-wrap:wrap;gap:2px 26px;align-items:flex-end;margin-top:6px}
+#odds{font-size:clamp(42px,7vw,96px);font-weight:700;line-height:1;letter-spacing:-.045em;font-stretch:86%;white-space:nowrap}
+#oddsText{flex:1 1 300px;max-width:44em;color:var(--muted);font-size:15px;padding-bottom:6px}
+#dots{margin-top:8px}
+#danger{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:10px;font-size:15px;color:var(--muted)}
+#torino{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;flex:1 1 300px;max-width:430px}
+#torino li{height:26px;display:grid;place-items:center;font-size:14px;font-weight:700;background:#1a2238;color:#8794b5;border-radius:2px}#torino .on{background:#fff;color:var(--ink)}
+#torinoText{flex:2 1 300px}
+@media (max-width:760px){#riskPicks{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px;margin-top:6px}#riskPicks b{font-size:15px}#riskPicks span{font-size:13px}#riskPicks button{padding:5px 0;min-height:46px}#oddsText{line-height:1.3}#danger{gap:4px;font-size:14px;line-height:1.3}#torinoText{flex-basis:100%}#v-risk h2{font-size:min(26px,6.3vw);white-space:nowrap}#v-risk .row{gap:0}#v-risk .row .gap{display:none}#riskIntro{margin-top:0}}
+@media (max-width:760px) and (max-height:700px){#riskIntro{display:none}#dots{min-height:130px}#riskPicks button{min-height:44px;padding:4px 0}#torinoText{font-size:13px}}
+</style>
+<section class="view panel" id="v-risk" hidden aria-label="Risk">
+  <div class="row"><h2 tabindex="-1">What NASA can’t quite rule out</h2><span class="gap"></span><button class="why" type="button" data-note="risk">Why do scares fade away?</button></div>
+  <p class="lead" id="riskIntro">The risk list appears here once the first data update has run.</p>
+  <div id="riskPicks" role="group" aria-label="Choose an object"></div>
+  <div id="riskSay"><p id="odds" aria-live="polite"></p><p id="oddsText"></p></div>
+  <canvas id="dots" class="fill" role="img" aria-label="A field of dots with one lit, showing the odds"></canvas>
+  <div id="danger"><ul id="torino" aria-label="Torino danger scale"></ul><p id="torinoText"></p></div>
+</section>
+
+<style>
+#links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+#links a{position:relative;overflow:hidden;min-height:170px;border-radius:4px;text-decoration:none;background:#0d142a center/cover}
+#links a::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 10%,#05070fd0 62%,#05070f)}
+#links span{position:absolute;z-index:1;left:14px;right:14px;bottom:12px;color:#d6dded;font-size:15px;line-height:1.25}
+#links b{display:block;font-size:21px;line-height:1.1;letter-spacing:-.025em;font-stretch:92%;color:#fff}#links a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#credits{margin-top:14px;color:#a9b5d2;font-size:14px;display:grid;gap:6px}#credits p{max-width:62em}
+@media (max-width:760px){#links{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#links a{min-height:112px}#links b{font-size:18px}#links span{font-size:13px;left:10px;right:8px;bottom:8px}#credits{font-size:13px;line-height:1.32;margin-top:10px}}
+@media (max-width:760px) and (max-height:700px){#links{flex:none}#links a{min-height:92px}#v-about .lead{display:none}}
+</style>
+<section class="view panel" id="v-about" hidden aria-label="About">
+  <h2 tabindex="-1">Now look up yourself</h2>
+  <p class="lead"><span>Space Desk shows the asteroids NASA expects past Earth in the next 60 days. The data refreshes twice a day.</span></p>
+  <div class="row" style="margin-top:12px"><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="space-desk-how-it-was-built.html">How it was built</a><a class="why" style="display:grid;place-items:center" href="https://github.com/PhilipBurtenshaw/Project-Workspace/blob/main/space/space-desk.js">Source code</a></div>
+  <div id="links" class="fill">
+    <a href="sky-station.html" style="background-image:url(../portfolio/img/sky-station.jpg);background-size:auto 190%;background-position:72% 12%"><span><b>Saggart Sky Station</b>Stay in or drive out tonight?</span></a>
+    <a href="eclipse-calendar.html" style="background-image:url(../portfolio/img/eclipse.jpg)"><span><b>Eclipse Calendar</b>Watch the shadow arrive</span></a>
+    <a href="close-calls.html" style="background:radial-gradient(circle at 22% 38%,#4f9be8 0 13%,#0d2550 14%,#0a1230 60%)"><span><b>Close Calls</b>The ones that hit, or nearly did</span></a>
+    <a href="iss-tracker.html" style="background:radial-gradient(ellipse at 50% 118%,#2f7fd0 0 46%,#8cc8ff 48%,#0a1230 52%)"><span><b>ISS Tracker</b>Where the space station is now</span></a></div>
+  <div id="credits"><p id="updated"></p>
+  <p>Flybys and risk from NASA/JPL’s <a href="https://cneos.jpl.nasa.gov/ca/">close-approach</a> and <a href="https://cneos.jpl.nasa.gov/sentry/">Sentry</a> services. “Potentially hazardous” is a label for larger asteroids whose orbits come fairly near Earth’s. It doesn’t mean one is expected to hit.</p>
+  <p>Stars: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn, from the Hipparcos catalogue. Land and city lights: Natural Earth. 3D: three.js.</p></div>
+</section>
+</main>
+
+<style>
+dialog{color:var(--text);background:#0d1530;border:1px solid #ffffff30;border-radius:6px;padding:22px}
+dialog::backdrop{background:#05070fa8}
+dialog header,dialog .head{display:flex;gap:12px;align-items:center;justify-content:space-between}
+dialog h2{font-size:28px;line-height:1.05;letter-spacing:-.03em;font-stretch:90%}
+#note{width:min(560px,calc(100vw - 32px))}#noteBody p{margin-top:12px;font-size:17px;line-height:1.45}
+#drawer{margin:0 0 0 auto;width:min(440px,100vw);height:100%;max-height:none;border-width:0 0 0 1px;border-radius:0;padding:16px 20px 0}
+#drawer[open]{display:flex;flex-direction:column}
+#drawer .row{margin:12px 0}#drawer .row .btn{padding:0 12px}
+#list{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px 20px}
+#list button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center;width:100%;min-height:72px;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
 #list button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 #list i{justify-self:center;border-radius:48% 52% 45% 55%/55% 46% 54% 45%;background:radial-gradient(circle at 34% 28%,#d9cfc6,#7b6f68 55%,#2c2728)}
-#list b{display:block;font-size:19px;line-height:1.2;letter-spacing:-.02em;font-stretch:94%;overflow-wrap:anywhere}#list span{display:block;color:var(--muted);font-size:15px}
-#list [aria-current=true] b{color:var(--rock)}
-#list em{font-style:normal;color:#ffd08a;font-weight:600}
-#more{margin-top:14px}
+#list b{display:block;font-size:18px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}#list span{display:block;color:var(--muted);font-size:15px}
+#list [aria-current=true] b{color:var(--rock)}#list em{font-style:normal;color:#ffd08a;font-weight:600}
 </style>
-<details class="fold"><summary><h2>Coming past Earth</h2><span>Every flyby on NASA’s list. Pick one to watch.</span></summary><p class="lead" id="listText">Touch one to watch it go by.</p>
-  <div class="picks" role="group" aria-label="Filter flybys"><button class="btn" type="button" id="f-all" data-f="all" aria-pressed="true">All</button><button class="btn" type="button" id="f-moon" data-f="moon" aria-pressed="false">Closer than the Moon</button><button class="btn" type="button" id="f-big" data-f="big" aria-pressed="false">Over 50 m</button><button class="btn" type="button" id="f-past" data-f="past" aria-pressed="false">Just passed</button></div>
-  <ul id="list"></ul><button class="btn" id="more" type="button" hidden></button>
-</details>
-
-<style>
-#apophis strong{font-variant-numeric:tabular-nums}
-#apoSvg{display:block;width:100%;height:auto;margin-top:26px}
-#apoSvg text{font:600 14px var(--font);fill:#c9d4ee}
-#nextBig{margin-top:18px;max-width:40em}
-</style>
-<details class="fold" id="apophis"><summary><h2><strong id="apoDays"></strong> <span id="apoTitle">days until Apophis</span></h2><span>A rock 340 m wide, closer than TV satellites.</span></summary><div id="apoBox"><p class="lead">On Friday 13 April 2029, a rock about 340 m wide passes roughly 32,000 km above us, closer than TV satellites. NASA has ruled out a hit. It should be bright enough to see without a telescope from parts of Europe, Africa and Asia.</p><svg id="apoSvg" role="img" aria-label="True scale drawing: Apophis passes just inside the ring of TV satellites, with the Moon far away"></svg><p id="nextBig" class="lead" hidden></p></div></details>
-
-<style>
-#riskPicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0 20px;margin-top:22px}
-#riskPicks button{border:0;border-top:3px solid var(--line);background:none;text-align:left;padding:10px 0 12px;min-height:64px}
-#riskPicks b{display:block;font-size:17px;overflow-wrap:anywhere}#riskPicks span{color:var(--muted);font-size:15px}
-#riskPicks [aria-pressed=true]{border-color:var(--rock)}#riskPicks [aria-pressed=true] b{color:var(--rock)}
-#odds{font-size:clamp(44px,8vw,104px);font-weight:700;line-height:.95;letter-spacing:-.045em;font-stretch:86%;margin-top:26px}
-#oddsText{margin-top:8px;max-width:40em;color:var(--muted)}
-#dots{display:block;width:100%;height:clamp(240px,34vw,400px);margin-top:16px}
-#torino{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;margin-top:26px;max-width:720px}
-#torino li{height:40px;display:grid;place-items:center;font-weight:700;background:#1a2238;color:#7f8cab;border-radius:2px}
-#torino .on{background:#fff;color:var(--ink)}
-</style>
-<details class="fold"><summary><h2>What NASA can’t quite rule out</h2><span>The objects with some chance of a hit, and how small it is.</span></summary><p class="lead" id="riskIntro">The risk list appears here once the first data update has run.</p>
-  <div id="riskBox" hidden><div id="riskPicks" role="group" aria-label="Choose an object"></div><p id="odds" aria-live="polite"></p><p id="oddsText"></p><canvas id="dots" role="img" aria-label="A field of dots with one lit, showing the odds"></canvas>
-  <ul id="torino" aria-label="Torino danger scale"></ul><p class="lead" id="torinoText"></p></div>
-</details>
-
-<style>
-#links{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:16px;margin-top:22px}
-#links a{position:relative;display:block;overflow:hidden;min-height:260px;border-radius:4px;text-decoration:none;background:#0d142a center/cover}
-#links a::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 15%,#05070fd0 62%,#05070f)}
-#links span{position:absolute;z-index:1;left:16px;right:16px;bottom:14px;color:#d6dded;font-size:15px;line-height:1.3}
-#links b{display:block;font-size:24px;letter-spacing:-.025em;font-stretch:92%;color:#fff}#links a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-#also{margin-top:16px;color:var(--muted)}
-footer{max-width:1240px;margin:0 auto;padding:44px 22px 40px;color:#93a0bf;font-size:14px;display:grid;gap:8px}footer p{max-width:52em}
-@media (max-width:760px){#links{grid-template-columns:1fr;gap:10px}#links a{min-height:120px}}
-</style>
-<section class="below"><h2>Now look up yourself</h2><div id="links">
-  <a href="sky-station.html" style="background-image:url(../portfolio/img/sky-station.jpg);background-size:auto 190%;background-position:72% 12%"><span><b>Saggart Sky Station</b>Stay in, look up, or drive out tonight?</span></a>
-  <a href="eclipse-calendar.html" style="background-image:url(../portfolio/img/eclipse.jpg)"><span><b>Eclipse Calendar</b>Stand anywhere and watch the shadow arrive</span></a>
-  <a href="atomarium.html" style="background-image:url(../portfolio/img/atomarium.jpg)"><span><b>Atomarium</b>Spin the elements that rocks are made of</span></a></div>
-  <p id="also">Also here: <a href="close-calls.html">Close Calls</a>, the asteroids that hit or nearly did, and the <a href="iss-tracker.html">ISS Tracker</a>.</p></section>
-</main>
-<footer>
-  <p id="updated"></p>
-  <p>Flybys and risk data from NASA/JPL's <a href="https://cneos.jpl.nasa.gov/ca/">close-approach</a> and <a href="https://cneos.jpl.nasa.gov/sentry/">Sentry</a> services, saved twice a day. Distances are from the centre of the Earth. Most sizes are estimated from brightness, so they are given as a range. "Potentially hazardous" is a label for larger asteroids whose orbits come fairly near Earth's. It doesn't mean one is expected to hit.</p>
-  <p>Stars: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn, from the Hipparcos catalogue. Land and city lights: Natural Earth. 3D: three.js.</p>
-</footer>
+<dialog id="note" aria-labelledby="noteTitle"><div class="head"><h2 id="noteTitle"></h2><button class="btn" type="button" data-shut>Close</button></div><div id="noteBody"></div></dialog>
+<dialog id="drawer" aria-labelledby="drawerTitle"><div class="head"><h2 id="drawerTitle">Coming past Earth</h2><button class="btn" type="button" data-shut>Close</button></div>
+  <div class="row" role="group" aria-label="Filter flybys"><button class="btn" type="button" id="f-all" data-f="all" aria-pressed="true">All</button><button class="btn" type="button" id="f-moon" data-f="moon" aria-pressed="false">Inside the Moon</button><button class="btn" type="button" id="f-big" data-f="big" aria-pressed="false">Over 50 m</button><button class="btn" type="button" id="f-past" data-f="past" aria-pressed="false">Just passed</button></div>
+  <ul id="list"></ul></dialog>
 <script src="data/land.js"></script>
 <script src="data/towns.js"></script>
 <script src="data/stars.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="street.js"></script>
 <script src="space-desk.js"></script>
 </body>
 </html>
