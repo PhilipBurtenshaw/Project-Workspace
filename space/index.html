@@ -62,7 +62,7 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
   <canvas id="space" tabindex="0" role="img" aria-label="3D view of Earth, the Moon and passing asteroids. Use the left and right arrow keys to turn it."></canvas>
   <div id="tags" aria-hidden="true"></div>
   <div class="top">
-    <div class="bar"><a href="../portfolio/index.html">← Portfolio</a><h1>Space Desk</h1></div>
+    <div class="bar"><a href="../portfolio/more.html#space-desk">← Portfolio</a><h1>Space Desk</h1></div>
     <p id="when"></p><h2 id="say" aria-live="polite">Looking out…</h2><p id="why"></p><p id="sample" hidden></p>
   </div>
   <div class="dock">
@@ -79,12 +79,23 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 .picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 #size{display:block;width:100%;height:clamp(300px,42vw,470px);margin-top:14px}
 </style>
-<p class="below lead-note" style="padding-top:18px;color:#8f9bb8;font-size:14px">Distances are real but squeezed, so close passes don’t hide against the Earth. Earth, the Moon and the rocks are drawn far too big. NASA's list gives each distance, not a direction, so the directions are invented.</p>
+<style>
+.fold{max-width:1240px;margin:0 auto;padding:0 22px}
+.fold summary{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:2px 16px;padding:18px 0;border-top:1px solid var(--line);cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary h2{font-size:clamp(27px,3.6vw,48px);line-height:1;letter-spacing:-.035em;font-stretch:88%;text-wrap:balance}
+.fold summary>span{grid-column:1;color:var(--muted)}
+.fold summary::after{content:"+";grid-column:2;grid-row:1/3;align-self:center;justify-self:end;font-size:34px;line-height:1;font-weight:400}
+.fold[open] summary::after{content:"−"}
+.fold summary:hover h2{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.fold[open]{padding-bottom:36px}.fold .lead{max-width:40em;color:var(--muted)}
+</style>
+<p class="below lead-note" style="padding-top:18px;padding-bottom:24px;color:#8f9bb8;font-size:14px">Distances are real but squeezed, so close passes don’t hide against the Earth. Earth, the Moon and the rocks are drawn far too big. NASA's list gives each distance, not a direction, so the directions are invented.</p>
 
-<section class="below"><h2 id="sizeTitle">Park it on O’Connell Street</h2><p class="lead" id="sizeText"></p>
+<details class="fold" open><summary><h2 id="sizeTitle">Park it on O’Connell Street</h2><span>How big is it, beside a bus and the Spire?</span></summary><p class="lead" id="sizeText"></p>
   <div class="picks" role="group" aria-label="Choose an asteroid to compare"><button class="btn" id="p-next" type="button">Next</button><button class="btn" id="p-closest" type="button">Closest</button><button class="btn" id="p-biggest" type="button">Biggest</button></div>
   <canvas id="size" role="img" aria-label="The asteroid drawn to scale beside a person, a bus, a jumbo jet and the Dublin Spire"></canvas>
-</section>
+</details>
 
 <style>
 #list{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 40px}
@@ -96,21 +107,18 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 #list em{font-style:normal;color:#ffd08a;font-weight:600}
 #more{margin-top:14px}
 </style>
-<section class="below"><h2>Coming past Earth</h2><p class="lead" id="listText">Touch one to watch it go by.</p>
+<details class="fold"><summary><h2>Coming past Earth</h2><span>Every flyby on NASA’s list. Pick one to watch.</span></summary><p class="lead" id="listText">Touch one to watch it go by.</p>
   <div class="picks" role="group" aria-label="Filter flybys"><button class="btn" type="button" id="f-all" data-f="all" aria-pressed="true">All</button><button class="btn" type="button" id="f-moon" data-f="moon" aria-pressed="false">Closer than the Moon</button><button class="btn" type="button" id="f-big" data-f="big" aria-pressed="false">Over 50 m</button><button class="btn" type="button" id="f-past" data-f="past" aria-pressed="false">Just passed</button></div>
   <ul id="list"></ul><button class="btn" id="more" type="button" hidden></button>
-</section>
+</details>
 
 <style>
-#apophis{margin-top:64px;background:linear-gradient(#0a1330,#101f4a);padding-bottom:40px}
-#apophis .below{padding-top:52px}
-#apophis strong{display:block;font-size:clamp(84px,19vw,250px);line-height:.86;letter-spacing:-.055em;font-stretch:82%;font-variant-numeric:tabular-nums}
-#apophis h2{margin-top:8px}
+#apophis strong{font-variant-numeric:tabular-nums}
 #apoSvg{display:block;width:100%;height:auto;margin-top:26px}
 #apoSvg text{font:600 14px var(--font);fill:#c9d4ee}
 #nextBig{margin-top:18px;max-width:40em}
 </style>
-<section id="apophis"><div class="below" id="apoBox"><strong id="apoDays"></strong><h2 id="apoTitle">days until Apophis</h2><p class="lead">On Friday 13 April 2029, a rock about 340 m wide passes roughly 32,000 km above us, closer than TV satellites. NASA has ruled out a hit. It should be bright enough to see without a telescope from parts of Europe, Africa and Asia.</p><svg id="apoSvg" role="img" aria-label="True scale drawing: Apophis passes just inside the ring of TV satellites, with the Moon far away"></svg><p id="nextBig" class="lead" hidden></p></div></section>
+<details class="fold" id="apophis"><summary><h2><strong id="apoDays"></strong> <span id="apoTitle">days until Apophis</span></h2><span>A rock 340 m wide, closer than TV satellites.</span></summary><div id="apoBox"><p class="lead">On Friday 13 April 2029, a rock about 340 m wide passes roughly 32,000 km above us, closer than TV satellites. NASA has ruled out a hit. It should be bright enough to see without a telescope from parts of Europe, Africa and Asia.</p><svg id="apoSvg" role="img" aria-label="True scale drawing: Apophis passes just inside the ring of TV satellites, with the Moon far away"></svg><p id="nextBig" class="lead" hidden></p></div></details>
 
 <style>
 #riskPicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0 20px;margin-top:22px}
@@ -124,10 +132,10 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 #torino li{height:40px;display:grid;place-items:center;font-weight:700;background:#1a2238;color:#7f8cab;border-radius:2px}
 #torino .on{background:#fff;color:var(--ink)}
 </style>
-<section class="below"><h2>What NASA can’t quite rule out</h2><p class="lead" id="riskIntro">The risk list appears here once the first data update has run.</p>
+<details class="fold"><summary><h2>What NASA can’t quite rule out</h2><span>The objects with some chance of a hit, and how small it is.</span></summary><p class="lead" id="riskIntro">The risk list appears here once the first data update has run.</p>
   <div id="riskBox" hidden><div id="riskPicks" role="group" aria-label="Choose an object"></div><p id="odds" aria-live="polite"></p><p id="oddsText"></p><canvas id="dots" role="img" aria-label="A field of dots with one lit, showing the odds"></canvas>
   <ul id="torino" aria-label="Torino danger scale"></ul><p class="lead" id="torinoText"></p></div>
-</section>
+</details>
 
 <style>
 #links{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:16px;margin-top:22px}
@@ -137,7 +145,7 @@ h1{font-size:15px;font-weight:650;color:var(--muted)}
 #links b{display:block;font-size:24px;letter-spacing:-.025em;font-stretch:92%;color:#fff}#links a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 #also{margin-top:16px;color:var(--muted)}
 footer{max-width:1240px;margin:0 auto;padding:44px 22px 40px;color:#93a0bf;font-size:14px;display:grid;gap:8px}footer p{max-width:52em}
-@media (max-width:760px){#links{grid-template-columns:1fr}#links a{min-height:200px}}
+@media (max-width:760px){#links{grid-template-columns:1fr;gap:10px}#links a{min-height:120px}}
 </style>
 <section class="below"><h2>Now look up yourself</h2><div id="links">
   <a href="sky-station.html" style="background-image:url(../portfolio/img/sky-station.jpg);background-size:auto 190%;background-position:72% 12%"><span><b>Saggart Sky Station</b>Stay in, look up, or drive out tonight?</span></a>

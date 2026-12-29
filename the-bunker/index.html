@@ -30,6 +30,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <style>
 #title{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(34px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:linear-gradient(#07090a00 45%,#07090af2 84%);transition:opacity .7s}
 #title.off{opacity:0;pointer-events:none}
+#title .home{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#0e1214b8;color:var(--ink);font-weight:600;text-decoration:none}
 #title h1{font:500 clamp(58px,17vw,120px)/.9 Saira Condensed,Arial Narrow,sans-serif;margin:0 0 12px;color:var(--butter)}
 #title p{margin:0 0 18px;max-width:34em;font-size:17px}
 #title button{align-self:flex-start;background:var(--butter);color:var(--plum);font-size:18px;padding:15px 26px}
@@ -37,6 +38,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #title #goCut{background:#0e1214d0;color:var(--ink);font-size:16px;padding:12px 20px;margin-top:10px}
 </style>
 <div id="title">
+<a class="home" href="../portfolio/more.html#the-bunker">← Portfolio</a>
 <h1>The Bunker</h1>
 <p>A colony bored into a drifting moon and lit by a captive star. This morning the star jammed at the top of its shaft. Wake the seven beacons and bring it down to the lake.</p>
 <button id="go" disabled>Opening the airlock…</button>
@@ -185,6 +187,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <p id="found"></p>
 <p style="font-size:14px;opacity:.75">Residents: Microsoft Rocketbox avatars, MIT licence. Surface photographs: ambientCG, CC0.</p>
 <p>On a keyboard, use W A S D or the arrow keys, drag to look, hold Shift to hurry, press Space to jump, E for the first button and J for the Journal. In a conversation, use the arrow keys and Enter.</p>
+<p><a href="../portfolio/more.html#the-bunker" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600">← Leave for the portfolio</a></p>
 <div><button id="back">Keep exploring</button><button id="snd">Sound: on</button><button id="gfx"></button><button id="again">Reset everything and start again</button></div>
 </div></div>
 

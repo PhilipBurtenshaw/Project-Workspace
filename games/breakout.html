@@ -85,6 +85,7 @@
   }
 
   .canvas-wrap {
+    max-width: 100%;
     position: relative;
     border: 2px solid var(--border);
     border-radius: 4px;
@@ -94,7 +95,7 @@
     touch-action: none;
   }
 
-  canvas#breakout-canvas { display: block; background: #060310; }
+  canvas#breakout-canvas { max-width: 100%; height: auto; display: block; background: #060310; }
 
   .overlay {
     position: absolute;

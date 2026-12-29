@@ -94,6 +94,7 @@ select{padding:.5rem 2rem .5rem .7rem;font-size:16px;border:1px solid var(--line
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 
 /* legend */
+@media (max-width:600px){.legend{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.legend>*{flex:none}}
 .legend{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px 14px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px 5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:.85rem}
 .chip .sw{width:14px;height:14px;border-radius:3px;flex:none}
@@ -977,7 +978,7 @@ $('today').addEventListener('click',function(){openPanel(tel.z,$('today'));});
 
 /* ---------- init ---------- */
 buildTable();buildList();buildLegend();
-setView(window.innerWidth<800?'list':'table');
+setView('table');
 paint();
 todayView.resize();todayView.set(tel);
 requestAnimationFrame(loop);

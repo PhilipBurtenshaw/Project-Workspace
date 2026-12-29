@@ -197,8 +197,9 @@ const plan=$('#rooms'); let here=0;
 rooms.forEach((r,i)=>{ const b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label',r.dataset.name); b.title=r.dataset.name; b.onclick=()=>go(i); plan.append(b); });
 const centre=r=>r.offsetLeft+r.offsetWidth/2;
 function go(i){ i=Math.max(0,Math.min(rooms.length-1,i)); walk.scrollTo({left:centre(rooms[i])-walk.clientWidth/2,behavior:calm?'auto':'smooth'}); }
-$('#prev').onclick=()=>go(here-1); $('#next').onclick=()=>go(here+1); $('#enter').onclick=()=>go(1);
-addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(here+1)} if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(here-1)} if(e.key==='Home')go(0); if(e.key==='End')go(rooms.length-1); });
+$('#prev').onclick=()=>go(here-1); const onward=()=>go(here===rooms.length-1?0:here+1); // from the last room the arrow goes back to the entrance
+$('#next').onclick=onward; $('#enter').onclick=()=>go(1);
+addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();onward()} if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(here-1)} if(e.key==='Home')go(0); if(e.key==='End')go(rooms.length-1); });
 // A mouse wheel moves one room at a time
 let turn=0, locked=0;
 addEventListener('wheel',e=>{ if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)) return; e.preventDefault(); const now=performance.now(); if(now<locked) return; turn+=e.deltaY; if(Math.abs(turn)>30){ go(here+Math.sign(turn)); turn=0; locked=now+750; } },{passive:false});
@@ -209,7 +210,7 @@ function place(){
   $('#you').style.left=(f+.5)/rooms.length*100+'%';
   here=Math.round(f); rooms[here].classList.add('seen');
   [...plan.querySelectorAll('button')].forEach((b,i)=>i===here?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
-  $('#prev').disabled=here===0; $('#next').disabled=here===rooms.length-1;
+  $('#prev').disabled=here===0; $('#next').setAttribute('aria-label',here===rooms.length-1?'Back to the start':'Next room');
 }
 walk.addEventListener('scroll',place,{passive:true}); addEventListener('resize',place);
 let settle; walk.addEventListener('scroll',()=>{ clearTimeout(settle); settle=setTimeout(()=>{ try{ history.replaceState(null,'','#'+rooms[here].id) }catch(_){ } },250) },{passive:true});

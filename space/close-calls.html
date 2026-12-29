@@ -61,7 +61,8 @@ body {
 }
 main { max-width: 720px; margin: 0 auto; }
 
-.head { padding: 30px var(--pad) 4px; }
+.home { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; color: inherit; font: 650 15px var(--display); text-decoration: none; }
+.head { padding: 10px var(--pad) 4px; }
 h1 {
   font-family: var(--display);
   font-weight: 800;
@@ -216,6 +217,7 @@ button:focus-visible { outline: 2px solid var(--fly); outline-offset: 2px; }
 <body>
 <main>
   <header class="head">
+    <a class="home" href="../portfolio/more.html#close-calls">← Portfolio</a>
     <h1>Close calls</h1>
     <p class="lede">Asteroids that hit Earth or came near it, plus two still to come. Each row is one asteroid: the further right its dot, the further away it stayed. Tap a row for the story.</p>
   </header>
