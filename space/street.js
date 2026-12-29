@@ -164,7 +164,7 @@ window.Street = function (canvas, tags, calm) {
       gl.clear(); world.scale.y = -1; flip.value = -1; sky.visible = true; ground.visible = false; gl.render(scene, cam);
       gl.clearDepth(); world.scale.y = 1; flip.value = 1; sky.visible = false; ground.visible = true; gl.render(scene, cam);
       pin(tRock, rx, cy + R * 1.12, cz);
-      const vis = Math.min(112, y + (L - R - 7) * hv * .55); pin(tSpire, 0, D > 60 ? 100 : Math.max(16, vis), 0, 12); if (D < 90) pin(tGpo, 17, 21, -46, 34); else tGpo.style.opacity = 0;
+      const vis = Math.min(112, y + (L - R - 7) * hv * .55); pin(tSpire, 0, D > 60 ? 100 : Math.max(16, vis), 0, 12); if (D < 90) pin(tGpo, 17, port ? 21 : 23, -46, port ? 34 : W * .085); else tGpo.style.opacity = 0;
     }
   };
 };
