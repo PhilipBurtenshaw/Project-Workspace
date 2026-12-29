@@ -21,9 +21,11 @@ const start=async()=>{const A={};await Promise.all(Object.entries(FILES).map(asy
 /* the 3D is heavy, so it is only fetched and built once someone asks for it */
 const IDS=['go','goLook','goWalk','goRide'];let going=false;
 const open3d=id=>{if(going)return;going=true;for(const i of IDS)$(i).disabled=true;fail('Raising the dome…');
+ /* back to daylight while it loads, because the 3D opens by day */
+ $('intro').classList.add('going');$('intro').classList.remove('night');
  /* phones only allow sound to begin from a tap, so claim it now */
  const C=window.AudioContext||window.webkitAudioContext;if(C&&id){window.fairAC=new C();window.fairAC.resume?.()}
- lib().then(()=>{T=window.THREE;return start()}).then(()=>{$('intro').classList.remove('still');/* two frames first, so the camera is in place before a tour or walk sets off from it */
+ lib().then(()=>{T=window.THREE;return start()}).then(()=>{/* two frames first, so the camera is in place before a tour or walk sets off from it */
   if(id)requestAnimationFrame(()=>requestAnimationFrame(()=>$(id).click()))}).catch(e=>{console.error(e);fail(e.message==='library'?'The 3D library did not load. Check your connection and reload.':'This device could not open the 3D view')})};
 {for(const i of IDS){$(i).disabled=false;$(i).onclick=()=>open3d(i)}
  /* someone coming back from an outside link gets their spot back, and the test scripts need the fair at once */
