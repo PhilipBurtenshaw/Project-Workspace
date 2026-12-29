@@ -1,12 +1,14 @@
-// The storeroom: eight crates, a crane, and one laser line.
+// The storeroom: ten crates, a crane, and one laser line.
 // Names, words and links come from the plain list in the page. The falls were worked out beforehand (falls-*.js).
 import * as T from './three.min.js';
-import { SIZES, haul, PULL } from './crates.js';
-import { EXHIBITS, LININGS } from './exhibits.js';
+import { NAMES, SIZES, haul, PULL } from './crates.js?v=2';
+import { EXHIBITS, LININGS } from './exhibits.js?v=2';
 
 const $ = id => document.getElementById(id), root = document.documentElement, stage = $('stage'), canvas = $('room');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const items = [...document.querySelectorAll('#plain li a')].map(a => ({ href: a.getAttribute('href'), name: a.querySelector('b').textContent, what: a.querySelector('span').textContent }));
+const listed = [...document.querySelectorAll('#plain li a')].map(a => ({ href: a.getAttribute('href'), name: a.querySelector('b').textContent, what: a.querySelector('span').textContent }));
+const items = NAMES.map(n => listed.find(i => i.name === n)).filter(Boolean);
+for (const i of listed) if (!items.includes(i)) console.warn(i.name + ' has no crate yet: add it to crates.js, exhibits.js, then run bake.mjs');
 items.forEach(i => i.id = i.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const ease = t => (t = clamp(t), t * t * (3 - 2 * t)), out = t => 1 - (1 - clamp(t)) ** 3;
@@ -165,9 +167,9 @@ function theme() {
 const VIEW = { x: .2, y: .16 }; let W = 0, H = 0, pileC = new T.Vector3(), dist = 20, ppm = 100, bend = 0, bendTo = 0;
 async function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const tall = w / h < .85, want = tall ? 'tall' : 'wide';
-  if (want !== shape) { const f = falls[want] ??= decode((await import(`./falls-${want}.js`)).default); if (busy()) { T0 = 0; dir = 0; held = next = -1; words(-1); hash(-1); } shape = want; stack = f; }
+  if (want !== shape) { const f = falls[want] ??= decode((await import(`./falls-${want}.js?v=2`)).default); if (busy()) { T0 = 0; dir = 0; held = next = -1; words(-1); hash(-1); } shape = want; stack = f; }
   W = w; H = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false); LASER.px.value = R.getPixelRatio() > 1.5 ? 1.3 : 1;
-  const pw = tall ? 4.95 : 7.9, ph = tall ? 5.75 : 3.75;                                      // the pile, with a little room round it
+  const pw = tall ? 4.95 : 7.9, ph = tall ? 5.85 : 4.05;                                      // the pile, with a little room round it
   ppm = tall ? Math.min(w * .97 / pw, h * .53 / ph) : Math.min(w * .74 / pw, h * .62 / ph);
   const cx = tall ? w * .5 : Math.max(w - ppm * pw / 2 - w * .025, w * .5), foot = tall ? 34 : Math.max(26, h * .06);
   dist = h / ppm / 2 / Math.tan(cam.fov * Math.PI / 360); pileC.set(tall ? .05 : .1, 1.6, 0);
@@ -232,7 +234,7 @@ function fill(c) {
   if (c.show.children.length) return; const e = EXHIBITS[c.i](); e.traverse(m => { if (m.isMesh) { lit(m.material, { value: 0 }); m.receiveShadow = m.material.isMeshLambertMaterial; } }); e.tick?.(0);
   const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; e.updateMatrixWorld(true);                       // measure it, then make it fit its crate
   e.traverse(m => { const p = m.geometry?.attributes.position; if (p) for (let i = 0; i < p.count; i += 3) { va.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); [va.x, va.y, va.z].forEach((v, k) => { b[k] = Math.min(b[k], v); b[k + 3] = Math.max(b[k + 3], v); }); } });
-  const [w, h, d] = c.size; c.fit = Math.min((w - .32) / (b[3] - b[0]), (h - .27) / b[4], e.sway ? 9 : (d + .2) / (b[5] - b[2])); c.sway = e.sway; c.tick = e.tick; c.show.add(e); shadows();
+  const [w, h, d] = c.size; c.fit = Math.min((w - .32) / (b[3] - b[0]), (h - .27) / b[4], e.sway ? 9 : (d + .2) / (b[5] - b[2])); c.sway = e.sway; c.turn = e.turn; c.tick = e.tick; c.show.add(e); shadows();
 }
 
 /* ---------- the loop: only draws when something is moving ---------- */
@@ -249,7 +251,7 @@ function loop(now) {
   if (LASER.on.value < 1) { LASER.on.value = Math.min(1, LASER.on.value + dt * 1.1); more = true; }
   if (held >= 0 && crates[held].lining.visible) {
     const c = crates[held]; if (!calm.matches) { clock += dt; spinTo += c.drag ? 0 : dt * (c.sway ? 0 : .35); more = true; shadows(); } spin += (spinTo - spin) * Math.min(1, dt * 9); if (Math.abs(spinTo - spin) > .002) { more = true; shadows(); }
-    c.show.rotation.y = spin + (c.sway ? Math.sin(clock * .7) * c.sway * .6 : 0) + (c.i === 1 || c.i === 2 ? -.25 : 0); c.tick?.(clock);
+    c.show.rotation.y = spin + (c.sway ? Math.sin(clock * .7) * c.sway * .6 : 0) + (c.turn || 0); c.tick?.(clock);
   }
   if (more || need) { need = false; pose(); R.render(scene, cam); }
   if (more && root.dataset.view && visible) requestAnimationFrame(loop); else running = false;
@@ -269,7 +271,7 @@ const hash = i => { try { history.replaceState(null, '', i < 0 ? location.pathna
 let said = -1;
 function words(i) {
   said = i; $('intro').classList.toggle('out', i >= 0); $('intro').inert = i >= 0; $('card').classList.toggle('out', i < 0); $('card').inert = i < 0; $('tags').inert = i >= 0; if (i < 0) return;
-  $('name').textContent = items[i].name; requestAnimationFrame(fade); $('what').textContent = items[i].what; $('open').href = items[i].href; $('open').textContent = 'Open ' + (items[i].name.length > 18 ? 'it' : items[i].name); $('open').setAttribute('aria-label', 'Open ' + items[i].name);
+  $('name').textContent = items[i].name; requestAnimationFrame(fade); $('what').textContent = items[i].what; $('open').href = items[i].href; $('open').textContent = 'Open ' + (items[i].name.length > 20 ? 'it' : items[i].name); $('open').setAttribute('aria-label', 'Open ' + items[i].name);
 }
 function fade() { const y = said >= 0 && shape === 'tall' ? $('card').getBoundingClientRect().bottom : -90; stage.style.setProperty('--fade', Math.round(y) + 'px'); }
 $('back').onclick = () => { const i = held; back(); $('tags').children[i]?.focus({ preventScroll: true }); };

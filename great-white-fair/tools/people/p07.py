@@ -210,9 +210,6 @@ def make(c):
     if ht=='nurse':dm=HDm.clip(np.where(isear,-.05,hv[:,1]-(e[1]+.78+.25*np.clip((hv[:,2]-ear),0,1))));dm.smooth(10,.5,dm.border()).off(.46);add(dm,FIX,WHT,(150,50,20))
     # ---------- things carried: drawn in the pose they are held in, tied to one bone
     pr=c.get('prop')
-    if pr=='horn':
-        m0=np.array([0,my-.10,e[2]+.18]);add(rod(m0,m0+[0,-.05,2.3],.05,.09,'HD',8),FIX,BRS,(60,16,0));add(rod(m0+[0,-.05,2.2],m0+[0,-.05,3.3],.10,.62,'HD',12,4),FIX,BRS,(120,40,12));add(rod(m0+[0,-.55,.7],m0+[0,-.55,2.2],.09,.09,'HD',7),FIX,BRS,(50,14,0))
-        for q in(.9,1.2,1.5):add(rod(m0+[0,.2,q],m0+[0,-.65,q],.07,.07,'HD',6),FIX,(.62,.50,.26),(24,0,0))
     if pr=='tray':
         y=J['SP'][1]+1.0;z=cx[1]+2.35;v=lambda x,yy,zz:[x,yy,zz]
         def bx(x,yy,zz,a,b_,d,code,rgb,n=(12,12,12)):
@@ -224,7 +221,7 @@ def make(c):
             for j in(-1,0,1):bx(i*.50,y+.13+.03*((i+j)%2),z+j*.60,.21,.03,.26,FIX,[col('#efe3c8'),col('#a9c0cc'),col('#d9b48f'),col('#c4cfa8')][(i*3+j)%4],(12,0,0))
         for q in(-1,1):add(rod([q*1.75,y,z-.8],[q*.55,ny+.25,J['NK'][2]+.35],.035,.035,'CH',5),FIX,LEA,(12,0,0))
     if pr in('parasol','cane'):P.append((pr,None,None,None))
-    return dict(c=c,J=J,y0=lo,P=P,HDm=HDm,body=body,ub=ub,e=e,xm=xm)
+    return dict(c=c,J=J,y0=lo,P=P,m0=np.array([0,my-.10,e[2]+.18]),HDm=HDm,body=body,ub=ub,e=e,xm=xm)
 def legw(v,J,hip,knee,k):              # cloth that hangs over both legs
     w=np.zeros((len(v),len(B)));sx=ss(-1.7,1.7,v[:,0]);d=np.clip((hip+.35-v[:,1])/1.6,0,1)*k;s=ss(knee+.55,knee-.55,-v[:,1]*-1) if 0 else 1-ss(knee-.6,knee+.6,v[:,1])
     w[:,BI['PEL']]=1-d
@@ -245,7 +242,7 @@ MODELS=[
  dict(n='old man',sex='m',t=[('universal-male-old'+HV,.55),('caucasian-male-old',1)],top='suit',hair='short',grey=1,hat='bowler',hatc=(FIX,col('#3a3029')),tache=1.2,beard=.30),
  dict(n='summer dress',sex='f',t=[(F+A_,1),(cf,.9),('african-female-young',.1)],top='dress',hair='up',hat='wide',hatc=(FIX,STRAW),flare=3.6,sash=(FLOW,(.8,.8,.8)),trim=(GB,(.95,.95,.95))),
  dict(n='uniform',sex='m',t=[(M+A_,1),(cm,1)],top='uniform',hair='short',hat='peak',tache=1.25,double=1,collar=(GA,(.8,.8,.8)),cuff=(GA,(.65,.65,.65))),
- dict(n='bandsman',sex='m',t=[(M+A_,1),(cm,.8),('asian-male-young',.2)],top='uniform',hair='short',hat='peak',band=(FIX,BRS),collar=(FIX,BRS),prop='horn'),
+ dict(n='bandsman',sex='m',t=[(M+A_,1),(cm,.8),('asian-male-young',.2)],top='uniform',hair='short',hat='peak',band=(FIX,BRS),collar=(FIX,BRS)),
  dict(n='nurse',sex='f',t=[(F+A_,1),(cf,1)],top='dress',hair='up',vol=.8,hat='nurse',flare=3.2,apron=(FIX,WHT),bib=1,sash=(FIX,WHT)),
  dict(n='seller',sex='f',t=[('universal-female-old'+HV,.5),('caucasian-female-old',.8),(cf,.2)],top='blouse',hair='up',vol=.7,hat='small',hatc=(FIX,col('#2b2522')),ribbon=(FIX,col('#5a4a3a')),flare=3.5,shawl=(GA,(1,1,1)),apron=(FIX,col('#cfc6b2')),prop='tray'),
  dict(n='stallholder',sex='m',t=[('universal-male-young'+HV,.5),(cm,1)],top='waistcoat',hair='short',hat='bowler',tache=1.2,apron=(FIX,col('#d9d0bc')),bib=1),
