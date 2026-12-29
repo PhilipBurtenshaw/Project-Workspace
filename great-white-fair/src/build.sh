@@ -4,8 +4,11 @@ set -e
 cd "$(dirname "$0")"
 { cat head2.html; echo '<script>
 {
-const $=i=>document.getElementById(i),T=window.THREE,PI=Math.PI,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const $=i=>document.getElementById(i),PI=Math.PI,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const fail=m=>{$("go").textContent=m};
+let T;
+const THREE_SRC="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js";
+const lib=()=>new Promise((ok,no)=>{if(window.THREE)return ok();const s=document.createElement("script");s.src=THREE_SRC;s.onload=ok;s.onerror=()=>{s.remove();no(new Error("library"))};document.head.append(s)});
 '; cat data.js words.js glsl.js; echo '
 function build(AS){'; cat batch.js start.js; cat geo.js lamps.js; echo 'const p3=V(0,0,0);'; cat surf.js leaf.js world2.js crowd.js world3.js; 
 cat crowd2.js cast.js rooms.js tail2.js post.js tour.js coach.js main.js; cat <<'J'
@@ -20,10 +23,9 @@ const IDS=['go','goLook','goWalk','goRide'];let going=false;
 const open3d=id=>{if(going)return;going=true;for(const i of IDS)$(i).disabled=true;fail('Raising the dome…');
  /* phones only allow sound to begin from a tap, so claim it now */
  const C=window.AudioContext||window.webkitAudioContext;if(C&&id){window.fairAC=new C();window.fairAC.resume?.()}
- start().then(()=>{$('intro').classList.remove('still');/* two frames first, so the camera is in place before a tour or walk sets off from it */
-  if(id)requestAnimationFrame(()=>requestAnimationFrame(()=>$(id).click()))}).catch(e=>{console.error(e);fail('This device could not open the 3D view')})};
-if(!T)fail('The 3D library did not load. Check your connection and reload.');
-else{for(const i of IDS){$(i).disabled=false;$(i).onclick=()=>open3d(i)}
+ lib().then(()=>{T=window.THREE;return start()}).then(()=>{$('intro').classList.remove('still');/* two frames first, so the camera is in place before a tour or walk sets off from it */
+  if(id)requestAnimationFrame(()=>requestAnimationFrame(()=>$(id).click()))}).catch(e=>{console.error(e);fail(e.message==='library'?'The 3D library did not load. Check your connection and reload.':'This device could not open the 3D view')})};
+{for(const i of IDS){$(i).disabled=false;$(i).onclick=()=>open3d(i)}
  /* someone coming back from an outside link gets their spot back, and the test scripts need the fair at once */
  let back=false;try{back=!!localStorage.getItem(AWAY)}catch(e){}
  if(back||window.WF_TEST)open3d()}

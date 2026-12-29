@@ -12,7 +12,16 @@
 <meta property="og:image" content="https://philipburtenshaw.com/great-white-fair/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Federo&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/federo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/alegreya-sans-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/alegreya-sans-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="preview.jpg" as="image" fetchpriority="high">
+<style>
+@font-face{font-family:'Federo';font-weight:400;font-display:optional;src:url(fonts/federo.woff2) format('woff2')}
+@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:optional;src:url(fonts/alegreya-sans-500.woff2) format('woff2')}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:optional;src:url(fonts/alegreya-sans-700.woff2) format('woff2')}
+@font-face{font-family:'Alegreya Sans';font-weight:800;font-display:optional;src:url(fonts/alegreya-sans-800.woff2) format('woff2')}
+</style>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--paper:#fffdf7;--ink:#1c2a3b;--red:#b3261e;--sky:#4d8fcb}
@@ -176,11 +185,13 @@ dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-hei
 <dialog id="words" aria-labelledby="wT"><header><h1 id="wT">The fair in words</h1><button id="wX">Close</button></header><div id="wBody"></div></dialog>
 <dialog id="pic" aria-labelledby="pN" aria-describedby="pT"><div id="pV" role="group" aria-label="Picture"><img id="pImg" alt=""></div><div id="pB"><div aria-live="polite"><h2 id="pN"></h2><p id="pT"></p></div><p><span id="pC"></span> <span id="pS"></span></p><nav aria-label="Pictures"><button id="pP">Previous</button><button id="pF">Next</button><button id="pZ">Zoom in</button><button id="pX">Back to the fair</button></nav></div></dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),T=window.THREE,PI=Math.PI,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const $=i=>document.getElementById(i),PI=Math.PI,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const fail=m=>{$("go").textContent=m};
+let T;
+const THREE_SRC="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js";
+const lib=()=>new Promise((ok,no)=>{if(window.THREE)return ok();const s=document.createElement("script");s.src=THREE_SRC;s.onload=ok;s.onerror=()=>{s.remove();no(new Error("library"))};document.head.append(s)});
 
 /* ---------- the plan. Everything is placed by its position on the official block plan ----------
    P(x,y) turns plan units into metres, with the dome at 0,0. One unit is 2.35 feet, set by the
@@ -1438,10 +1449,9 @@ const IDS=['go','goLook','goWalk','goRide'];let going=false;
 const open3d=id=>{if(going)return;going=true;for(const i of IDS)$(i).disabled=true;fail('Raising the dome…');
  /* phones only allow sound to begin from a tap, so claim it now */
  const C=window.AudioContext||window.webkitAudioContext;if(C&&id){window.fairAC=new C();window.fairAC.resume?.()}
- start().then(()=>{$('intro').classList.remove('still');/* two frames first, so the camera is in place before a tour or walk sets off from it */
-  if(id)requestAnimationFrame(()=>requestAnimationFrame(()=>$(id).click()))}).catch(e=>{console.error(e);fail('This device could not open the 3D view')})};
-if(!T)fail('The 3D library did not load. Check your connection and reload.');
-else{for(const i of IDS){$(i).disabled=false;$(i).onclick=()=>open3d(i)}
+ lib().then(()=>{T=window.THREE;return start()}).then(()=>{$('intro').classList.remove('still');/* two frames first, so the camera is in place before a tour or walk sets off from it */
+  if(id)requestAnimationFrame(()=>requestAnimationFrame(()=>$(id).click()))}).catch(e=>{console.error(e);fail(e.message==='library'?'The 3D library did not load. Check your connection and reload.':'This device could not open the 3D view')})};
+{for(const i of IDS){$(i).disabled=false;$(i).onclick=()=>open3d(i)}
  /* someone coming back from an outside link gets their spot back, and the test scripts need the fair at once */
  let back=false;try{back=!!localStorage.getItem(AWAY)}catch(e){}
  if(back||window.WF_TEST)open3d()}
