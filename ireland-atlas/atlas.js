@@ -17,7 +17,7 @@ const HOME = L.latLngBounds([51.35, -10.7], [55.45, -5.4]);          // the isla
 const map = L.map('map', { preferCanvas: true, zoomControl: false, minZoom: 5, zoomSnap: .25, maxBounds: ATLAS_BOUNDS, maxBoundsViscosity: 0.85 });
 const small = () => innerWidth < 760;
 // Keep the island clear of the title and the timeline
-const frame = () => innerHeight < 520 ? { paddingTopLeft: [190, 8], paddingBottomRight: [90, 122] } : small() ? { paddingTopLeft: [10, 112], paddingBottomRight: [10, 286] } : { paddingTopLeft: [30, 18], paddingBottomRight: [30, 192] };
+const frame = () => innerHeight < 520 ? { paddingTopLeft: [190, 8], paddingBottomRight: [90, 122] } : small() ? { paddingTopLeft: [10, 112], paddingBottomRight: [10, document.body.classList.contains('powered') ? innerHeight < 700 ? 232 : 344 : 286] } : { paddingTopLeft: [30, 18], paddingBottomRight: [30, 192] };
 const goHome = animate => map.fitBounds(HOME, { ...frame(), animate });
 goHome(false);
 L.control.zoom({ position: 'topright' }).addTo(map);
@@ -401,13 +401,32 @@ addLayer({
 
 /* Data centres (shared with the Ireland Data Centre maps) */
 const DC_COLORS = { operational: '#4dd0e1', pipeline: '#ffb74d', appeal: '#ba68c8' };
+/* Power sources: drawn by the timeline, each from the year it opened (data/power.js) */
+const POWER_IS = { wind: 'Wind farm', solar: 'Solar farm', battery: 'Battery store', hydro: 'Hydroelectric station', gas: 'Gas or oil power station', bio: 'Bioenergy or waste power', sea: 'Sea power', coal: 'Coal or peat power station' };
+const POWER_FROM = { osm: 'OpenStreetMap contributors', osmc: 'OpenStreetMap and Wikipedia', wp: 'Wikipedia (CC BY-SA) and OpenStreetMap', peat: 'University of Reading, Wikipedia and OpenStreetMap' };
+const plantName = p => p.name || POWER_IS[p.kind];
+function openPlant(p) {
+  const kind = p.name === 'Arklow Bank Wind Park' ? 'Wind farm at sea' : p.kind === 'coal' && p.fuel ? `${p.fuel[0].toUpperCase() + p.fuel.slice(1)} power station` : /Turlough Hill/.test(p.name) ? 'Pumped storage: water moved uphill, then let fall' : p.fuel ? `${POWER_IS[p.kind]} (${p.fuel})` : POWER_IS[p.kind];
+  const homes = p.mw ? `<br>${p.mw < 10 ? p.mw : Math.round(p.mw).toLocaleString('en-IE')} megawatts` : '<br>Size not recorded';
+  L.popup({ maxWidth: 300 }).setLatLng([p.lat, p.lng]).setContent(`<b>${esc(plantName(p))}</b><br>${esc(kind)}${homes}<br>${p.closed ? `Ran from ${p.opened} to ${p.closed}` : p.opened ? 'Since ' + p.opened : 'Opening year not known'}` +
+    (p.operator ? `<br>${esc(p.operator)}` : '') + `<br><small>Source: ${POWER_FROM[p.source] || ''}</small>` + (p.name ? moreLinks(p.name + (/station|farm|park/i.test(p.name) ? '' : ' power station'), p.name + ' Ireland power') : '')).openOn(map);
+}
+if (window.POWER) addLayer({
+  id: 'power', label: 'Power sources', color: '#fff',
+  swatch: '<span class="swatches"><span class="dot" style="background:#fff"></span><span class="dot" style="background:#ff7d4f"></span></span>',
+  async load() { return timeline.plants.filter(p => timeline.running(p, THIS_YEAR)).length; },
+  onShow() { timeline.show('power', true); }, onHide() { timeline.show('power', false); }
+});
+// Data centres have no opening years here, so they appear only at the present day
+function drawCentres() { const d = layerById('datacentres'); const on = !!d?.box?.checked && timeline.year() >= THIS_YEAR; document.body.classList.toggle('centres', on); if (d?.box?.checked) on ? d.group.addTo(map) : d.group.remove(); }
+const squareIcon = color => L.divIcon({ className: '', iconSize: [12, 12], iconAnchor: [6, 6], popupAnchor: [0, -7], html: `<div class="pin square" style="background:${color}"></div>` });
 addLayer({
   id: 'datacentres', label: 'Data centres', color: '#4dd0e1',
   async load() {
     if (!window.DC_SITES) throw new Error('sites.js not found');
     for (const s of DC_SITES) {
       const color = DC_COLORS[s.status] || '#9aa3ad';
-      L.marker([s.lat, s.lng], { icon: pinIcon(color), title: s.name }).addTo(this.group)
+      L.marker([s.lat, s.lng], { icon: squareIcon(color), title: s.name }).addTo(this.group)
         .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.county)} · ${esc(s.status)}<br>${esc(s.note)}` +
           moreLinks(`${s.name} data centre`, `${s.name} data centre ${s.county} Ireland`));
     }
@@ -431,7 +450,7 @@ const THEMES = [
   { id: 'move', label: 'Getting around', layers: ['railway', 'luas', 'roads'] },
   { id: 'history', label: 'History', layers: ['railway', 'trams', 'wrecks'] },
   { id: 'sky', label: 'Sky', layers: ['darksky', 'aircraft'] },
-  { id: 'power', label: 'Power', layers: ['datacentres'] }
+  { id: 'power', label: 'Power', layers: ['power', 'datacentres'] }
 ];
 function applyTheme(t) {
   for (const def of layers) {
@@ -441,6 +460,7 @@ function applyTheme(t) {
   goHome(true);
   markTheme();
   saveHash();
+  if (t.id === 'power' && !timeline.calm) { if (small()) setPanel(false); timeline.setYear(1903); timeline.play(); }
 }
 function markTheme() {
   const on = layers.filter(l => l.box.checked).map(l => l.id).sort().join(',');
@@ -459,7 +479,7 @@ function buildThemes() {
   });
 }
 
-const ABOUT = {"lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Recorded wrecks around Ireland, each appearing in the year it was lost (National Monuments Service). Wrecks with no recorded year appear only at the present day. Press a dot for its story.", "railway": "Lines and stations since 1834, each opening and closing in its own year. Closed lines stay as a faint trace. Press a line or a station for its dates.", "luas": "All 67 stops of today's Luas, coloured by line (OpenStreetMap). They appear from 2004, when it first ran.", "roads": "Today's motorways (thick) and national primary roads (thin), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "datacentres": "Ireland's data centres: blue operational, orange in the pipeline, purple under appeal."};
+const ABOUT = {"lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Recorded wrecks around Ireland, each appearing in the year it was lost (National Monuments Service). Wrecks with no recorded year appear only at the present day. Press a dot for its story.", "railway": "Lines and stations since 1834, each opening and closing in its own year. Closed lines stay as a faint trace. Press a line or a station for its dates.", "luas": "All 67 stops of today's Luas, coloured by line (OpenStreetMap). They appear from 2004, when it first ran.", "roads": "Today's motorways (thick) and national primary roads (thin), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "power": "Where electricity comes from: 500 power stations, wind and solar farms and batteries, each appearing in the year it opened. Bigger dots can make more. About 170 sites have no known year, so they appear only at the present day. Press a dot for its story.", "datacentres": "Ireland's data centres, as squares, at the present day only: blue operational, orange in the pipeline, purple under appeal."};
 function buildPanel() {
   const host = $('layers');
   for (const def of layers) {
@@ -478,9 +498,10 @@ function buildPanel() {
 
 async function toggle(def) {
   saveHash();
-  if (!def.box.checked) { def.group.remove(); def.onHide?.(); updateInView(); return; }
+  if (!def.box.checked) { def.group.remove(); def.onHide?.(); if (def.id === 'datacentres') drawCentres(); updateInView(); return; }
   def.group.addTo(map);
   if (def.id === 'luas') drawLuas();
+  if (def.id === 'datacentres') drawCentres();
   def.onShow?.();
   if (def.loaded || def.loading) return;     // already loaded, or a load is in flight: don't start another
   setState(def, 'Loading…');
@@ -531,6 +552,7 @@ function searchIndex() {
   (window.DARKSKY || []).forEach(s => add('darksky', s.name, s.lat, s.lng, 'Dark-sky site'));
   (window.ROADS || []).forEach(r => { const l = r.lines[0], m = l && l[Math.floor(l.length / 2)]; if (m) add('roads', r.ref, m[0], m[1], r.kind === 'motorway' ? 'Motorway' : 'National road'); });
   if (layerById('trams')) (window.TRAMS || []).forEach(t => { const m = t.line[Math.floor(t.line.length / 2)]; if (t.name && m) add('trams', t.name, m[0], m[1], 'Old tram route'); });
+  if (layerById('power')) timeline.plants.forEach(p => { if (p.name) { add('power', p.name, p.lat, p.lng, POWER_IS[p.kind] + (p.closed ? ', closed' : '')); items[items.length - 1].plant = p; } });
   timeline.wrecks.forEach(w => { if (w.name) { add('wrecks', w.name, w.lat, w.lng, 'Shipwreck' + (w.year ? ', ' + w.year : '')); items[items.length - 1].wreck = w; } });
   return items;
 }
@@ -548,6 +570,10 @@ async function goTo(item) {
     map.flyTo(target, s ? 12 : 9, { duration: 0.8 });
     map.once('moveend', () => s ? openStation(s) : openWreck(w));
     return;
+  }
+  if (item.plant) {
+    const p = item.plant; timeline.pause(); if (!timeline.running(p, timeline.year())) timeline.setYear(p.closed ? p.opened : THIS_YEAR);
+    map.flyTo(target, 10, { duration: .8 }); map.once('moveend', () => openPlant(p)); return;
   }
   let best = null, bd = Infinity;
   const visit = m => { const ll = m.getLatLng ? m.getLatLng() : null; if (!ll) return; const d = ll.distanceTo(target); if (d < bd) { bd = d; best = m; } };
@@ -568,7 +594,7 @@ function buildSearch() {
   const close = () => { list.hidden = true; active = -1; box.setAttribute('aria-expanded', 'false'); };
   const render = () => {
     list.innerHTML = results.map((r, i) => `<li role="option" id="fr${i}" class="${i === active ? 'on' : ''}" data-i="${i}"><b>${esc(r.name)}</b><span>${esc(r.extra)}</span></li>`).join('')
-      || '<li class="none">No matches. Try a town, station, lighthouse, road (M50) or wreck name.</li>';
+      || '<li class="none">No matches. Try a town, station, lighthouse, wind farm, road (M50) or wreck name.</li>';
     list.hidden = false; box.setAttribute('aria-expanded', 'true');
     box.setAttribute('aria-activedescendant', active >= 0 ? 'fr' + active : '');
   };
@@ -601,6 +627,7 @@ function updateInView() {
   const b = map.getBounds(), parts = [];
   for (const def of layers) {
     if (!def.box?.checked || !def.loaded) continue;
+    if (def.id === 'power') { const y = timeline.year(); parts.push(`${timeline.plants.filter(p => b.contains([p.lat, p.lng]) && timeline.running(p, y)).length} power sites`); continue; }
     if (def.id === 'railway' || def.id === 'wrecks') {
       const y = timeline.year(), here = list => list.filter(p => b.contains([p.lat, p.lng]));
       parts.push(def.id === 'railway' ? `${here(timeline.stations).filter(s => timeline.stationState(s, y) === 'open').length} open stations in ${y}`
@@ -635,7 +662,7 @@ setPanel(false);
 
 /* ── The time machine, and pressing what it draws ── */
 const timeline = createTimeline(map, {
-  onYear() { drawTrams(); drawLuas(); },
+  onYear() { drawTrams(); drawLuas(); drawCentres(); },
   onPause() { saveHash(); }
 });
 const reach = matchMedia('(pointer: coarse)').matches ? 20 : 10;
@@ -643,7 +670,7 @@ map.on('click', e => {
   const h = timeline.hit(e.containerPoint, reach);
   if (!h) return;
   timeline.pause();
-  if (h.stations) openStation(h.stations[0]); else if (h.wrecks) openWrecks(h.wrecks); else openLine(h.line, e.latlng);
+  if (h.plants) openPlant(h.plants[0]); else if (h.stations) openStation(h.stations[0]); else if (h.wrecks) openWrecks(h.wrecks); else openLine(h.line, e.latlng);
 });
 if (matchMedia('(hover: hover)').matches) {
   const tip = L.tooltip({ direction: 'top', offset: [0, -8] });
@@ -653,9 +680,9 @@ if (matchMedia('(hover: hover)').matches) {
     busy = true;
     requestAnimationFrame(() => {
       busy = false;
-      const h = timeline.hit(e.containerPoint, 8), p = h?.stations?.[0] || h?.wrecks?.[0];
+      const h = timeline.hit(e.containerPoint, 8), p = h?.plants?.[0] || h?.stations?.[0] || h?.wrecks?.[0];
       $('map').style.cursor = h ? 'pointer' : '';
-      if (p) tip.setLatLng([p.lat, p.lng]).setContent(esc(h.wrecks ? wreckName(p) + (p.year ? ', ' + p.year : '') : p.name)).openOn(map); else tip.remove();
+      if (p) tip.setLatLng([p.lat, p.lng]).setContent(esc(h.plants ? plantName(p) + (p.mw ? ', ' + Math.round(p.mw) + ' MW' : '') : h.wrecks ? wreckName(p) + (p.year ? ', ' + p.year : '') : p.name)).openOn(map); else tip.remove();
     });
   });
   map.on('mouseout', () => tip.remove());

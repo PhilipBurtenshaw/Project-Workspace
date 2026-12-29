@@ -10,7 +10,8 @@ function createTimeline(map, { onYear, onPause }) {
   const INK = { sea: '#1b36d9', land: '#2f4ff5', beyond: '#223fe4', open: '#ffffff', ghost: 'rgba(176,190,255,.42)', lost: '#ffd23f' };
   const byId = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const show = { railway: false, wrecks: false };
+  const show = { railway: false, wrecks: false, power: false };
+  const start = () => show.power && !show.railway && !show.wrecks && !show.trams ? 1903 : FIRST_YEAR;   // power begins with the Pigeon House
   let t = THIS_YEAR + REST, playing = false, frame = 0, last = 0;
   const year = () => Math.floor(t);
 
@@ -38,6 +39,12 @@ function createTimeline(map, { onYear, onPause }) {
   ];
   const wrecks = WRECKS.map(([lat, lng, lostIn, name, kind, where], i) =>
     place({ lat, lng, year: lostIn || null, name, kind, place: where, at: (i * .618034) % 1 * .72 }));   // spread through the year
+
+  const KINDS = { wind: ['Wind', '#ffffff'], gas: ['Gas and oil', '#ff7d4f'], coal: ['Coal and peat', '#0b1038'], hydro: ['Hydro', '#6fe3ff'], sea: ['Sea', '#2bffae'], solar: ['Solar', '#ffd23f'], battery: ['Batteries', '#ff9df0'], bio: ['Bioenergy and waste', '#a9e53a'] };
+  const plants = (window.POWER || []).map(([lat, lng, kind, mw, opened, closed, name, source, fuel, operator], i) => place({ lat, lng, kind, mw, opened, closed, name, source, fuel, operator, at: (i * .618034) % 1 * .8 }));
+  const running = (p, y) => (p.opened ? y >= p.opened : y >= THIS_YEAR) && !(p.closed && y >= p.closed);   // no known year: today only
+  const supply = [];
+  for (let y = 1903; y <= THIS_YEAR; y++) { const o = supply[y] = { all: 0, sites: 0, by: {} }; for (const p of plants) if (running(p, y)) { o.all += p.mw; o.sites++; o.by[p.kind] = (o.by[p.kind] || 0) + p.mw; } }
 
   function stationState(s, y) {                    // 'open', 'closed' or '' (not there yet)
     if (s.opened == null || (s.closed == null && !s.open)) return y < THIS_YEAR ? '' : s.open ? 'open' : 'closed';   // a year is missing: today only
@@ -114,6 +121,7 @@ function createTimeline(map, { onYear, onPause }) {
     c.lineJoin = c.lineCap = 'round';
     if (show.railway) paintRailway(v, y);
     if (show.wrecks) paintWrecks(v, y);
+    if (show.power) paintPower(v, y);
     c.globalAlpha = 1;
   }
   const FADE = 3;                                  // years a closing line takes to fade
@@ -153,11 +161,12 @@ function createTimeline(map, { onYear, onPause }) {
     }
     if (names.length) label(v, names, r);
   }
-  function label(v, names, r) {                    // station names, skipping any that would overlap
+  function label(v, names, size) {                    // station names, skipping any that would overlap
     const { c, z } = v, taken = [];
     c.font = '600 12.5px "Instrument Sans",system-ui,sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left';
     names.sort((a, b) => (a[3] === 'open' ? 0 : 1) - (b[3] === 'open' ? 0 : 1));
-    for (const [name, x, y, state] of names) {
+    for (const [name, x, y, state, own] of names) {
+      const r = own ?? 6;
       if (state !== 'open' && z < 11.5) continue;
       const box = [x + r + 5, y - 8, x + r + 7 + c.measureText(name).width, y + 8];
       if (taken.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
@@ -186,6 +195,27 @@ function createTimeline(map, { onYear, onPause }) {
     }
     c.globalAlpha = 1;
   }
+  const sizeOf = (p, z) => Math.max(p.kind === 'sea' ? 4.5 : 1.9, Math.sqrt(p.mw) * .5) * Math.min(3, 1.22 ** (z - 6.75));
+  function paintPower(v, y) {                       // biggest first, so small sites sit on top of large ones
+    const { c, z } = v, names = [];
+    for (const p of plants) {
+      const px = p.x * v.S - v.ox, py = p.y * v.S - v.oy, r = sizeOf(p, z);
+      if (px < -40 || py < -40 || px > v.w + 40 || py > v.h + 40) continue;
+      const shut = p.closed && y >= p.closed, colour = KINDS[p.kind][1];
+      if (!running(p, y) && !shut) continue;
+      if (shut) {
+        const k = playing ? Math.max(0, 1 - (t - p.closed) / FADE) : 0; if (!k && z < 8) continue;
+        c.globalAlpha = Math.max(k, .5); c.beginPath(); c.arc(px, py, r * (1 + k * .5), 0, TAU); c.lineWidth = 1.5; c.strokeStyle = k ? INK.lost : '#c3cdff'; c.stroke(); c.globalAlpha = 1; continue;
+      }
+      const age = p.opened ? t - p.opened - p.at : 9; if (playing && age < 0) continue;
+      const pop = playing ? Math.max(0, 1 - age / 1.2) : 0;
+      if (pop) { c.globalAlpha = pop * .5; c.beginPath(); c.arc(px, py, r + 3 + (1 - pop) * 14, 0, TAU); c.strokeStyle = colour; c.lineWidth = 1.5; c.stroke(); }
+      c.globalAlpha = r > 7 ? .88 : 1; c.beginPath(); c.arc(px, py, r * (1 + pop * .5), 0, TAU); c.fillStyle = colour; c.fill();
+      c.globalAlpha = 1; c.lineWidth = p.kind === 'coal' ? 1.4 : 1; c.strokeStyle = p.kind === 'coal' ? '#dfe5ff' : INK.sea; c.stroke();
+      if (p.name && (z >= 10 || (z >= 8.5 && p.mw >= 80))) names.push([p.name, px, py, 'open', r]);
+    }
+    if (names.length) label(v, names, 6);
+  }
   map.createPane('land').style.zIndex = 150;       // under the street map, which only appears close up
   map.createPane('time').style.zIndex = 390;
   for (const p of ['land', 'time']) map.getPane(p).style.pointerEvents = 'none';
@@ -209,34 +239,57 @@ function createTimeline(map, { onYear, onPause }) {
     [1960, 4, '{shut} km of railway shuts in a single year.'],
     [1984, 5, 'The electric DART starts running along Dublin Bay.'],
     [2009, 4, 'Trains return to Midleton, after years without them.'],
+    [1903, 6, 'The Pigeon House in Dublin starts making electricity from coal.', 'power'],
+    [1929, 6, 'Ardnacrusha harnesses the River Shannon.', 'power'],
+    [1950, 6, 'Portarlington burns turf: the first of the peat power stations.', 'power'],
+    [1969, 4, 'Oil takes over, with big new stations on the coast.', 'power'],
+    [1974, 5, 'Turlough Hill stores power by pumping water up a mountain.', 'power'],
+    [1985, 5, 'Moneypoint opens on the Shannon Estuary, burning coal.', 'power'],
+    [1992, 5, 'Turbines turn at Bellacorick in Mayo, the first wind farm here.', 'power'],
+    [2004, 3, 'Seven turbines stand in the sea on the Arklow Bank.', 'power'],
+    [2008, 4, 'SeaGen makes power from the tide in Strangford Lough.', 'power'],
+    [2013, 5, 'Wind farms spread across the hills of the west and north.', 'power'],
+    [2020, 3, 'West Offaly and Lough Ree, two of the last peat stations, shut.', 'power'],
+    [2024, 1, 'Edenderry has burned its last peat.', 'power'],
+    [2025, 1, 'Moneypoint has burned its last coal.', 'power'],
+    [THIS_YEAR, 1, 'Today, {wind} wind farms and {solar} solar farms are on the map.', 'power'],
     [THIS_YEAR, 1, 'Today, {left}% of the railway at its longest is still there.']
   ];
   const opened = {}, shutKm = {};
   for (const l of lines) { opened[l.opened] = (opened[l.opened] || 0) + l.km; if (l.closed && !l.replaced) shutKm[l.closed] = (shutKm[l.closed] || 0) + l.km; }
   function momentFor(y) {
-    const m = MOMENTS.filter(([from, span, text]) => y >= from && y < from + span &&
-      (/wreck|U-boat|torpedoed/.test(text) ? show.wrecks : show.railway)).pop();
+    const m = MOMENTS.filter(([from, span, text, kind]) => y >= from && y < from + span &&
+      (kind ? show.power && !show.railway && !show.wrecks : /wreck|U-boat|torpedoed/.test(text) ? show.wrecks : show.railway)).pop();
     if (!m) return '';
     const f = totals[m[0]];
-    return m[2].replace(/\{(\w+)\}/g, (_, k) => num({ km: f.km, lost: f.lost, wrecks: f.wrecks, opened: opened[m[0]], shut: shutKm[m[0]], left: f.km / totals[kmPeak].km * 100 }[k]));
+    return m[2].replace(/\{(\w+)\}/g, (_, k) => num({ km: f.km, lost: f.lost, wrecks: f.wrecks, opened: opened[m[0]], shut: shutKm[m[0]], left: f.km / totals[kmPeak].km * 100, wind: plants.filter(p => p.kind === 'wind' && running(p, y)).length, solar: plants.filter(p => p.kind === 'solar' && running(p, y)).length }[k]));
   }
 
   let chartW = 0, chartH = 0;
-  const EDGE = 9, xOf = y => EDGE + (y - FIRST_YEAR) / (THIS_YEAR - FIRST_YEAR) * (chartW - 2 * EDGE);
+  const EDGE = 9, xOf = y => EDGE + (y - start()) / (THIS_YEAR - start()) * (chartW - 2 * EDGE);
   function drawChart() {
     const dpr = Math.min(2, window.devicePixelRatio || 1), W = chart.clientWidth, H = chart.clientHeight;
     if (!W) return;
     if (chart.width !== Math.round(W * dpr) || chart.height !== Math.round(H * dpr)) { chart.width = Math.round(W * dpr); chart.height = Math.round(H * dpr); }
     chartW = W; chartH = H;
-    const c = cc, both = show.railway && show.wrecks, tick = 16;
-    const water = show.railway ? both ? (H - tick) * .42 : H - tick - 2 : 14;     // the axis, and the sea level
+    const c = cc, both = show.railway && show.wrecks, tick = 16, powered = show.power && !show.railway, first = start(), most = Math.max(...supply.filter(Boolean).map(o => o.all));
+    const water = show.railway || powered ? both || (powered && show.wrecks) ? (H - tick) * .42 : H - tick - 2 : 14;     // the axis, and the sea level
     const up = water - 15, down = H - tick - water - 3, now = xOf(Math.min(THIS_YEAR, t));
+    const small = W < 520, font = (w, s) => c.font = `${w} ${s}px "Instrument Sans",system-ui,sans-serif`;   // two figures and two words are all the scale it needs
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     const draw = () => {
       if (show.railway) {
         c.beginPath(); c.moveTo(EDGE, water);
         for (const y of years) c.lineTo(xOf(y), water - totals[y].km / totals[kmPeak].km * up);
         c.lineTo(W - EDGE, water); c.fillStyle = '#fff'; c.fill();
+      }
+      if (powered) {                                // stacked: how much each source could make, year by year
+        const base = {}; for (const [k, [, colour]] of Object.entries(KINDS).sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))) {
+          const ys = years.filter(y => y >= 1903); c.beginPath(); c.moveTo(xOf(1903), water - (base[1903] || 0));
+          for (const y of ys) c.lineTo(xOf(y), water - (base[y] || 0) - (supply[y].by[k] || 0) / most * up);
+          for (const y of ys.reverse()) { c.lineTo(xOf(y), water - (base[y] || 0)); base[y] = (base[y] || 0) + (supply[y].by[k] || 0) / most * up; }
+          c.fillStyle = colour; c.fill();
+        }
       }
       if (show.wrecks) {
         c.fillStyle = INK.lost; const bw = Math.max(1.5, W / years.length - .6);
@@ -245,9 +298,8 @@ function createTimeline(map, { onYear, onPause }) {
     };
     c.globalAlpha = .34; draw();
     c.save(); c.beginPath(); c.rect(0, 0, now + .5, H); c.clip(); c.globalAlpha = 1; draw(); c.restore(); c.globalAlpha = 1;
+    if (powered) { font(600, 12); c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(small ? 'Megawatts' : 'Megawatts these sites can make', EDGE, water - up - 4); c.textAlign = 'right'; c.fillText(num(Math.round(most / 100) * 100), W - EDGE, water - up - 4); }
     c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(EDGE, water, W - 2 * EDGE, 1);
-    // Two figures and two words are all the scale it needs
-    const small = W < 520, font = (w, s) => c.font = `${w} ${s}px "Instrument Sans",system-ui,sans-serif`;
     c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
     if (show.railway) {
       font(600, 12); c.textAlign = 'center'; c.fillText(num(totals[kmPeak].km) + ' km', xOf(kmPeak), water - up - 4);
@@ -258,24 +310,30 @@ function createTimeline(map, { onYear, onPause }) {
       c.textAlign = 'right'; c.fillText(num(totals[lostPeak].lost), xOf(lostPeak) - 6, water + down - 1);
     }
     font(500, 11.5); c.fillStyle = '#d3daff';
-    for (const y of [FIRST_YEAR, 1850, 1900, 1950, 2000, THIS_YEAR]) {
+    for (const y of [first, 1850, 1900, 1950, 2000, THIS_YEAR]) {
+      if (first > FIRST_YEAR && y > 1800 && y < 1910 && y !== first) continue;
       if (small && (y === 1850 || y === 2000)) continue;
-      c.textAlign = y === FIRST_YEAR ? 'left' : y === THIS_YEAR ? 'right' : 'center'; c.fillText(y, xOf(y), H - 3);
+      c.textAlign = y === first ? 'left' : y === THIS_YEAR ? 'right' : 'center'; c.fillText(y, xOf(y), H - 3);
     }
     c.fillStyle = '#fff'; c.fillRect(now - 1, water - up, 2, up + down + 3);
     c.beginPath(); c.arc(now, water, 7, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = INK.sea; c.stroke();
   }
 
+  const ORDER = ['coal', 'gas', 'hydro', 'sea', 'bio', 'battery', 'solar', 'wind'];
   let shown = null, saying = null;
   function update() {
     sheet.draw(); drawChart();
-    const y = year(), f = totals[y], key = y + '|' + show.railway + show.wrecks;
+    const y = year(), f = totals[y], key = y + '|' + show.railway + show.wrecks + show.power;
     if (key === shown) return;
     shown = key;
     byId('year').textContent = y;
     const facts = [];
     if (show.railway) facts.push(`<span class="rail"><b>${num(f.km)} km</b> of railway<i>, ${num(f.stations)} stations</i> open</span>`);
     if (show.wrecks) facts.push(`<span class="lost">${f.lost ? `<b>${num(f.lost)} ship${f.lost > 1 ? 's' : ''}</b> lost this year` : `<b>${num(f.wrecks)} wrecks</b>${y < THIS_YEAR ? ' so far' : ' in all'}`}</span>`);
+    const s = supply[y], solo = show.power && !show.railway && !show.wrecks;
+    if (show.power) facts.push(`<span><b>${num((s?.all || 0) / 10 < 100 ? s?.all || 0 : Math.round(s.all / 10) * 10)} MW</b> from ${num(s?.sites || 0)} ${s?.sites === 1 ? 'site' : 'sites'}</span>`);
+    byId('key').hidden = !show.power; document.body.classList.toggle('powered', show.power);
+    byId('key').innerHTML = show.power ? Object.entries(KINDS).filter(([k]) => s?.by[k] > 0).sort((a, b) => s.by[b[0]] - s.by[a[0]]).map(([k, [name, colour]]) => `<li><i style="background:${colour}"></i>${name}${solo ? ` <b>${num(s.by[k])}</b>` : ''}</li>`).join('') + '<li class="dc"><i></i>Data centres</li>' : '';
     byId('facts').innerHTML = facts.join('');
     const say = momentFor(y);
     if (say !== saying) { saying = say; const p = byId('moment'); p.classList.remove('in'); if (say) { p.textContent = say; void p.offsetWidth; p.classList.add('in'); } }
@@ -285,12 +343,12 @@ function createTimeline(map, { onYear, onPause }) {
   }
 
   /* ── Playing, dragging, keys ── */
-  const pace = y => y < 1836 ? 2.2 : y >= 1914 && y < 1919 ? 1.5 : y >= 1939 && y < 1946 ? 3 : y >= 1955 && y < 1966 ? 6 : 9;   // years a second
+  const pace = y => start() > FIRST_YEAR ? y < 1945 ? 14 : y < 1990 ? 8 : 4.5 : y < 1836 ? 2.2 : y >= 1914 && y < 1919 ? 1.5 : y >= 1939 && y < 1946 ? 3 : y >= 1955 && y < 1966 ? 6 : 9;   // years a second
   const button = byId('play');
   function setButton() {
     const over = !playing && year() >= THIS_YEAR;
     button.innerHTML = playing ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 4.6v14.8L20 12z"/></svg>';
-    button.setAttribute('aria-label', playing ? 'Pause' : over ? 'Play from 1834' : 'Play');
+    button.setAttribute('aria-label', playing ? 'Pause' : over ? 'Play from ' + start() : 'Play');
   }
   function step(now) {
     if (!playing) return;
@@ -300,24 +358,24 @@ function createTimeline(map, { onYear, onPause }) {
     update(); frame = requestAnimationFrame(step);
   }
   function play() {
-    if (year() >= THIS_YEAR) t = FIRST_YEAR;
+    if (year() >= THIS_YEAR || year() < start()) t = start();
     playing = true; last = performance.now(); setButton(); cancelAnimationFrame(frame); frame = requestAnimationFrame(step);
   }
   function pause() {
     if (playing) { playing = false; cancelAnimationFrame(frame); t = year() + REST; shown = null; }
     setButton(); update(); onPause();
   }
-  function setYear(y) { playing = false; cancelAnimationFrame(frame); t = Math.max(FIRST_YEAR, Math.min(THIS_YEAR, Math.round(y))) + REST; setButton(); update(); }
+  function setYear(y) { playing = false; cancelAnimationFrame(frame); t = Math.max(start(), Math.min(THIS_YEAR, Math.round(y))) + REST; setButton(); update(); }
   button.addEventListener('click', () => playing ? pause() : play());
 
   slider.setAttribute('aria-valuemin', FIRST_YEAR); slider.setAttribute('aria-valuemax', THIS_YEAR);
-  const toPointer = e => { const b = chart.getBoundingClientRect(); setYear(FIRST_YEAR + (e.clientX - b.left - EDGE) / (b.width - 2 * EDGE) * (THIS_YEAR - FIRST_YEAR)); };
+  const toPointer = e => { const b = chart.getBoundingClientRect(); setYear(start() + (e.clientX - b.left - EDGE) / (b.width - 2 * EDGE) * (THIS_YEAR - start())); };
   slider.addEventListener('pointerdown', e => { if (e.button) return; slider.setPointerCapture(e.pointerId); slider.focus({ preventScroll: true }); toPointer(e); });
   slider.addEventListener('pointermove', e => { if (slider.hasPointerCapture(e.pointerId)) toPointer(e); });
   slider.addEventListener('pointerup', () => onPause());
   slider.addEventListener('keydown', e => {
     const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
-    if (by) setYear(year() + by); else if (e.key === 'Home') setYear(FIRST_YEAR); else if (e.key === 'End') setYear(THIS_YEAR);
+    if (by) setYear(year() + by); else if (e.key === 'Home') setYear(start()); else if (e.key === 'End') setYear(THIS_YEAR);
     else if (e.key === ' ' || e.key === 'Enter') playing ? pause() : play(); else return;
     e.preventDefault(); e.stopPropagation(); if (by || /Home|End/.test(e.key)) onPause();
   });
@@ -332,6 +390,10 @@ function createTimeline(map, { onYear, onPause }) {
     const zoomed = map.getZoom() >= 8;
     const s = show.railway ? near(stations.filter(s => { const st = stationState(s, y); return st === 'open' || (st && zoomed); }), reach) : [];
     const w = show.wrecks ? near(wrecks.filter(w => w.year ? w.year <= y : y >= THIS_YEAR), reach) : [];
+    if (show.power) {
+      const z = map.getZoom(), q = plants.filter(p => running(p, y) || (zoomed && p.closed && y >= p.closed)).map(p => [at(p) - sizeOf(p, z), p]).filter(q => q[0] <= reach * .6).sort((a, b) => a[0] < 0 && b[0] < 0 ? a[1].mw - b[1].mw : a[0] - b[0]).map(q => q[1]);
+      if (q.length) return { plants: q };
+    }
     if (s.length && (!w.length || at(s[0]) <= at(w[0]))) return { stations: s };
     if (w.length) return { wrecks: w };
     if (!show.railway) return null;
@@ -351,9 +413,9 @@ function createTimeline(map, { onYear, onPause }) {
   }
 
   return {
-    hit, play, pause, setYear, year, stationState, stations, wrecks, totals, calm,
+    hit, play, pause, setYear, year, stationState, stations, wrecks, plants, running, totals, calm, start,
     get playing() { return playing; },
-    show(id, on) { show[id] = on; shown = null; byId('dock').hidden = !(show.railway || show.wrecks || show.trams); update(); },
+    show(id, on) { show[id] = on; shown = null; byId('dock').hidden = !(show.railway || show.wrecks || show.trams || show.power); slider.setAttribute('aria-valuemin', start()); if (year() < start()) t = start() + REST; setButton(); update(); },
     redraw() { drawChart(); sheet.draw(); }
   };
 }

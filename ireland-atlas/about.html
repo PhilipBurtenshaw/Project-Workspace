@@ -62,6 +62,7 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
     <li><b>Shipwrecks:</b> the National Monuments Service's records, from Ireland's marine planning open data</li>
     <li><b>Old Dublin trams:</b> OpenHistoricalMap and OpenStreetMap volunteers' mapping of the 1872 to 1949 network</li>
     <li><b>Coastline, Luas stops and roads:</b> OpenStreetMap</li>
+    <li><b>Power sources:</b> OpenStreetMap for today's sites, Wikipedia for wind farm years and closed stations, and a University of Reading table for the peat stations</li>
     <li><b>Live aircraft:</b> public ADS-B receiver networks (adsb.fi, adsb.lol, airplanes.live)</li>
     <li><b>Lighthouses, data centres and dark-sky sites:</b> compiled by hand from public sources</li>
   </ul>
@@ -70,6 +71,8 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
   <ul>
     <li>1,390 of the wrecks have no recorded year, so they appear only at the present day.</li>
     <li>The National Monuments Service lists over 18,000 wrecks. Most have no known position, so they can't be mapped.</li>
+    <li>170 power sites have no known opening year, many of them in Northern Ireland, so they appear only at the present day. 71 have no recorded size and are drawn as small dots.</li>
+    <li>Power is shown in megawatts, the most a site can make. A wind or solar farm makes far less than that on a typical day.</li>
     <li>75 stations are left out because no source gives an opening year.</li>
     <li>Sources sometimes disagree on when a station closed, often because goods trains ran on after the passengers stopped.</li>
   </ul>
@@ -81,6 +84,7 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
   <div class="problem"><h3>Busy and vanishing servers</h3><p>The shipwreck layer used to ask a public server for its data on every visit, and one day that server was gone. Python scripts now fetch each dataset and save it as a small file, so the map loads fast and depends on nobody. A scheduled GitHub job refreshes the ones that change, such as today's stations and roads, and each script refuses to overwrite good data if its source is down.</p></div>
   <div class="problem"><h3>Matching without false matches</h3><p>A loose "nearest station" rule gave Belfast Grand Central (opened 2024) the 1839 date of the station it replaced. Two stations now count as the same only when their names agree and they lie close together. Bantry Town and Bantry Pier stay separate.</p></div>
   <div class="problem"><h3>Flight data the browser can't fetch</h3><p>Free flight-tracking feeds refuse requests from web pages. A tiny Cloudflare Worker fetches aircraft for the Irish area on the map's behalf. It only answers this site, only fetches the Irish area, and caches each answer for 10 seconds, so it can't be misused as an open relay.</p></div>
+  <div class="problem"><h3>The power stations that vanished</h3><p>A map of today's power stations makes 1960 look nearly dark, because the peat and coal stations that ran the country are gone. Most of them were still marked in OpenStreetMap as abandoned sites, so they could be put back with their dates. Moneypoint, Kilroot and Edenderry changed fuel, so each appears twice, handing over in the right year.</p></div>
   <div class="problem"><h3>Knowing what to cut</h3><p>A live ships layer died when its free feed (AISStream) shut down; a replacement shipping-density overlay didn't suit the map, so it went too. The first tram data covered only 6 km of a 150 km network, so the layer stays hidden unless enough track is mapped. It appeared once OpenHistoricalMap supplied the rest.</p></div>
 
   <h2>Making it easy to explore</h2>

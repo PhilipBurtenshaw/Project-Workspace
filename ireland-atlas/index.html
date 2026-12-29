@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="atlas.css?v=27">
+<link rel="stylesheet" href="atlas.css?v=28">
 </head>
 <body>
 <main class="app">
@@ -29,7 +29,7 @@
 
   <section id="dock" aria-label="Timeline" hidden>
     <div class="dock-head">
-      <div class="say"><p id="moment"></p><p id="facts"></p></div>
+      <div class="say"><p id="moment"></p><p id="facts"></p><ul id="key" hidden></ul></div>
       <div id="year" aria-hidden="true"></div>
     </div>
     <div class="dock-run">
@@ -43,7 +43,7 @@
     <h2>Layers and search</h2>
     <div class="find-wrap">
       <label for="find" class="sr-only">Find a place</label>
-      <input id="find" type="search" placeholder="Find a station, wreck, lighthouse, road…" autocomplete="off" role="combobox" aria-controls="findResults" aria-expanded="false">
+      <input id="find" type="search" placeholder="Find a station, wreck, wind farm, road…" autocomplete="off" role="combobox" aria-controls="findResults" aria-expanded="false">
       <ul id="findResults" role="listbox" hidden></ul>
     </div>
     <div id="themes" class="themes" role="group" aria-label="Themes"></div>
@@ -52,7 +52,7 @@
     <button id="storyStart" class="story-start" type="button">Story: getting around Dublin, 1834 to today</button>
     <footer>
       <p><a href="about.html">How it was built</a></p>
-      <p class="muted">Railway lines: OpenHistoricalMap (CC0). Stations: Wikipedia (CC BY-SA), Wikidata, OpenHistoricalMap and OpenStreetMap contributors (ODbL). Stations with a missing year appear only at the present day. Shipwrecks: National Monuments Service (CC BY 4.0). Coastline, roads and Luas: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Telescope pins are approximate.</p>
+      <p class="muted">Railway lines: OpenHistoricalMap (CC0). Stations: Wikipedia (CC BY-SA), Wikidata, OpenHistoricalMap and OpenStreetMap contributors (ODbL). Stations with a missing year appear only at the present day. Shipwrecks: National Monuments Service (CC BY 4.0). Coastline, roads and Luas: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Power sources: OpenStreetMap contributors, Wikipedia (CC BY-SA) and the University of Reading. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Telescope pins are approximate.</p>
     </footer>
   </section>
 
@@ -73,9 +73,10 @@
 <script src="data/lighthouses.js"></script>
 <script src="data/darksky.js"></script>
 <script src="data/sites.js"></script>
+<script src="data/power.js" onerror="void 0"></script>
 <script src="data/luas.js" onerror="void 0"></script>
 <script src="data/trams.js" onerror="void 0"></script>
-<script src="timeline.js?v=2"></script>
-<script src="atlas.js?v=34"></script>
+<script src="timeline.js?v=3"></script>
+<script src="atlas.js?v=35"></script>
 </body>
 </html>
