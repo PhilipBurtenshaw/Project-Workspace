@@ -34,7 +34,7 @@ const upcoming = () => items.filter(a => a.ms > Date.now());
 
 function choose(a, move) {
   if (!a) return;
-  const same = a === pick; pick = a;
+  const same = a === pick; pick = a; if (move) held = null;
   if (move) { live = false; stop(); glide = calm ? null : { from: t, to: a.ms, at: performance.now() }; if (calm) t = a.ms; }
   if (!same) { frameFor(a); words(); marks(); }
   strip();
@@ -45,7 +45,7 @@ function words() {
   $('when').textContent = date(a.ms, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   $('say').textContent = `A ${kind(a)}rock ${soon(a.ms)}.`;
   const gone = a.ms < Date.now(), path = a.moons < 1 ? `${gone ? 'came' : 'comes'} closer than the Moon, ${km(a)} away,` : `${gone ? 'stayed' : 'stays'} ${far(a.moons)},`;
-  $('why').innerHTML = `<b>${esc(a.name)}</b> ${path} moving at ${num(a.kms * 3600)} km/h. It’s <span style="white-space:nowrap"><button class="in" type="button" data-note="size">${size(a)}</button>.</span>${a.hazardous ? ' NASA labels it potentially hazardous.' : ''} <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(a.des)}">See its orbit</a>`;
+  $('why').innerHTML = `<b>${esc(a.name)}</b> ${path} moving at ${num(a.kms * 3600)} km/h. It’s <span style="white-space:nowrap"><a href="#size">${size(a)}</a>.</span>${a.hazardous ? ' NASA labels it potentially hazardous.' : ''} <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(a.des)}">See its orbit</a>`;
 }
 function marks() { for (const b of document.querySelectorAll('#list button')) b.setAttribute('aria-current', b.dataset.id === pick?.id); }
 
@@ -231,6 +231,25 @@ function stop() { playing = false; controls(); }
 $('play').onclick = () => { if (!items.length) return; playing = !playing; if (playing) { live = false; glide = null; if (t > last - DAY || t < Date.now() - DAY) t = Date.now(); } controls(); };
 $('now').onclick = () => { stop(); live = true; glide = null; t = Date.now(); choose(upcoming()[0] || pick); controls(); };
 
+/* ---------- size: the rock on O'Connell Street (street.js draws it) ---------- */
+let street = null, held = null;
+const FAMOUS = [{ name: 'Apophis', min_m: 340, max_m: 340, measured: true }, { name: 'Bennu', min_m: 490, max_m: 490, measured: true }];
+const like = d => d < 8 ? 'About as long as a car.' : d < 16 ? 'About as long as a bus.' : d < 100 ? `As long as ${d / 11 < 9.5 ? ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][Math.max(0, Math.round(d / 11) - 2)] : 'nine'} buses.` : d < 135 ? 'As wide as the Spire is tall.' : d < 175 ? 'Wider than the Spire is tall.' : `${d / 120 < 2.25 ? 'Twice' : d / 120 < 2.75 ? 'Two and a half times' : d / 120 < 3.5 ? 'Three times' : 'Four times'} the height of the Spire.`;
+function bigness(jump) {
+  if (!street) return; const a = held || pick || FAMOUS[0], f = $('albedo').value / 100, lo = a.min_m || mid(a), hi = a.max_m || lo, sure = a.measured || hi / lo < 1.05, d = sure ? (lo + hi) / 2 : lo * (hi / lo) ** f, alb = .25 * .2 ** f, nice = num(Number(d.toPrecision(2)));
+  $('shine').style.visibility = sure ? 'hidden' : ''; $('big').textContent = like(d);
+  $('bigWhy').innerHTML = `<b style="color:var(--rock)">${esc(a.name)}</b> on O’Connell Street, to scale. ` + (sure ? 'Astronomers have measured this one, so there’s no slider.' : `If it reflects ${Math.round(alb * 100)}% of the sunlight, it’s about ${nice} m wide.`);
+  street.set(d, sure ? .05 : alb, `${nice} m`, jump);
+}
+function sizeUp() {
+  if (street === null) { try { street = Street($('street'), $('pins'), calm); } catch (e) { console.warn('Street view unavailable', e); street = false; $('street').hidden = true; } }
+  const next = upcoming().slice().sort((a, b) => (a === pick ? -1 : b === pick ? 1 : a.ms - b.ms)).slice(0, 7), all = [...(pick && !next.includes(pick) ? [pick] : []), ...next, ...FAMOUS]; if (held && !all.includes(held)) held = null;
+  $('rocks').innerHTML = all.map((a, i) => `<button class="btn" type="button" data-i="${i}">${esc(a.name)}</button>`).join('');
+  const mark = () => { [...$('rocks').children].forEach((b, i) => b.setAttribute('aria-pressed', all[i] === (held || all[0]))); }; mark();
+  $('rocks').onclick = e => { const b = e.target.closest('button'); if (b) { held = all[+b.dataset.i]; mark(); bigness(); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); } };
+  bigness(true); const box = q => $('v-size').querySelector(q).getBoundingClientRect(), v = $('v-size').getBoundingClientRect(); if (street) street.insets(innerWidth > 760 ? 70 : box('.told').bottom - v.top - 24, v.bottom - box('.dock').top - 24);
+}
+$('albedo').oninput = () => bigness();
 /* ---------- list ---------- */
 function list() {
   const now = Date.now(), rows = items.filter(a => filter === 'past' ? a.ms < now : a.ms >= now && (filter === 'all' || (filter === 'moon' ? a.moons < 1 : mid(a) >= 50)));
@@ -280,7 +299,7 @@ function riskBoard(r) {
 }
 
 /* ---------- views: one screen each, named in the address so Back works ---------- */
-const VIEWS = ['flybys', 'apophis', 'risk', 'about'];
+const VIEWS = ['flybys', 'size', 'apophis', 'risk', 'about'];
 let showing = '';
 function show() {
   const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'flybys', moved = showing && showing !== name; showing = name;
@@ -294,7 +313,7 @@ function show() {
 /* ---------- short explanations ---------- */
 const NOTES = {
   flybys: ['What you’re looking at', 'Every rock here is a real asteroid from NASA’s list, passing at its real distance and speed. The dashed ring is the Moon’s orbit.', 'Two things are bent to fit the screen. Distances are squeezed, so close passes don’t hide against the Earth. And Earth, the Moon and the rocks are drawn far too big: at true scale you’d see nothing but black.', 'NASA’s list says how close each one comes, but not from which direction, so the directions are made up.'],
-  size: ['A big dark rock looks like a small shiny one', 'Telescopes see most asteroids only as a dot of light. A small shiny rock and a big dark one can look exactly the same.', 'So astronomers take the brightness and work out a range: the size if it reflects a quarter of the sunlight, up to the size if it’s as dark as coal and reflects 5%. That’s why most sizes here are a range.', 'Only radar, a heat camera or a spacecraft visit settles it.'],
+  size: ['A big dark rock looks like a small shiny one', 'Telescopes see most asteroids only as a dot of light. A small shiny rock and a big dark one can look exactly the same.', 'So astronomers take the brightness and work out a range: the size if it reflects a quarter of the sunlight, up to the size if it’s as dark as coal and reflects 5%. That’s why most sizes here are a range. Drag the slider under the street and you’re doing the same sum.', 'Only radar, a heat camera or a spacecraft visit settles it.'],
   apophis: ['How we know it’ll miss', 'When Apophis was found in 2004, the first rough path gave it a 1 in 37 chance of hitting in 2029. That was the highest risk any asteroid had been given.', 'More sightings soon ruled that out. In March 2021, radar measured its position so precisely that NASA could rule out a hit for at least 100 years.', 'Things this big are thought to come this close only about once in several thousand years.'],
   risk: ['Why scares fade away', 'A newly found asteroid has a fuzzy path: a wide band of places it might be years from now. If Earth sits anywhere inside that band, it goes on the list.', 'Each new sighting narrows the band. While Earth is still inside, it takes up a bigger share, so the odds go up. Then the band usually shrinks past Earth and the odds drop to nothing.', 'That’s what happened with asteroid 2024 YR4. Its chance of hitting in 2032 climbed to about 3% in February 2025, then fell to almost zero within days.'],
 };
@@ -312,10 +331,10 @@ function loop(now) {
   else if (glide) { const f = Math.min(1, (now - glide.at) / 1400), e = 1 - (1 - f) ** 3; t = glide.from + (glide.to - glide.from) * e; if (f === 1) glide = null; strip(); }
   else if (live) t = Date.now();
   if (Math.floor(now / 1000) !== second) { second = Math.floor(now / 1000); const n = upcoming()[0]; if (n) { $('count').textContent = clock(n.ms - Date.now()); if (live && pick !== n) choose(n); } if (!(second % 60)) { words(); strip(); } }
-  if (view?.on) view.draw(dt);
+  if (view?.on && showing === 'flybys') view.draw(dt); else if (street && showing === 'size') street.draw(dt);
   requestAnimationFrame(loop);
 }
-function redraw() { strip(); apophis(); dots(); }
+function redraw() { if (showing === 'size') sizeUp(); strip(); apophis(); dots(); }
 $('riskSay').hidden = $('danger').hidden = $('dots').hidden = true; addEventListener('hashchange', show); show();
 new ResizeObserver(redraw).observe(document.body); document.fonts?.ready.then(redraw);
 
@@ -330,6 +349,7 @@ fetch('data/space.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; 
   } else { $('say').textContent = 'All quiet.'; }
   if (d.next_big && new Date(d.next_big.data.time) > Date.now()) { const a = d.next_big.data; $('nextBig').hidden = false; $('nextBig').textContent = `The next asteroid over roughly 140 m to pass within ten Moons is ${a.name}, on ${date(new Date(a.time), { day: 'numeric', month: 'long', year: 'numeric' })}. It’s ${size(a)} and stays ${far(a.moons)}.`; }
   if (d.risk) riskBoard(d.risk.data);
+  redraw();
   const times = ['approaches', 'next_big', 'risk'].map(k => d[k]?.updated).filter(Boolean).sort();
   if (times.length) $('updated').textContent = `Updated ${date(new Date(times[0]), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` + (Date.now() - new Date(times[0]) > 2 * DAY ? ' Newer data hasn’t arrived, so this may be out of date.' : '');
 }).catch(e => { if (e) console.error(e); $('say').textContent = 'No flybys yet.'; $('why').textContent = 'The first data update hasn’t arrived. It runs twice a day.'; });

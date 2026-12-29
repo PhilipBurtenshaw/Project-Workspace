@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space Desk</title>
-<meta name="claude:search" content="A one-screen live 3D view of the asteroids passing Earth. Drag a timeline through the next 60 days and watch each one fly past the Moon, count down to Apophis in 2029, and see NASA's impact odds as a field of dots. Dark, full-screen night sky with large type. Also a near-Earth asteroid tracker.">
+<meta name="claude:search" content="A one-screen live 3D view of the asteroids passing Earth. Drag a timeline through the next 60 days and watch each one fly past the Moon, see how big it is parked on O'Connell Street in Dublin at night, count down to Apophis in 2029, and see NASA's impact odds as a field of dots. Dark, full-screen night sky with large type. Also a near-Earth asteroid tracker.">
 <meta name="description" content="Watch the asteroids passing Earth in 3D, and find out what NASA is keeping an eye on.">
 <link rel="canonical" href="https://philipburtenshaw.com/space/index.html">
 <meta property="og:title" content="Space Desk">
@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <style>
 /* Sister page to Saggart Sky Station: the same night, seen from further out. Coral is always the asteroid you picked.
-   One screen, four views, nothing to scroll. The address (#apophis, #risk...) says which view is showing. */
+   One screen, five views, nothing to scroll. The address (#size, #risk...) says which view is showing. */
 :root{color-scheme:dark;--ink:#05070f;--text:#fff;--muted:#b9c3da;--rock:#ff9d76;--line:#2b3550;--top:60px;--foot:0px;--font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 *,*::before,*::after{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -52,7 +52,7 @@ nav{position:fixed;left:0;right:0;bottom:0;height:var(--foot);padding-bottom:env
 </style>
 </head>
 <body>
-<header><a href="../portfolio/index.html">← Portfolio</a><h1>Space Desk</h1><nav aria-label="Space Desk views"><a href="#flybys">Flybys</a><a href="#apophis">Apophis</a><a href="#risk">Risk</a><a href="#about">About</a></nav></header>
+<header><a href="../portfolio/index.html">← Portfolio</a><h1>Space Desk</h1><nav aria-label="Space Desk views"><a href="#flybys">Flybys</a><a href="#size">Size</a><a href="#apophis">Apophis</a><a href="#risk">Risk</a><a href="#about">About</a></nav></header>
 <main>
 <style>
 #space{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
@@ -84,6 +84,27 @@ nav{position:fixed;left:0;right:0;bottom:0;height:var(--foot);padding-bottom:env
     <canvas id="strip" tabindex="0" role="slider" aria-label="Move through the flybys" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
     <div class="row"><button class="btn" id="play" type="button" aria-pressed="false">Play 60 days</button><button class="btn" id="listOpen" type="button">List</button><button class="btn" id="now" type="button" hidden>Back to now</button><span class="gap"></span><button class="btn zoom" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn zoom" id="zout" type="button" aria-label="Zoom out">−</button></div>
   </div>
+</section>
+
+<style>
+#street{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;background:#05070f}#street:focus-visible{outline-offset:-5px}
+#pins{position:absolute;inset:0;pointer-events:none;font-size:14px;font-weight:650;text-shadow:0 0 5px #05070f,0 0 12px #05070f}
+#pins span{position:absolute;left:0;top:0;white-space:nowrap;color:#dbe3f6;opacity:0;transition:opacity .25s}#pins .pick{color:var(--rock);font-size:17px;font-weight:700}
+#v-size .told{background:linear-gradient(#05070fc9,#05070f70 70%,transparent);top:0;left:0;right:0;padding:calc(var(--top) + 4px) 22px 34px}
+#big{font-size:clamp(34px,5vw,76px);line-height:.95;font-weight:700;letter-spacing:-.04em;font-stretch:86%;max-width:10em;text-wrap:balance}
+#bigWhy{margin-top:8px;max-width:27em;font-size:clamp(16px,1.3vw,19px);line-height:1.35}
+#rocks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -22px 8px;padding:0 22px}#rocks::-webkit-scrollbar{display:none}#rocks .btn{flex:none;padding:0 13px}
+#shine{display:grid;grid-template-columns:auto minmax(0,560px) auto;gap:14px;align-items:center;font-size:15px;font-weight:600}#shine input{width:100%;height:44px;margin:0;accent-color:#ff9d76}
+@media (min-width:761px){#shine{justify-content:start}#v-size .told{background:linear-gradient(#05070fd0,#05070f60 60%,transparent);padding-bottom:60px}}
+@media (max-width:760px){#v-size .told{padding:calc(var(--top) + 2px) 18px 30px}#big{font-size:clamp(31px,9.4vw,46px)}#bigWhy{margin-top:5px}#rocks{margin:0 -18px 2px;padding:0 18px}}
+@media (max-width:760px) and (max-height:700px){#big{font-size:29px}#bigWhy{font-size:15px;line-height:1.28}}
+</style>
+<section class="view" id="v-size" hidden aria-label="Size">
+  <canvas id="street" tabindex="0" role="img" aria-label="O’Connell Street in Dublin at night with the chosen asteroid hovering beside the Spire, to scale. Use the left and right arrow keys to move."></canvas>
+  <div id="pins" aria-hidden="true"></div>
+  <div class="told"><h2 id="big" tabindex="-1" aria-live="polite"></h2><p id="bigWhy"></p><button class="why" type="button" data-note="size">Why isn’t the size certain?</button></div>
+  <div class="dock"><div id="rocks" role="group" aria-label="Choose an asteroid"></div>
+    <label id="shine"><span>Shiny</span><input id="albedo" type="range" min="0" max="100" value="50" aria-label="How shiny the rock is, from shiny and small to dark and big"><span>Dark</span></label></div>
 </section>
 
 <style>
@@ -175,6 +196,7 @@ dialog h2{font-size:28px;line-height:1.05;letter-spacing:-.03em;font-stretch:90%
 <script src="data/towns.js"></script>
 <script src="data/stars.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="street.js"></script>
 <script src="space-desk.js"></script>
 </body>
 </html>
