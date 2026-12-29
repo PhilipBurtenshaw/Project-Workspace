@@ -2,14 +2,14 @@
 /* ---------- links that leave the page, the written version, and a closer look at a picture ----------
    This part needs no 3D, so the written version still opens on a device that cannot draw the fair. */
 const el_=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
-const LIB_='https://digital.library.villanova.edu/',AWAY='great-white-fair-away';
+const AWAY='great-white-fair-away';
 /* phones often drop a heavy page while another one is open, so remember the spot before leaving */
 const goingAway=()=>{try{localStorage.setItem(AWAY,JSON.stringify({t:Date.now(),s:window.fair&&fair.state()}))}catch(e){}};
 const cameBack=()=>{try{const a=JSON.parse(localStorage.getItem(AWAY));localStorage.removeItem(AWAY);return a&&Date.now()-a.t<108e5?a.s:null}catch(e){return null}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.fair)cameBack()});
 /* A picture we hold a copy of opens inside the page. Anything else is a link out, with the page it comes from beside it.
    COPIES is the switch. While it is false the 21 pictures from 1907 are links to their owners' sites, and the page needs no a/i_card_ files. */
-const COPIES=false,isPic=x=>COPIES&&x[1].startsWith('pic:');
+const isPic=x=>COPIES&&x[1].startsWith('pic:');
 const ARCH={artview:'ireland-dublin2/0647',caninside:'ireland-dublin/1719',french:'ireland-dublin2/0662',somgate:'ireland-dublin2/0645',terrace:'ireland-dublin/1718'};
 const archPage=k=>'https://www.archiseek.com/'+(k==='french'?'1907-french-pavilion-irish-international-exhibition-dublin/':'1907-irish-international-exhibition-dublin/');
 const away=(t,h,l,c)=>{const a=el_('a',t,c);a.href=h;a.target='_blank';a.rel='noopener';a.setAttribute('aria-label',l+' (opens outside this page)');const i=el_('i',' \u2197');i.setAttribute('aria-hidden','true');a.append(i);a.addEventListener('click',goingAway);return a};
@@ -26,7 +26,7 @@ const words=()=>{const d=$('words'),b=$('wBody');if(!b.children.length||window.f
  const row=(s,p)=>{const l=linksOf(p);if(!l.length)return;const u=el_('ul');for(const x of l){const i=el_('li');i.append(linkOut(x));u.append(i)}s.append(u)};
  b.append(el_('p','Ballsbridge, May to November 1907. Everything the 3D fair tells you is written here, place by place. '+(COPIES?'The old pictures open here. ':'')+AWAYNOTE));
  const s=sec('The places');for(const p of PLACES){const a=el_('article');a.append(el_('h3',p.n),el_('p',p.p));if(p.h)a.append(el_('p',p.h,'how'));if(window.fair){const q=el_('button','See it in 3D');q.setAttribute('aria-label','See '+p.n+' in 3D');q.onclick=()=>{d.close();fair.show(p)};a.append(q)}row(a,p);s.append(a)}
- if(window.fair){const s=sec('The people','They are invented. What they tell you comes from the sources linked under each one.');for(const c of fair.CAST){const a=el_('article');a.append(el_('h3',c.n+', '+c.r[0].toLowerCase()+c.r.slice(1)),el_('p','\u201c'+c.hi+'\u201d'));const l=el_('dl');for(const[q,r]of c.say)if(r)l.append(el_('dt',q),el_('dd',r));a.append(l);if(c.h)a.append(el_('p',c.h,'how'));row(a,c);s.append(a)}}
+ {const s=sec('The people','They are invented. What they tell you comes from the sources linked under each one.');for(const c of CAST){const a=el_('article');a.append(el_('h3',c.n+', '+c.r[0].toLowerCase()+c.r.slice(1)),el_('p','\u201c'+c.hi+'\u201d'));const l=el_('dl');for(const[q,r]of c.say)if(r)l.append(el_('dt',q),el_('dd',r));a.append(l);if(c.h)a.append(el_('p',c.h,'how'));row(a,c);s.append(a)}}
  const e=sec('What is left today','The lake is the duck pond in Herbert Park, and a bandstand survives in the park too. Another went to Bray, and some small pavilions were used again elsewhere. The rest was sold off.');row(e,{ls:[['What became of it','https://www.archiseek.com/1907-irish-international-exhibition-dublin/']]})}
  openD(d)};
 $('wX').onclick=()=>$('words').close();$('goWords').onclick=words;

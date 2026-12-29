@@ -13,6 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Federo&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--paper:#fffdf7;--ink:#1c2a3b;--red:#b3261e;--sky:#4d8fcb}
 *{box-sizing:border-box;min-width:0}
@@ -35,6 +36,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:linear-gradient(#fffdf700 26%,#fffdf7d9 43%,#fffdf7f7 58%);transition:opacity .7s}
 #intro.off{opacity:0;pointer-events:none}
 #intro .home{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:13px;background:#0b1a2ea8;color:#fff;font-weight:700;text-decoration:none}
+#intro.still{background:linear-gradient(#fffdf700 26%,#fffdf7d9 43%,#fffdf7 58%),url(preview.jpg) center top/auto 60% no-repeat,#fffdf7}
+@media(min-width:900px){#intro.still{background:linear-gradient(90deg,#fffdf7,#fffdf7e6 38%,#fffdf700 72%),url(preview.jpg) center/cover no-repeat}}
 #intro h1{font-size:clamp(40px,11.4vw,76px);line-height:1;color:var(--red);max-width:9em}
 #intro p{margin:10px 0 0;max-width:35em}
 #intro q{font-style:italic}
@@ -45,12 +48,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #intro button:disabled{opacity:.6}
 @media(min-width:900px){#intro{background:linear-gradient(90deg,#fffdf7f5,#fffdf7e6 38%,#fffdf700 72%)}}
 </style>
-<main id="intro">
+<main id="intro" class="still">
 <a class="home" href="../portfolio/index.html#fair">← Portfolio</a>
 <h1>The Great White Fair</h1>
 <p>In 1907 a white city of plaster went up in Ballsbridge for six months. It drew 2.75 million visits, then it was taken down and sold. This rebuilds it from the official plan and the postcards people sent home.</p>
 <p><q>We have a grand time every day at the Exhibition.</q> Written on one of them, 4 July 1907.</p>
-<div><button id="go" class="red" disabled>Raising the dome…</button><button id="goWalk" disabled>Walk in</button><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button><button id="goWords" class="t">Read it in words</button></div>
+<div><button id="go" class="red" disabled>Take the tour</button><button id="goWalk" disabled>Walk in</button><button id="goLook" disabled>Fly over</button><button id="goRide" disabled>Ride the chute</button><button id="goWords" class="t">Read it in words</button></div>
 </main>
 
 <style>

@@ -15,8 +15,18 @@ const FILES={skyD:'sky_day.jpg',skyN:'sky_dusk.jpg',tc:'tex_c.jpg',tn:'tex_n.jpg
 const grab=async f=>{const r=await fetch('a/'+f);if(!r.ok)throw Error(f);const q=[],d=r.body?.getReader?.();if(!d)return r.blob();for(;;){const{done,value}=await d.read();if(done)break;q.push(value);got+=value.length;fail('Raising the dome… '+Math.min(99,Math.round(got/SIZE*100))+'%')}return new Blob(q)};
 const pic=async b=>{const i=new Image();i.src=URL.createObjectURL(b);await i.decode();return i};
 const start=async()=>{const A={};await Promise.all(Object.entries(FILES).map(async([k,f])=>{const b=await grab(f);A[k]=/json$/.test(f)?JSON.parse(await b.text()):await pic(b)}));fail('Opening the gates…');await new Promise(r=>setTimeout(r,40));window.fair=build(A)};
+/* the 3D is heavy, so it is only fetched and built once someone asks for it */
+const IDS=['go','goLook','goWalk','goRide'];let going=false;
+const open3d=id=>{if(going)return;going=true;for(const i of IDS)$(i).disabled=true;fail('Raising the dome…');
+ /* phones only allow sound to begin from a tap, so claim it now */
+ const C=window.AudioContext||window.webkitAudioContext;if(C&&id){window.fairAC=new C();window.fairAC.resume?.()}
+ start().then(()=>{$('intro').classList.remove('still');/* two frames first, so the camera is in place before a tour or walk sets off from it */
+  if(id)requestAnimationFrame(()=>requestAnimationFrame(()=>$(id).click()))}).catch(e=>{console.error(e);fail('This device could not open the 3D view')})};
 if(!T)fail('The 3D library did not load. Check your connection and reload.');
-else start().catch(e=>{console.error(e);fail('This device could not open the 3D view')});
+else{for(const i of IDS){$(i).disabled=false;$(i).onclick=()=>open3d(i)}
+ /* someone coming back from an outside link gets their spot back, and the test scripts need the fair at once */
+ let back=false;try{back=!!localStorage.getItem(AWAY)}catch(e){}
+ if(back||window.WF_TEST)open3d()}
 }
 </script>
 </body>
