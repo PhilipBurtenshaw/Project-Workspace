@@ -2,7 +2,7 @@
 # Joins the parts in this folder into ../index.html
 set -e
 cd "$(dirname "$0")"
-{ cat head2.html; echo '<script>
+{ sed '/^\/\*FONTS:/r fonts.css' head2.html; echo '<script>
 {
 const $=i=>document.getElementById(i),PI=Math.PI,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const fail=m=>{$("go").textContent=m};

@@ -12,16 +12,14 @@
 <meta property="og:image" content="https://philipburtenshaw.com/great-white-fair/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="preload" href="fonts/federo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/alegreya-sans-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/alegreya-sans-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="preview.jpg" as="image" fetchpriority="high">
 <style>
-@font-face{font-family:'Federo';font-weight:400;font-display:optional;src:url(fonts/federo.woff2) format('woff2')}
-@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:optional;src:url(fonts/alegreya-sans-500.woff2) format('woff2')}
-@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:optional;src:url(fonts/alegreya-sans-700.woff2) format('woff2')}
-@font-face{font-family:'Alegreya Sans';font-weight:800;font-display:optional;src:url(fonts/alegreya-sans-800.woff2) format('woff2')}
+/*FONTS: build.sh puts fonts.css here, so the text is in the right type from the first moment*/
 </style>
+<style>.fw #intro>*{visibility:hidden}</style>
+<script>/* the words wait a moment for their typeface, so the title does not jump */
+{const d=document.documentElement,show=()=>d.classList.remove('fw');d.classList.add('fw');setTimeout(show,1500);
+if(document.fonts)Promise.all(['400 40px Federo','500 17px "Alegreya Sans"','700 16px "Alegreya Sans"','800 18px "Alegreya Sans"'].map(f=>document.fonts.load(f))).then(show,show);else show()}</script>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--paper:#fffdf7;--ink:#1c2a3b;--red:#b3261e;--sky:#4d8fcb}
