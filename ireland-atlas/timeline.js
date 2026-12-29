@@ -160,6 +160,15 @@ function createTimeline(map, { onYear, onPause }) {
       if (z >= 10.5) names.push([s.name, px, py, state]);
     }
     if (names.length) label(v, names, r);
+    if (playing && z < 8.5 && t < 1836.4) {         // the map opens nearly empty: rings lead the eye to the first railway
+      const l = lines.find(l => l.opened === FIRST_YEAR); if (!l) return;
+      const px = l.xy[0] * v.S - v.ox, py = l.xy[1] * v.S - v.oy;
+      for (const lag of [0, .6, 1.2]) {
+        const k = (t - FIRST_YEAR - lag) / 1.2; if (k <= 0 || k >= 1) continue;
+        c.globalAlpha = 1 - k; c.beginPath(); c.arc(px, py, 4 + k * 34, 0, TAU); c.strokeStyle = INK.open; c.lineWidth = 2; c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
   }
   function label(v, names, size) {                    // station names, skipping any that would overlap
     const { c, z } = v, taken = [];
@@ -303,11 +312,10 @@ function createTimeline(map, { onYear, onPause }) {
     c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
     if (show.railway) {
       font(600, 12); c.textAlign = 'center'; c.fillText(num(totals[kmPeak].km) + ' km', xOf(kmPeak), water - up - 4);
-      c.textAlign = 'left'; c.fillText(small ? 'Railway' : 'Railway open', EDGE, water - up - 4);
+      c.textAlign = 'left'; c.fillText(small ? 'Railway' : 'Railway open', EDGE + 12, water - up - 4);
     }
     if (show.wrecks) {
-      font(600, 12); c.textAlign = 'left'; c.fillStyle = INK.lost; c.fillText('Ships lost', EDGE, water + down * .5 + 4);
-      c.textAlign = 'right'; c.fillText(num(totals[lostPeak].lost), xOf(lostPeak) - 6, water + down - 1);
+      font(600, 12); c.fillStyle = INK.lost; c.textAlign = 'right'; c.fillText(num(totals[lostPeak].lost), xOf(lostPeak) - 6, water + down - 1);
     }
     font(500, 11.5); c.fillStyle = '#d3daff';
     for (const y of [first, 1850, 1900, 1950, 2000, THIS_YEAR]) {
@@ -316,6 +324,10 @@ function createTimeline(map, { onYear, onPause }) {
       c.textAlign = y === first ? 'left' : y === THIS_YEAR ? 'right' : 'center'; c.fillText(y, xOf(y), H - 3);
     }
     c.fillStyle = '#fff'; c.fillRect(now - 1, water - up, 2, up + down + 3);
+    if (show.wrecks) {                              // last, and starting clear of the edge, so the marker passes behind the words
+      font(600, 12); c.textAlign = 'left'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = INK.sea; c.strokeText('Ships lost', EDGE + 12, water + down * .5 + 6);
+      c.fillStyle = INK.lost; c.fillText('Ships lost', EDGE + 12, water + down * .5 + 6); c.fillStyle = '#fff';
+    }
     c.beginPath(); c.arc(now, water, 7, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = INK.sea; c.stroke();
   }
 
@@ -343,7 +355,7 @@ function createTimeline(map, { onYear, onPause }) {
   }
 
   /* ── Playing, dragging, keys ── */
-  const pace = y => start() > FIRST_YEAR ? y < 1945 ? 14 : y < 1990 ? 8 : 4.5 : y < 1836 ? 2.2 : y >= 1914 && y < 1919 ? 1.5 : y >= 1939 && y < 1946 ? 3 : y >= 1955 && y < 1966 ? 6 : 9;   // years a second
+  const pace = y => start() > FIRST_YEAR ? y < 1945 ? 14 : y < 1990 ? 8 : 4.5 : y < 1836 ? 1 : y >= 1914 && y < 1919 ? 1.5 : y >= 1939 && y < 1946 ? 3 : y >= 1955 && y < 1966 ? 6 : 9;   // years a second
   const button = byId('play');
   function setButton() {
     const over = !playing && year() >= THIS_YEAR;

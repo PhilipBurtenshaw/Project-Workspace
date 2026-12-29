@@ -162,7 +162,7 @@ function paintEarth(v) {
   c.beginPath(); c.arc(x, y, 4.5, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#0b1a4f'; c.lineWidth = 1.5; c.stroke();
   const name = here.label[0].toUpperCase() + here.label.slice(1); c.font = '700 15px "Instrument Sans",system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineJoin = 'round';
   c.lineWidth = 5; c.strokeStyle = 'rgba(9,20,66,.9)'; c.strokeText(name, x, y + 14); c.fillStyle = '#fff'; c.fillText(name, x, y + 14);
-  if (!turned && !flight && !S.low) { c.font = '600 13px "Instrument Sans",system-ui,sans-serif'; c.strokeText('Drag the Earth to move', x, y + 34); c.fillStyle = '#ffd94a'; c.fillText('Drag the Earth to move', x, y + 34); }
+  if (!turned && !flight && !S.low) { c.font = '600 13px "Instrument Sans",system-ui,sans-serif'; c.strokeText('Drag the Earth to move', x, y - 32); c.fillStyle = '#ffd94a'; c.fillText('Drag the Earth to move', x, y - 32); }
 }
 // Day, night and the Moon's outer shadow, worked out spot by spot across the visible Earth
 function shadows() {
