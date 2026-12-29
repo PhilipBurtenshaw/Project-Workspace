@@ -425,8 +425,9 @@ function createTimeline(map, { onYear, onPause }) {
   }
 
   return {
-    hit, play, pause, setYear, year, stationState, stations, wrecks, plants, running, totals, calm, start,
+    hit, play, pause, setYear, year, stationState, stations, wrecks, running, totals, calm, start,
     get playing() { return playing; },
+    lines, plants, Sheet, trace, inside, worldX, worldY, INK, KINDS,                   // for "What happened to my town?" (town.js)
     show(id, on) { show[id] = on; shown = null; byId('dock').hidden = !(show.railway || show.wrecks || show.trams || show.power); slider.setAttribute('aria-valuemin', start()); if (year() < start()) t = start() + REST; setButton(); update(); },
     redraw() { drawChart(); sheet.draw(); }
   };

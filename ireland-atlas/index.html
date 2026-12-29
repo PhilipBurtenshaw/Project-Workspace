@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="atlas.css?v=28">
+<link rel="stylesheet" href="town.css?v=1">
 <script src="../portfolio/open.js" data-stage="#map"></script>
 </head>
 <body>
@@ -25,7 +26,8 @@
   <header class="title">
     <a class="back" href="../portfolio/index.html#atlas">← Portfolio</a>
     <h1>Ireland Atlas</h1>
-    <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">Layers and search</button>
+    <div class="starts"><button id="townStart" type="button">What happened to my town?</button>
+    <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">Layers<span> and search</span></button></div>
   </header>
 
   <section id="dock" aria-label="Timeline" hidden>
@@ -53,7 +55,7 @@
     <button id="storyStart" class="story-start" type="button">Story: getting around Dublin, 1834 to today</button>
     <footer>
       <p><a href="about.html">How it was built</a></p>
-      <p class="muted">Railway lines: OpenHistoricalMap (CC0). Stations: Wikipedia (CC BY-SA), Wikidata, OpenHistoricalMap and OpenStreetMap contributors (ODbL). Stations with a missing year appear only at the present day. Shipwrecks: National Monuments Service (CC BY 4.0). Coastline, roads and Luas: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Power sources: OpenStreetMap contributors, Wikipedia (CC BY-SA) and the University of Reading. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Telescope pins are approximate.</p>
+      <p class="muted">Railway lines: OpenHistoricalMap (CC0). Stations: Wikipedia (CC BY-SA), Wikidata, OpenHistoricalMap and OpenStreetMap contributors (ODbL). Stations with a missing year appear only at the present day. Shipwrecks: National Monuments Service (CC BY 4.0). Towns: GeoNames (CC BY 4.0). Coastline, roads and Luas: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Power sources: OpenStreetMap contributors, Wikipedia (CC BY-SA) and the University of Reading. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Telescope pins are approximate.</p>
     </footer>
   </section>
 
@@ -63,6 +65,27 @@
     <h2 id="storyTitle"></h2>
     <p id="storyText"></p>
     <div class="story-nav"><button id="storyBack" type="button">← Back</button><button id="storyNext" type="button">Next →</button></div>
+  </section>
+
+  <section id="town" aria-label="What happened to my town?" hidden>
+    <div class="town-top">
+      <button id="townBack" type="button">← Atlas</button>
+      <button id="townPick" type="button" aria-label="Choose another town"></button>
+    </div>
+    <form id="townAsk" autocomplete="off">
+      <h2>What happened to&nbsp;my&nbsp;town?</h2>
+      <label for="townFind" class="sr-only">Your town or village</label>
+      <input id="townFind" type="text" enterkeyhint="go" placeholder="Type your town" autocapitalize="words" spellcheck="false" role="combobox" aria-controls="townList" aria-expanded="false" aria-autocomplete="list">
+      <ul id="townList" role="listbox" aria-label="Towns" hidden></ul>
+      <p class="or">or <button id="townHere" type="button">use where I am</button></p>
+      <p id="townNote" role="status"></p>
+    </form>
+    <article id="townStory" hidden>
+      <div id="townWords" aria-live="polite"><h2 id="townHead"></h2><p id="townText"></p></div>
+      <div id="townBars" role="img"></div>
+      <ul id="townKey"></ul>
+      <div class="town-go"><button id="townShare" type="button">Share this</button><button id="townNext" type="button">Next</button><span id="townDots"></span></div>
+    </article>
   </section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -77,7 +100,10 @@
 <script src="data/power.js" onerror="void 0"></script>
 <script src="data/luas.js" onerror="void 0"></script>
 <script src="data/trams.js" onerror="void 0"></script>
-<script src="timeline.js?v=5"></script>
-<script src="atlas.js?v=35"></script>
+<script src="timeline.js?v=6"></script>
+<script src="town-stories.js?v=1"></script>
+<script src="atlas.js?v=36"></script>
+<script src="data/towns.js"></script>
+<script src="town.js?v=1"></script>
 </body>
 </html>
