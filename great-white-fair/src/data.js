@@ -38,7 +38,8 @@ const N={A:[343,546],B:[418,546],C:[455,546],D:[421,417],E:[368,467],F:[455,453]
  u1:[640,470],v0:[621,546],v1:[637,507],v2:[676,491],v3:[715,507],v4:[731,546],v5:[715,585],v6:[676,602],v7:[637,585],a1:[830,546],a2:[980,546],a3:[1130,546],
  s1:[547,604],s2:[547,648],w1:[470,648],w3:[620,648],x1:[486,677],x2:[547,677],x3:[606,677],i1:[584,300],i2:[584,246],i3:[640,250],i4:[690,262],i5:[760,262],i6:[930,232],j1:[665,362],j2:[690,300]};
 const LINKS='A-B B-C A-G A-G2 G-E E-D D-F H-F B-H B-H2 H2-F2 D-q0 q0-q1 q1-q2 q2-q3 q3-q4 F-r2 r2-r3 r3-r4 r4-r5 q1-r2 q3-r4 q2-r3 r3-t1 q1-y1 q3-y3 y0-y1 y1-y2 y2-y3 y3-y4 y0-z0 z0-G r5-u1 u1-v1 v0-v1 v1-v2 v2-v3 v3-v4 v4-v5 v5-v6 v6-v7 v7-v0 v4-a1 a1-a2 a2-a3 s1-s2 s2-w1 s2-w3 w1-F2 w3-v7 w1-x1 x1-x2 x2-x3 x3-w3 s2-x2 y3-i1 i1-i2 i1-i3 i3-i4 i4-i5 i5-i6 y4-j1 j1-j2 j2-i4 q4-v2'.split(' ').map(s=>s.split('-'));
-for(const[k,b]of[['k',11.4],['j',33.6]])for(let i=0;i<4;i++){const p=EW(-54+i*36,b);N[k+i]=[p[0]/S+545.3,p[1]/S+545.3];if(i)LINKS.push([k+(i-1),k+i])}
+/* the two pavements of the street outside. The far one ends in x, because the park already has a j1 and a j2 */
+for(const[k,e,b]of[['k','',11.4],['j','x',33.6]])for(let i=0;i<4;i++){const p=EW(-54+i*36,b);N[k+i+e]=[p[0]/S+545.3,p[1]/S+545.3];if(i)LINKS.push([k+(i-1)+e,k+i+e])}
 
 const BS=(t,i)=>[t,'https://www.bramstokerestate.com/api/collection-picture/collection-picture-'+i,'https://www.bramstokerestate.com/work/articles/the-great-white-fair'];
 const PLACES=[

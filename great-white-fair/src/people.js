@@ -41,11 +41,10 @@ const gridStart=(x,z)=>{GH.fill(-1);GL.length=0;gX=x-GC;gZ=z-GC},gridAdd=p=>{con
 let bear=0,cap=9;
 /* what a person cannot walk through: walls, posts and benches, the lake, and the sides of a bridge. Only the deck of a bridge is open */
 let shX0=1e9,shX1=-1e9,shZ0=1e9,shZ1=-1e9;for(const[x,z]of shore){shX0=Math.min(shX0,x);shX1=Math.max(shX1,x);shZ0=Math.min(shZ0,z);shZ1=Math.max(shZ1,z)}
-const POSTS=lamps.filter(([x,z])=>Math.abs(z-LAKE_Z)<19&&BR.some(X=>Math.abs(x-X)<4));/* lamp posts that stand on a bridge */
 /* once the ground has been mapped, the lake is drawn into a copy of that map, so each question is one quick look */
 let dry=null;const dryMap=()=>{if(dry||!hitMap)return dry;const{ox,oz,W,H}=hitMap,d=hitMap.d.slice();for(let j=Math.max(0,(shZ0-oz)/HS|0);j<=Math.min(H-1,(shZ1-oz)/HS|0);j++)for(let i=Math.max(0,(shX0-ox)/HS|0);i<=Math.min(W-1,(shX1-ox)/HS|0);i++)if(inside(shore,ox+(i+.5)*HS,oz+(j+.5)*HS))d[j*W+i]=1;return dry={ox,oz,W,H,d}};
 const solidAt=(x,z)=>{if(room){const m=ROOMS[room].map;return!!m&&hits(m,x,z)}
- if(Math.abs(z-LAKE_Z)<18.6)for(const X of BR){const d=Math.abs(x-X);if(d<5.3)return d>2.6||POSTS.some(l=>Math.hypot(l[0]-x,l[1]-z)<.42)}
+ if(Math.abs(z-LAKE_Z)<18.6)for(const X of BR){const d=Math.abs(x-X);if(d<5.3)return d>2.6}
  const m=dryMap();return m?!!hits(m,x,z):x>shX0&&x<shX1&&z>shZ0&&z<shZ1&&inside(shore,x,z)};
 /* never end a step inside something solid. Slide along it instead */
 const keepOut=(p,ox,oz)=>{const bad=(x,z)=>solidAt(x,z)||p.mate&&solidAt(x-Math.cos(p.yaw)*.54,z+Math.sin(p.yaw)*.54);if(!bad(p.x,p.z)||bad(ox,oz))return;if(!bad(p.x,oz))p.z=oz;else if(!bad(ox,p.z))p.x=ox;else{p.x=ox;p.z=oz}};
