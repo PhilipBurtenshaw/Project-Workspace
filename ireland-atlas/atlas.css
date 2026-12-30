@@ -4,6 +4,7 @@
 html,body{height:100%;margin:0;background:var(--sea);color:var(--text);font:15px/1.45 var(--font)}
 .app{position:fixed;inset:0;overflow:hidden}
 #map{position:absolute;inset:0;background:var(--sea);font-family:var(--font)}
+#first{position:absolute;inset:0;width:100%;height:100%}.waiting .dock-run{visibility:hidden}   /* until the real map is ready: see first.js */
 h1,h2,p{margin:0}
 a{color:inherit;text-underline-offset:3px}
 button{font:inherit;color:inherit;cursor:pointer}
