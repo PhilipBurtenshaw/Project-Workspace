@@ -1,325 +1,273 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ireland's Data Centre Electricity Boom — 2015-2030</title>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ireland's data centre power</title>
+<meta name="description" content="How much of Ireland's electricity goes to data centres, compared with every home in the country. Growth, power, carbon, bills and what 2030 could look like.">
+<meta property="og:title" content="Ireland's data centre power">
+<meta property="og:description" content="How much of Ireland's electricity goes to data centres, compared with every home in the country. Growth, power, carbon, bills and what 2030 could look like.">
+<link rel="icon" href="data:,">
 <style>
-  :root {
-    --bg: #0f1115; --panel: #171a21; --border: #262a33; --text: #e8e8ea;
-    --muted: #9a9aa2; --muted2: #6a6a72; --white: #fff;
-    --blue: #6fa8dc; --green: #3fbf8a; --amber: #e8b45c; --coral: #e8845c; --grey: #c7c7ce;
-    --track-bg: #0f1115;
-  }
-  body.light {
-    --bg: #f4f4f2; --panel: #ffffff; --border: #e2e2e0; --text: #1c1c1e;
-    --muted: #55555c; --muted2: #7a7a80; --white: #111;
-    --track-bg: #f4f4f2;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; transition: background .2s, color .2s; }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 40px 24px 60px; }
-
-  .topbar { display:flex; justify-content:flex-end; margin-bottom: 8px; }
-  .mode-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); font-size: 12px; padding: 7px 14px; border-radius: 20px; cursor: pointer; }
-  .mode-btn:hover { border-color: var(--blue); }
-
-  header { text-align: center; margin-bottom: 36px; }
-  header .eyebrow { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--blue); font-weight: 600; }
-  header h1 { font-size: 32px; font-weight: 700; margin: 10px 0 8px; color: var(--white); }
-  header p { font-size: 15px; color: var(--muted); max-width: 580px; margin: 0 auto; }
-
-  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 32px 0; }
-  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px 14px; text-align: center; }
-  .kpi .num { font-size: 25px; font-weight: 700; color: var(--green); }
-  .kpi .num.blue { color: var(--blue); } .kpi .num.amber { color: var(--amber); } .kpi .num.coral { color: var(--coral); }
-  .kpi .label { font-size: 12px; color: var(--muted); margin-top: 4px; }
-
-  .section { margin: 46px 0; }
-  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
-  .section-head h2 { font-size: 19px; font-weight: 700; color: var(--white); }
-  .section-head .tag { font-size: 12px; color: var(--blue); background: rgba(111,168,220,0.12); padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
-  .chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px 20px 12px; }
-  .chart-box { position: relative; width: 100%; height: 280px; }
-  .note { font-size: 12px; color: var(--muted2); margin-top: 12px; line-height: 1.6; }
-
-  .toggle-group { display: flex; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 3px; }
-  .toggle-btn { border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 5px 12px; border-radius: 16px; cursor: pointer; font-weight: 600; }
-  .toggle-btn.active { background: var(--blue); color: #0f1115; }
-
-  .callout-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
-  .callout { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
-  .callout .big { font-size: 24px; font-weight: 700; color: var(--coral); }
-  .callout .small { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
-
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 680px) {
-    .kpi-row { grid-template-columns: repeat(2, 1fr); }
-    .split, .callout-grid { grid-template-columns: 1fr; }
-    header h1 { font-size: 24px; }
-  }
-
-  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-  .legend-row span { display: flex; align-items: center; gap: 6px; }
-  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-
-  .mix-bars { display: flex; flex-direction: column; gap: 14px; }
-  .mix-row .mix-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
-  .mix-track { height: 22px; background: var(--track-bg); border-radius: 6px; overflow: hidden; display: flex; border: 1px solid var(--border); }
-
-  .country-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 13px; }
-  .country-row .cname { width: 100px; flex-shrink: 0; color: var(--muted); }
-  .country-row .cbar-track { flex: 1; background: var(--track-bg); border: 1px solid var(--border); border-radius: 6px; height: 16px; overflow: hidden; }
-  .country-row .cbar { height: 100%; background: var(--blue); }
-  .country-row .cval { width: 42px; text-align: right; font-weight: 600; color: var(--text); }
-  .country-row.highlight .cbar { background: var(--coral); }
-  .country-row.highlight .cname, .country-row.highlight .cval { color: var(--coral); font-weight: 700; }
-
-  footer { margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted2); line-height: 1.8; }
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#000,#fff);--mut:light-dark(#66666b,#98989f);--sep:light-dark(#e5e5ea,#38383a);--acc:light-dark(#007aff,#0a84ff);--fill:light-dark(#eeeef3,#2c2c2e);
+--dc:light-dark(#257de0,#338ced);--home:light-dark(#f47230,#e76624);--ren:light-dark(#00b894,#00a888);--gas:light-dark(#f2a600,#d28e05);--imp:light-dark(#ee7fac,#e24d8b);--oth:light-dark(#a5a5ab,#6e6e73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap,header{max-width:1080px;margin:auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-top:30px}main{padding-bottom:56px}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.06;letter-spacing:-.025em;margin:0 0 12px;max-width:17em;text-wrap:balance}
+h2{font-size:clamp(23px,3.4vw,30px);line-height:1.15;letter-spacing:-.015em;margin:52px 0 6px;text-wrap:balance}
+p{margin:0 0 14px;max-width:66ch}.mut,small{color:var(--mut)}small,.note{font-size:14px;line-height:1.45}.note{color:var(--mut);margin:12px 0 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:10px 4px}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;padding-block:8px;background:light-dark(#f2f2f7d9,#000000cc);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--sep)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+[role=tablist]{display:flex;gap:2px;background:light-dark(#e3e3e9,#2c2c2e);border-radius:12px;padding:3px;max-width:620px}
+[role=tab]{flex:1 1 auto;padding:0 6px;border-radius:10px;background:none;white-space:nowrap}[role=tab][aria-selected=true]{background:light-dark(#fff,#636366);box-shadow:0 1px 4px #0002}
+[role=tabpanel]>.wrap>section:first-child>h2,[role=tabpanel]>.wrap>section:first-child>.lead{margin-top:32px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}.tiles a{background:var(--card);border-radius:14px;padding:16px;color:var(--mut);text-decoration:none;font-size:15px;line-height:1.35}.tiles .big{color:var(--ink);margin-bottom:4px}
+.next{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:28px;border-radius:14px;background:light-dark(#0068da,#0a6fe0);color:#fff;font-weight:600;text-decoration:none}.foot{margin-top:14px}
+.card{background:var(--card);border-radius:14px;padding:18px;margin-top:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}.grid .card{margin:0}.grid{margin-top:14px}
+.big{font-size:38px;font-weight:700;letter-spacing:-.025em;line-height:1.1;display:block}
+button{font:600 15px/1 inherit;font-family:inherit;color:var(--ink);background:var(--fill);border:0;border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;transition:background .2s ease-out}
+button[aria-pressed=true]{background:light-dark(#0068da,#0a6fe0);color:#fff}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-bottom:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.plot{position:relative}.plot svg{display:block;width:100%;touch-action:pan-y;overflow:visible}svg text{font-size:13px;fill:var(--mut);font-family:inherit}svg .end{fill:var(--ink);font-weight:600}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--sep);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.45;white-space:nowrap;box-shadow:0 4px 16px #0002;z-index:2}
+.row{margin:14px 0 0}.row>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:16px}.bar{height:12px;border-radius:6px;background:var(--fill);margin-top:5px;overflow:hidden}.bar b{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--oth)}
+.stack{display:flex;gap:2px;height:46px;margin:12px 0 8px}.stack b{border-radius:4px}
+label{display:flex;justify-content:space-between;gap:12px;font-size:16px;margin-top:12px}label output{font-weight:700;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
+dl{margin:0}dl div{padding:13px 0;border-top:1px solid var(--sep)}dl div:first-child{border:0;padding-top:0}dl div:last-child{padding-bottom:0}dt{font-weight:600}dd{margin:2px 0 0;color:var(--mut);font-size:16px}
+details{margin-top:14px;background:var(--card);border-radius:14px;padding:0 18px}summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--acc)}
+.scroll{overflow-x:auto;padding-bottom:16px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 6px;border-top:1px solid var(--sep)}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+a{color:var(--acc)}ul{padding-left:20px;margin:0;padding-bottom:16px}li{margin:6px 0;font-size:15px}
+.hero{background:#000;color:#fff;color-scheme:dark;--mut:#a1a1a8;--fill:#2c2c2e;--ink:#fff;--dc:#338ced;--home:#e76624}
+.hero header{padding-bottom:36px}:root[data-theme=dark] .hero{border-bottom:1px solid #38383a}
+.sq{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:22px 0 16px}.sq b{aspect-ratio:1;border-radius:22%;background:#333336;transition:background .25s ease-out}
+.nums{display:flex;flex-wrap:wrap;gap:4px 34px;align-items:flex-end}.nums .huge{color:#fff}
+.huge{font-size:clamp(64px,13vw,124px);font-weight:700;letter-spacing:-.05em;line-height:.95;display:block;font-variant-numeric:tabular-nums}.nums div:nth-child(2) .huge{font-size:clamp(44px,8vw,76px)}
+.tag{display:flex;align-items:center;gap:7px;font-size:16px;margin-top:6px}.tag i{width:14px;height:14px;border-radius:4px}
+.play{display:flex;gap:14px;align-items:center;margin-top:14px}.play button{flex:none;background:#fff;color:#000;min-width:86px}.play input{flex:1}.play output{flex:none;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.lead{display:grid;gap:6px 28px;align-items:end;margin-top:60px}.lead h2{margin:0}.lead p{margin:6px 0 0}
+.area{display:flex;align-items:flex-end;gap:16px;margin-bottom:6px}.area div{flex:none}.area b{display:flex;align-items:flex-end;background:var(--dc);border-radius:10px;aspect-ratio:1;color:#fff;padding:12px;font-size:clamp(17px,3vw,26px);line-height:1.1}.area small{display:block;margin-top:6px}
+.tank{margin-top:18px}.tank strong{white-space:nowrap;flex:none}.tank>div:first-child{display:flex;justify-content:space-between;gap:10px}.lvl{position:relative;height:44px;margin-top:8px;background:var(--fill);border-radius:8px}.lvl b{position:absolute;inset:0 auto 0 0;border-radius:8px 0 0 8px;background:var(--oth)}.lvl u{position:absolute;top:0;bottom:0;background:light-dark(#d92d20,#eb6263);border-radius:0 8px 8px 0}.lvl i{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--ink)}
+.dub{display:grid;gap:18px 28px;align-items:center}.dub .sq{margin:0;max-width:340px;width:100%}.dub .sq b{background:var(--fill)}
+@media(max-width:699px){.pic{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;margin:18px 0 4px}.pic .sq{margin:0;gap:4px}.pic .nums{flex-direction:column;align-items:flex-start;gap:18px}.pic .nums .huge,.pic .nums div:nth-child(2) .huge{font-size:clamp(46px,14vw,64px)}}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}.hero .sq{grid-template-columns:none;grid-template-rows:repeat(5,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:7px}.lead{grid-template-columns:auto 1fr}.dub{grid-template-columns:320px 1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}
+.back{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}
+.bar b.eu{background:light-dark(#6e6e73,#98989f)}.parts{height:56px}.parts b{flex:var(--f);background:var(--c)}
+.split{margin:0;padding:0;list-style:none}.split li{display:grid;grid-template-columns:14px 1fr auto;gap:2px 10px;align-items:baseline;margin:0;padding:11px 0;border-top:1px solid var(--sep);font-size:16px}.split li:first-child{border:0}.split i{width:12px;height:12px;border-radius:3px;background:var(--c)}.split small{grid-column:2}
 </style>
-</head>
-<body>
-<div class="wrap">
-
-  <div class="topbar"><button class="mode-btn" id="modeBtn">☀ Light mode</button></div>
-
-  <header>
-    <div class="eyebrow">Ireland · 2015 – 2030</div>
-    <h1>The rise of the data centre grid</h1>
-    <p>How data centres went from a rounding error to nearly a quarter of Ireland's electricity — and where the trend is headed next.</p>
-  </header>
-
-  <div class="kpi-row">
-    <div class="kpi"><div class="num">23%</div><div class="label">of national electricity used by data centres, 2025</div></div>
-    <div class="kpi"><div class="num blue">30%</div><div class="label">EirGrid's projected share by 2030</div></div>
-    <div class="kpi"><div class="num amber">34.8c</div><div class="label">avg household price per kWh, 2025 (17.5c in 2010)</div></div>
-    <div class="kpi"><div class="num coral">~4×</div><div class="label">Ireland's data-centre share vs. the next EU country (Netherlands)</div></div>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>Data centre share of electricity, with 2030 outlook</h2>
-      <div class="toggle-group">
-        <button class="toggle-btn active" id="btnPct">% share</button>
-        <button class="toggle-btn" id="btnAbs">Absolute GWh</button>
-      </div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-box"><canvas id="dcChart" role="img" aria-label="Line chart: data centre electricity use in Ireland, 2015 to 2030 (projected from 2025)"></canvas></div>
-      <p class="note">Solid line = confirmed CSO data, 2015–2025. Dashed line = EirGrid's central forecast, rising to roughly 30% of national demand by 2030 as AI-driven capacity comes online — even with a Dublin connection freeze in place since 2021.</p>
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>What households pay per unit</h2>
-      <span class="tag">SEAI, c/kWh, all taxes included</span>
-    </div>
-    <div class="callout-grid">
-      <div class="chart-card">
-        <div class="chart-box"><canvas id="priceChart" role="img" aria-label="Line chart: Irish electricity price in cents per kWh, 2010 to 2025"></canvas></div>
-      </div>
-      <div class="callout">
-        <div class="big">+€480/yr</div>
-        <div class="small">Irish households now pay roughly €480 more per year than the EU average — Ireland has the highest household electricity price in Europe (Eurostat, H2 2025).</div>
-        <div class="big" style="margin-top:14px;">+€360</div>
-        <div class="small">Estimated amount data-centre-driven demand added to the average bill between 2015 and 2023 (Friends of the Earth analysis).</div>
-      </div>
-    </div>
-    <p class="note">Prices were broadly flat through the 2010s, spiked sharply in 2022–23 during the European energy crisis, eased in 2024, then climbed again in 2025.</p>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>Renewable share of electricity generation</h2>
-      <span class="tag">SEAI RES-E, approx.</span>
-    </div>
-    <div class="chart-card">
-      <div class="chart-box"><canvas id="resChart" role="img" aria-label="Line chart: renewable share of Irish electricity, 2010 to 2025"></canvas></div>
-      <p class="note">Renewables — overwhelmingly wind — nearly tripled their share since 2010, but growth has plateaued around 38–41% since 2019. That means gas still has to cover most new data-centre demand, especially on low-wind days.</p>
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head"><h2>Generation mix: 2010 vs 2025</h2></div>
-    <div class="chart-card">
-      <div class="mix-bars">
-        <div class="mix-row"><div class="mix-label"><span>2010 (approx.)</span></div>
-          <div class="mix-track">
-            <div style="width:60%; background:var(--blue);" title="Gas 60%"></div>
-            <div style="width:18%; background:var(--grey);" title="Coal/peat 18%"></div>
-            <div style="width:10%; background:var(--green);" title="Wind 10%"></div>
-            <div style="width:7%; background:var(--coral);" title="Oil 7%"></div>
-            <div style="width:5%; background:var(--amber);" title="Other/hydro 5%"></div>
-          </div>
-        </div>
-        <div class="mix-row"><div class="mix-label"><span>2025</span></div>
-          <div class="mix-track">
-            <div style="width:40%; background:var(--blue);" title="Gas 40%"></div>
-            <div style="width:17%; background:var(--grey);" title="Net imports 17%"></div>
-            <div style="width:33%; background:var(--green);" title="Wind 33%"></div>
-            <div style="width:3%; background:var(--coral);" title="Solar 3%"></div>
-            <div style="width:7%; background:var(--amber);" title="Hydro/other 7%"></div>
-          </div>
-        </div>
-      </div>
-      <div class="legend-row" style="margin-top:16px;">
-        <span><span class="swatch" style="background:var(--blue);"></span>Gas</span>
-        <span><span class="swatch" style="background:var(--grey);"></span>Coal/peat (2010) · Imports (2025)</span>
-        <span><span class="swatch" style="background:var(--green);"></span>Wind</span>
-        <span><span class="swatch" style="background:var(--coral);"></span>Oil (2010) · Solar (2025)</span>
-        <span><span class="swatch" style="background:var(--amber);"></span>Hydro / other</span>
-      </div>
-      <p class="note">Coal and peat generation, common in 2010, have been almost entirely retired. Solar barely existed in 2010; by 2025 it's small but fast-growing. Gas remains the largest single source and the main balancing fuel when wind is low.</p>
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>Ireland vs. the rest of Europe</h2>
-      <span class="tag">Data centre share of national electricity, ~2023-25</span>
-    </div>
-    <div class="chart-card">
-      <div class="country-row highlight"><div class="cname">Ireland</div><div class="cbar-track"><div class="cbar" style="width:100%;"></div></div><div class="cval">23%</div></div>
-      <div class="country-row"><div class="cname">Netherlands</div><div class="cbar-track"><div class="cbar" style="width:26%;"></div></div><div class="cval">6%</div></div>
-      <div class="country-row"><div class="cname">Luxembourg</div><div class="cbar-track"><div class="cbar" style="width:21%;"></div></div><div class="cval">5%</div></div>
-      <div class="country-row"><div class="cname">Germany</div><div class="cbar-track"><div class="cbar" style="width:17%;"></div></div><div class="cval">4%</div></div>
-      <div class="country-row"><div class="cname">UK (non-EU)</div><div class="cbar-track"><div class="cbar" style="width:17%;"></div></div><div class="cval">4%</div></div>
-      <div class="country-row"><div class="cname">Denmark</div><div class="cbar-track"><div class="cbar" style="width:13%;"></div></div><div class="cval">3%</div></div>
-      <div class="country-row"><div class="cname">France</div><div class="cbar-track"><div class="cbar" style="width:9%;"></div></div><div class="cval">2%</div></div>
-      <p class="note">Ireland's national share is nearly 4× the next highest EU country (Netherlands, ~6%). Locally the gap is even starker: data centres consumed an estimated ~80% of Dublin city's own electricity in 2023, versus 33-42% in hubs like Amsterdam, London or Frankfurt (Ember, 2025).</p>
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head"><h2>Why it's concentrated — and contentious</h2></div>
-    <div class="callout-grid">
-      <div class="callout">
-        <div class="big" style="color:var(--blue);">~80%</div>
-        <div class="small">Share of Dublin city's own electricity estimated to go to data centres (2023) — most of Ireland's ~89 facilities cluster in the Greater Dublin Area, close to subsea cables and existing grid infrastructure.</div>
-      </div>
-      <div class="callout">
-        <div class="big" style="color:var(--amber);">2021→2028</div>
-        <div class="small">CRU/EirGrid froze new standard data-centre grid connections in Dublin from 2021; a Large Energy Users connection policy has since replaced it, but constraints in the region are expected to persist through 2028.</div>
-      </div>
-    </div>
-  </div>
-
-  <footer>
-    Sources: CSO Data Centres Metered Electricity Consumption releases (2020–2026); SEAI Energy Statistics in Ireland (prices, RES-E); Eurostat; EirGrid All-Island Generation Capacity Statements & demand forecasts (2025/26); CRU Large Energy Users Connection Policy papers; Ember, "Grids for data centres in Europe" (2025); Friends of the Earth Ireland cost analysis; RTÉ/Irish Times/Trinity News reporting on CSO releases, 2025-26.
-    Notes: pre-2015 data-centre figures, 2010 generation mix, EU comparison percentages and the Dublin 80% estimate are approximate, drawn from secondary analysis rather than a single official series, and may be revised. 2026-2030 data-centre share is EirGrid's central forecast, not a certainty.
-  </footer>
-
+</head><body>
+<div class="wrap top"><a class="back" href="../ireland-atlas/index.html#layers=power,datacentres">‹ Ireland Atlas</a><button id="theme">Light or dark</button></div>
+<div class="tabs"><div class="wrap"><div role="tablist" aria-label="Sections"><button role="tab" id="t-overview" data-k="overview" aria-controls="p-overview" aria-selected="true">Overview</button><button role="tab" id="t-growth" data-k="growth" aria-controls="p-growth" aria-selected="false">Growth</button><button role="tab" id="t-power" data-k="power" aria-controls="p-power" aria-selected="false">Power</button><button role="tab" id="t-bills" data-k="bills" aria-controls="p-bills" aria-selected="false">Bills</button><button role="tab" id="t-outlook" data-k="outlook" aria-controls="p-outlook" aria-selected="false">2030</button></div></div></div>
+<main>
+<div role="tabpanel" id="p-overview" aria-labelledby="t-overview">
+<div class="hero"><header>
+<h1>Data centres now use almost as much electricity as every home in Ireland</h1>
+<p class="mut" style="margin:0">Each square is 1% of the country's metered electricity.</p>
+<div class="pic"><div class="sq" id="sq" role="img"></div>
+<div class="nums"><div><span class="huge" id="hd"></span><span class="tag"><i style="background:var(--dc)"></i>Data centres</span></div><div><span class="huge" id="hh"></span><span class="tag"><i style="background:var(--home)"></i>All homes</span></div></div>
 </div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
+<div class="play"><button id="play">Play</button><input type="range" id="yr" min="2016" max="2025" value="2025" aria-label="Year"><output id="yro">2025</output></div>
+</header></div>
+<div class="wrap"><nav class="tiles" aria-label="Key findings">
+<a href="#growth"><span class="big">6×</span>Data centre use since 2015</a>
+<a href="#power"><span class="big">2.6×</span>Their carbon since 2015, our estimate</a>
+<a href="#bills"><span class="big">+28%</span>Irish unit price against the EU</a>
+<a href="#outlook"><span class="big">32%</span>EirGrid's middle forecast for 2030</a></nav><section><h2 style="margin-top:44px">The gap with homes shrank from 27 points to 4</h2>
+<div class="card">
+<div class="seg" id="mode"><button data-m="share" aria-pressed="true">Share</button><button data-m="gwh" aria-pressed="false">GWh</button><button data-m="qtr" aria-pressed="false">By quarter</button></div>
+<div class="key" id="k1"></div>
+<div class="plot" id="c1"></div>
+<p class="note">1 GWh runs about 240 typical homes for a year. The CSO's data centre figures start in 2015 and its homes figures in this release start in 2016, so nothing earlier is drawn.</p>
+</div></section></div>
+<div class="wrap"><a class="next" href="#growth">Next: Growth</a></div>
+</div>
+<div role="tabpanel" id="p-growth" aria-labelledby="t-growth" hidden>
+<div class="wrap"><section><div class="lead"><span class="huge">6×</span><div><h2>Data centre use grew sixfold in ten years</h2><p class="mut">Everyone else combined grew 8%.</p></div></div>
+<div class="grid" style="align-items:stretch"><div class="card"><div class="area" role="img" aria-label="Two squares sized by use: 1,240 GWh in 2015 and 7,663 GWh in 2025"><div style="width:26%"><b style="padding:8px"></b><small>2015<br>1,240 GWh</small></div><div style="width:64.6%"><b>7,663<br>GWh</b><small>2025</small></div></div></div>
+<div class="card"><strong>Where Ireland's extra 8,386 GWh went, 2015 to 2025</strong><div class="stack" id="grow" role="img" aria-label="Of the 8,386 GWh rise, data centres were 6,423 GWh or 77 percent and everyone else 1,963 GWh or 23 percent"></div>
+<div class="grid"><div><span class="big">77%</span><div class="key"><span><i style="background:var(--dc)"></i>Data centres, up 6,423 GWh</span></div></div><div><span class="big">23%</span><div class="key"><span><i style="background:var(--oth)"></i>Everyone else, up 1,963 GWh</span></div></div></div></div></div>
+</section><section><h2>No other European country in this comparison comes close</h2>
+<div class="grid"><div class="card"><strong>Share of national electricity, 2024</strong><div id="eu"></div><p class="note">Ember, using ICIS estimates. Its 19% for Ireland is lower than the CSO's 22% for the same year because the methods differ. Same source for all bars keeps it fair.</p></div>
+</div><div class="card dub"><div class="sq" id="dq" role="img" aria-label="About 80 of 100 squares filled"></div><div><span class="huge">~80%</span><strong style="display:block;margin-top:10px;font-size:20px">of Dublin's electricity went to data centres in 2023</strong><p class="note">In Amsterdam, London and Frankfurt it was 33 to 42%. Ember says "almost" 80%, so the squares are rounded.</p></div></div>
+</section></div>
+<div class="wrap"><a class="next" href="#power">Next: Power</a></div>
+</div>
+<div role="tabpanel" id="p-power" aria-labelledby="t-power" hidden>
+<div class="wrap"><section><h2>Renewables nearly doubled, and data centres grew almost as much</h2>
+<p class="mut">Where Ireland's electricity came from each year. Tap a year for its mix.</p>
+<div class="card"><div class="key" id="k2"></div><div class="plot" id="c2"></div>
+<p class="note">From 2015 to 2025 renewable output rose by about 7,400 GWh and data centre use by about 6,400 GWh, or 87% as much. That compares sizes. It does not mean data centres ran on that power. Coal ended at Moneypoint in 2025 and peat reached zero in 2024.</p></div>
+</section><section><div class="lead"><span class="huge">2.6×</span><div><h2>Cleaner power, but more carbon from data centres</h2><p class="mut">Each unit of Irish electricity is 57% cleaner than in 2015. Data centre use grew faster than that, though its carbon has eased since a 2022 peak.</p></div></div>
+<div class="card"><strong>Change since 2015, where 2015 is 100</strong><div class="key" id="k5" style="margin-top:8px"></div><div class="plot" id="c5"></div>
+<p class="note">Our estimate: data centre use times the average carbon per unit that year. It gives about 0.6 million tonnes in 2015 and 1.5 million in 2025. Green power contracts and on-site generators are not counted.</p></div>
+<div class="card"><strong>The power sector's carbon budget</strong><div id="cb"></div>
+<p class="note">Million tonnes of CO2 equivalent for all electricity, not only data centres. The upright line is the legal ceiling. The 2026 to 2030 figure is the EPA's projection with planned policies included.</p></div>
+<div class="grid"><div class="card"><span class="big">99.6%</span><p>of Ireland's first carbon budget was used, 293.9 of 295 million tonnes. It just held.</p></div><div class="card"><span class="big">53 to 82</span><p>million tonnes over is where the EPA sees the second budget, a limit of 200 million for 2026 to 2030.</p></div></div>
+</section></div>
+<div class="wrap"><a class="next" href="#bills">Next: Bills</a></div>
+</div>
+<div role="tabpanel" id="p-bills" aria-labelledby="t-bills" hidden>
+<div class="wrap"><section><div class="lead"><span class="huge">+28%</span><div><h2>Irish homes pay well above the EU average</h2><p class="mut">Average household price per unit (kWh), every six months to mid 2026.</p></div></div>
+<div class="card"><div class="key" id="k3"></div><div class="plot" id="c3"></div>
+<p class="note">Government bill credits totalling €1,500 between April 2022 and January 2025 are included, which explains the sawtooth. Part of the 2025 jump is those credits ending.</p></div>
+<div class="card"><strong>Your bill against the EU average</strong>
+<label for="use">Yearly use <output id="useo"></output></label><input type="range" id="use" min="1500" max="12000" step="100" value="4200">
+<div id="bill"></div><p class="note">Uses the average prices for the first half of 2026: 37.0c in Ireland, 28.8c in the EU. 4,200 kWh is the regulator's typical home. Your own rate will differ.</p></div>
+</section><section><h2>The dearest electricity in the EU</h2>
+<p class="mut">What a typical home paid per unit in the first half of 2026.</p>
+<div class="card"><div class="seg" id="rank"><button data-r="0" aria-pressed="true">With tax</button><button data-r="1" aria-pressed="false">Before tax</button><button data-r="2" aria-pressed="false">Against living costs</button></div>
+<p id="rankt" style="margin:0" aria-live="polite"></p><div id="ranks"></div>
+<p class="note">Eurostat, homes using 2,500 to 5,000 kWh a year, top five of 27 countries. The chart above averages homes of every size, so its prices are a little different.</p></div>
+</section><section><h2>Only about a third of a bill is the power itself</h2>
+<div class="card"><div class="stack parts" id="parts" role="img" aria-label="Making the power about 35 percent, running the grid 25, moving the power 20, the supplier 10, tax and levy 10"></div><ul class="split" id="split"></ul>
+<p class="note">Rounded shares for a city home using 4,200 kWh, worked out by Dr Paul Deane at University College Cork. The regulator groups the costs differently and puts networks at about 30%.</p></div>
+</section><section><h2>Why it costs so much, and what is moving now</h2>
+<div class="card"><dl>
+<div><dt>Gas is the main reason</dt><dd>The ESRI found that Irish prices follow the price of gas, and that other countries have cut their use of it for power faster.</dd></div>
+<div><dt>Tax is not</dt><dd>Tax and levies are 9% of the Irish price, against 28% across the EU.</dd></div>
+<div><dt>Wholesale power has jumped</dt><dd>In November 2026 it cost 2.4 times what it did a year before. Home prices rose 6.7% in that time. Suppliers buy ahead, so changes can take a while to reach a bill.</dd></div>
+<div><dt>The grid is costing more</dt><dd>Network charges went up by about €41 a year for a typical home in October 2026. The levy for renewable energy fell to 51 cent a month before VAT.</dd></div></dl></div>
+</section><section><h2>Who gains and who pays is disputed</h2>
+<div class="grid"><div class="card"><span class="big">€360</span><p>Extra the average home paid from 2015 to 2023 because of data centre growth, by one estimate.</p><p class="note">Modelled by Dr Seán Fearon for Friends of the Earth, which campaigns on this. For 2025 to 2034 it puts the extra at €295 to €644. The author calls all results estimates.</p></div>
+<div class="card"><span class="big">€7.3bn</span><p>Added to the Irish economy by data centre operations, by another estimate.</p><p class="note">Trinity Business School, 2025, quoted by the IIEA. The wider tech sector they serve employs over 106,000 people.</p></div></div>
+</section></div>
+<div class="wrap"><a class="next" href="#outlook">Next: 2030</a></div>
+</div>
+<div role="tabpanel" id="p-outlook" aria-labelledby="t-outlook" hidden>
+<div class="wrap"><section><h2>What could 2030 look like?</h2>
+<p class="mut">Set how fast each side grows per year from 2025.</p>
+<div class="card">
+<div class="seg" id="pre"><button data-a="4" data-b="1">Slowdown</button><button data-a="10" data-b="2">Last year's pace</button><button data-a="15" data-b="2">AI surge</button></div>
+<label for="ga">Data centres <output id="gao"></output></label><input type="range" id="ga" min="0" max="25" value="10">
+<label for="gb">Everyone else <output id="gbo"></output></label><input type="range" id="gb" min="-2" max="6" step="0.5" value="2">
+<div class="grid" style="margin:10px 0 14px"><div><span class="big" id="s1"></span><small>data centre share in 2030</small></div><div><span class="big" id="s2"></span><small id="s2t"></small></div><div><span class="big" id="s3"></span><small>extra GWh a year from data centres</small></div></div>
+<div class="plot" id="c4"></div>
+<p class="note">A simple sum, not a forecast. EirGrid's own middle forecast is 32% of demand by 2030. It counts all demand and adds other new large tech loads, so compare it loosely. The homes crossover assumes home use keeps its 0.9% yearly growth since 2016.</p></div>
+</section><section><h2>The next few winters are tight</h2>
+<div class="grid"><div class="card"><strong>Extra power EirGrid says is needed</strong><div id="gap"></div><p class="note">Cautious case, to stay within the reliability standard. Back-up plants are held outside the market to help cover it.</p></div>
+<div class="card"><dl>
+<div><dt>2021</dt><dd>The regulator tells grid operators to weigh location and on-site power before connecting data centres. New Dublin connections largely stop.</dd></div>
+<div><dt>December 2025</dt><dd>New rules. New data centres must bring generation or storage to match their full demand, and cover 80% of yearly use with new Irish renewables within six years.</dd></div>
+<div><dt>2029</dt><dd>EirGrid expects supply to meet the standard in its main case, though the cautious case still falls about 200 MW short.</dd></div></dl></div></div>
+</section></div>
+<div class="wrap"><a class="next" href="#overview">Back to overview</a></div>
+</div>
+<div class="wrap foot"><details><summary>See the numbers</summary><div class="scroll"><table id="t1"></table></div><div class="scroll"><table id="t2"></table></div></details>
+<details><summary>Sources and method</summary><ul>
+<li><a href="https://www.cso.ie/en/releasesandpublications/ep/p-dcmec/datacentresmeteredelectricityconsumption2025/keyfindings/">CSO, Data Centres Metered Electricity Consumption 2025</a></li>
+<li><a href="https://www.cso.ie/en/releasesandpublications/ep/p-mec/meteredelectricityconsumption2025/keyfindings/">CSO, Metered Electricity Consumption 2025</a> (homes)</li>
+<li><a href="https://www.seai.ie/data-and-insights/seai-statistics/electricity">SEAI, electricity by fuel</a>. Shares are worked out from its totals, counting net imports.</li>
+<li><a href="https://www.seai.ie/data-and-insights/seai-statistics/prices">SEAI, household prices</a> (from Eurostat)</li>
+<li><a href="https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_204/default/table">Eurostat, household electricity prices</a>, first half of 2026</li>
+<li><a href="https://www.ucc.ie/en/media/research/energypolicyandmodellinggroup/IrelandResidentialElectricityBillExplainer.pdf">University College Cork, What is in my electricity bill?</a></li>
+<li><a href="https://www.esri.ie/news/irish-electricity-prices-reflect-several-key-trends">ESRI, Irish and European electricity prices, 2018 to 2024</a></li>
+<li><a href="https://www.cso.ie/en/releasesandpublications/ep/p-wpi/wholesalepriceindexnovember2026/">CSO, wholesale prices, November 2026</a> and <a href="https://www.cso.ie/en/releasesandpublications/is/is-fhec/focusonhouseholdenergycostsnovember2026/">household energy costs</a></li>
+<li><a href="https://www.cru.ie/about-us/news/cru-approves-202627-electricity-network-charges-and-reduced-pso-levy/">CRU, network charges and levy for 2026/27</a></li>
+<li><a href="https://cms.eirgrid.ie/sites/default/files/publications/AIRAA-2026-2035_Ireland.pdf">EirGrid, Resource Adequacy Assessment 2026 to 2035</a></li>
+<li><a href="https://www.cru.ie/about-us/news/the-cru-publishes-its-decision-on-new-electricity-connection-policy-for-data-centres/">CRU, connection policy decision, 12 December 2025</a></li>
+<li><a href="https://ember-energy.org/app/uploads/2025/06/Report-Grids-for-data-centres-in-Europe-PDF.pdf">Ember, Grids for data centres in Europe</a></li>
+<li><a href="https://www.friendsoftheearth.ie/news/the-cost-of-data-centre-growth-in-ireland-households-paid-an-estimated-715-million-more-in-electrici/">Friends of the Earth Ireland, cost study</a></li>
+<li><a href="https://www.iiea.com/blog/data-centres-in-ireland-the-state-of-play">IIEA, Data centres in Ireland</a></li>
+<li><a href="https://www.epa.ie/publications/monitoring--assessment/climate-change/air-emissions/EPA-Provisional-GHG-Emissions-1990-2025-web.pdf">EPA, provisional emissions 1990 to 2025</a></li>
+<li><a href="https://www.epa.ie/publications/monitoring--assessment/climate-change/air-emissions/EPA-GHG-Projections-2025-2030-Web.pdf">EPA, projections 2025 to 2030</a></li>
+<li>Data checked 22 December 2026, and the bill breakdown and EU ranking on 30 December 2026.</li>
+<li>Statistics are reused with credit to the CSO, SEAI, EPA and Eurostat. Built by Philip Burtenshaw.</li></ul></details></div>
+</main>
 <script>
-const isLight = () => document.body.classList.contains('light');
-function chartColors() {
-  return isLight()
-    ? { text: '#55555c', grid: '#e2e2e0' }
-    : { text: '#9a9aa2', grid: '#262a33' };
+{
+const $=s=>document.querySelector(s),n=v=>Math.round(v).toLocaleString('en-IE'),pc=v=>v.toFixed(0)+'%';
+const Y=[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025];
+const DC=[1240,1482,1762,2182,2490,3030,4012,5273,6339,6973,7663],T=[24600,25356,25725,26730,26505,27056,28506,29824,30581,31903,32986];
+const H=[null,8397,8414,8671,8339,9230,9305,8763,8579,8950,9075];
+const Q=[291,304,316,329,341,361,386,395,407,433,450,472,491,527,574,591,578,601,638,672,691,722,766,852,922,987,1035,1069,1194,1287,1336,1457,1497,1554,1625,1663,1659,1692,1793,1830,1821,1894,1956,1991];
+// SEAI ktoe: gas, renewables, imports, other (coal+peat+oil+waste)
+const G=[1557.5,1327.2,1216,1129.2,1086.6,1063.6,1318.2,1348.5,1377.2,1367.9,1396.3,1303.4,1421.5,1320.2,1298.2,1290.6],
+R=[320.7,466.4,452,484,556.9,685.3,654.8,774.3,889.5,1028.6,1174.1,1012.1,1140.1,1228.4,1248,1322.5],
+I=[40.4,42.1,35.6,192.8,184.8,57.9,0,0,0,55.4,0,136.5,21.7,281.6,435.2,527.1],
+O=[545,542.5,666.3,586.4,583.1,677.1,634.6,525.5,402.8,258.9,196.1,414.3,344.7,154.8,131.2,86.4];
+const IE=[17.05,17.88,17.23,19.89,20.4,21.84,21.64,23.11,22.97,24.38,23,23.6,22.09,22.64,21.65,22.94,21.84,24.36,22.98,24.56,23.03,24.95,23.96,28.23,22.8,31.7,27.4,37.5,25.7,30.6,31.2,38.4,37];
+const EU=[17.79,18.26,19.03,19.36,19.57,20.42,20.88,21.09,21.07,21.41,21.4,21.51,21.08,21.25,21.36,21.35,21.5,22.11,22.38,22.23,22.04,22.07,22.44,24,24.9,27.6,29.2,29.1,29.7,29.4,29.5,29.4,28.8];
+const key=(id,s)=>$(id).innerHTML=s.map(a=>`<span><i style="background:${a.c}"></i>${a.n}</span>`).join('');
+const charts=[];
+function mount(id,cfg){const el=$(id);el.innerHTML='<svg role="img"></svg><div class="tip" hidden></div>';const o={el,svg:el.firstChild,tip:el.lastChild,cfg};
+ const move=e=>{const r=o.svg.getBoundingClientRect(),c=o.cfg,N=c.x.length;let i=c.type=='bar'?Math.floor((e.clientX-r.left-o.L)/(o.W-o.L-o.R)*N):Math.round((e.clientX-r.left-o.L)/(o.W-o.L-o.R)*(N-1));o.at=Math.max(0,Math.min(N-1,i));draw(o)};
+ el.addEventListener('pointermove',move);el.addEventListener('pointerdown',move);el.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse'){o.at=null;draw(o)}});
+ charts.push(o);new ResizeObserver(()=>draw(o)).observe(el);return o}
+function draw(o){const c=o.cfg,W=o.W=o.el.clientWidth;if(!W)return;const Ht=c.h||(W<560?250:320),L=o.L=c.L||42,R=o.R=c.R||(W<560?14:20),B=26,Tp=14,N=c.x.length,pw=W-L-R,ph=Ht-B-Tp,y=v=>Tp+ph-v/c.max*ph;
+ const x=i=>c.type=='bar'?L+pw*(i+.5)/N:L+pw*i/(N-1);let s='';
+ for(let t=0;t<=c.max+.01;t+=c.step)s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--sep)"/><text x="${L-7}" y="${y(t)+4}" text-anchor="end">${c.tick(t)}</text>`;
+ c.x.forEach((l,i)=>{if(c.lab(i,W))s+=`<text x="${x(i)}" y="${Ht-6}" text-anchor="${c.type!='bar'&&i==N-1?'end':'middle'}">${c.short?c.short(l):l}</text>`});
+ if(c.type=='bar'){const bw=Math.min(40,pw/N-Math.max(2,pw/N*.22));c.x.forEach((_,i)=>{let a=0;c.s.forEach(k=>{const v=k.d[i],h=v/c.max*ph;if(v>.05)s+=`<rect x="${x(i)-bw/2}" y="${y(a+v)}" width="${bw}" height="${Math.max(.5,h-1.5)}" fill="${k.c}" rx="1.5" opacity="${o.at==null||o.at==i?1:.4}"/>`;a+=v})})}
+ else{if(o.at!=null)s+=`<line x1="${x(o.at)}" x2="${x(o.at)}" y1="${Tp}" y2="${Tp+ph}" stroke="var(--mut)"/>`;
+ c.s.forEach(k=>{let d='',pen=0;k.d.forEach((v,i)=>{if(v==null){pen=0;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=1});
+ if(k.area)s+=`<path d="${d}L${x(N-1)} ${y(0)}L${x(0)} ${y(0)}Z" fill="${k.c}" opacity=".12"/>`;
+ s+=`<path d="${d}" fill="none" stroke="${k.c}" stroke-width="${k.w||3.5}" stroke-linejoin="round" ${k.dash?'stroke-dasharray="6 5"':''}/>`;
+ const j=o.at??N-1;if(k.d[j]!=null&&!(k.dash&&j<c.from))s+=`<circle cx="${x(j)}" cy="${y(k.d[j])}" r="5" fill="${k.c}" stroke="var(--card)" stroke-width="2"/>`;
+ if(o.at==null&&k.end!==0&&k.d[N-1]!=null)s+=`<text class="end" x="${x(N-1)}" y="${y(k.d[N-1])+(k.below?22:k.up||-11)}" text-anchor="end">${c.val(k.d[N-1])}</text>`})}
+ o.svg.setAttribute('viewBox',`0 0 ${W} ${Ht}`);o.svg.style.height=Ht+'px';o.svg.setAttribute('aria-label',c.aria);o.svg.innerHTML=s;
+ o.tip.hidden=o.at==null;if(o.at!=null){o.tip.innerHTML=`<strong>${c.x[o.at]}</strong>`+c.s.filter(k=>k.d[o.at]!=null&&k.n&&!(k.dash&&o.at<=c.from)).map(k=>`<br>${k.n} <b>${c.val(k.d[o.at])}</b>`).join('');
+ const w=o.tip.offsetWidth,px=x(o.at);o.tip.style.left=Math.max(0,Math.min(W-w,px>W/2?px-w-14:px+14))+'px'}}
+const every=k=>(i,W)=>W<560?i%(k*2)==0:i%k==0;
+const c1={share:{x:Y,s:[{n:'All homes',c:'var(--home)',d:H.map((v,i)=>v&&v/T[i]*100)},{n:'Data centres',c:'var(--dc)',area:1,below:1,d:DC.map((v,i)=>v/T[i]*100)}],max:40,step:10,tick:pc,val:v=>v.toFixed(1)+'%',lab:every(1),aria:'Share of metered electricity. Data centres rise from 5 percent in 2015 to 23 percent in 2025. Homes fall from 33 percent in 2016 to 28 percent.'},
+gwh:{x:Y,s:[{n:'All homes',c:'var(--home)',d:H},{n:'Data centres',c:'var(--dc)',area:1,below:1,d:DC}],max:10000,step:2500,tick:v=>v/1000+'k',val:v=>n(v)+' GWh',lab:every(1),aria:'Data centres rise from 1,240 GWh in 2015 to 7,663 in 2025. Homes go from 8,397 in 2016 to 9,075.'},
+qtr:{x:Q.map((_,i)=>`Q${i%4+1} ${2015+(i>>2)}`),s:[{n:'Data centres',c:'var(--dc)',area:1,d:Q}],max:2250,step:750,tick:n,val:v=>n(v)+' GWh',short:l=>l.slice(3),lab:(i,W)=>i%(W<560?8:4)==0&&i<43,aria:'Data centre use by quarter rises from 291 GWh at the start of 2015 to 1,991 GWh at the end of 2025.'}};
+const o1=mount('#c1',c1.share);key('#k1',c1.share.s);
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const k of $('#mode').children)k.setAttribute('aria-pressed',k==b);o1.cfg=c1[b.dataset.m];o1.at=null;key('#k1',o1.cfg.s);draw(o1)};
+$('#grow').innerHTML='<b style="flex:77;background:var(--dc)"></b><b style="flex:23;background:var(--oth)"></b>';
+const Y2=G.map((_,i)=>2010+i),tot=G.map((_,i)=>G[i]+R[i]+I[i]+O[i]),sh=a=>a.map((v,i)=>v/tot[i]*100);
+const mix=[{n:'Renewables',c:'var(--ren)',d:sh(R)},{n:'Gas',c:'var(--gas)',d:sh(G)},{n:'Net imports',c:'var(--imp)',d:sh(I)},{n:'Coal, peat, oil, waste',c:'var(--oth)',d:sh(O)}];
+key('#k2',mix);mount('#c2',{type:'bar',x:Y2,s:mix,max:100,step:25,tick:pc,val:v=>v.toFixed(0)+'%',lab:every(1),short:l=>"’"+String(l).slice(2),aria:'Renewables rise from 13 percent in 2010 to 41 percent in 2025. Gas falls from 63 to 40 percent. Coal, peat, oil and waste fall from 22 to 3 percent. Net imports reach 16 percent.'});
+const ps=[{n:'Ireland',c:'var(--home)',up:-20,d:IE},{n:'EU average',c:'var(--oth)',d:EU,below:1}];key('#k3',ps);
+mount('#c3',{x:IE.map((_,i)=>`${i%2?'Jul to Dec':'Jan to Jun'} ${2010+(i>>1)}`),s:ps,max:45,step:15,tick:v=>v+'c',val:v=>v.toFixed(1)+'c',short:l=>l.slice(-4),lab:(i,W)=>i%(W<560?8:4)==0,aria:'Irish household price rises from 17 cent in early 2010 to 37 cent in early 2026. The EU average rises from 18 to 29 cent.'});
+const row=(l,v,p,c)=>`<div class="row"><div><span>${l}</span><strong>${v}</strong></div><div class="bar"><b style="width:${p}%;background:${c||'var(--oth)'}"></b></div></div>`;
+const bill=()=>{const u=+$('#use').value,a=u*.37,b=u*.288;$('#useo').textContent=n(u)+' kWh';$('#bill').innerHTML=row('At Irish prices','€'+n(a),100,'var(--home)')+row('At EU average prices','€'+n(b),b/a*100)+`<p style="margin:14px 0 0"><strong>€${n(a-b)} more a year</strong></p>`};$('#use').oninput=bill;bill();
+// Eurostat nrg_pc_204, first half of 2026: cent per kWh with all tax, before tax, and with all tax in purchasing power standards
+const EUP=[["Belgium",35.75,27.83,31.6],["Bulgaria",13.41,11.17,21.04],["Czechia",28.84,23.4,34.34],["Denmark",23.75,18.89,18.44],["Germany",36.18,23.88,32.43],["Estonia",21.18,15.12,23.06],["Ireland",38.71,35.06,32.81],["Greece",24.01,19.67,29.0],["Spain",25.09,17.82,27.97],["France",24.85,17.26,23.34],["Croatia",18.16,14.74,24.55],["Italy",31.42,23.56,32.77],["Cyprus",26.88,19.5,29.88],["Latvia",24.15,19.91,30.46],["Lithuania",21.62,17.9,26.81],["Luxembourg",20.23,18.73,15.47],["Hungary",11.39,8.97,14.7],["Malta",12.68,11.93,13.75],["Netherlands",24.4,26.81,20.8],["Austria",32.6,24.81,28.61],["Poland",29.99,15.92,41.12],["Portugal",23.67,15.76,28.2],["Romania",28.36,21.58,46.89],["Slovenia",21.18,16.25,24.14],["Slovakia",19.85,13.85,24.66],["Finland",26.94,19.19,22.74],["Sweden",30.62,21.16,24.6]],EUA=[28.32,20.27,28.36];
+const rk=['Ireland is first of 27, 37% above the EU average.','Leave out tax and Ireland is further ahead, 73% above the average.','Allow for what everything else costs in each country and Ireland is fourth.'];
+const rank=r=>{const v=EUP.map(a=>[a[0],a[r+1]]).sort((a,b)=>b[1]-a[1]).slice(0,5).concat([['EU average',EUA[r]]]),u=r==2?'':'c';$('#rankt').innerHTML=`<strong>${rk[r]}</strong>`;
+ $('#ranks').innerHTML=v.map(([a,b])=>row(a,b.toFixed(1)+u,b/v[0][1]*100,a=='Ireland'?'var(--home)':0)).join('')+(r==2?'<p class="note">Measured in purchasing power units per 100 kWh, not euro.</p>':'');for(const k of $('#rank').children)k.setAttribute('aria-pressed',k.dataset.r==r)};
+$('#rank').onclick=e=>{const b=e.target.closest('button');if(b)rank(+b.dataset.r)};rank(0);
+const PT=[['Making the power',35,'var(--gas)','Set mostly by world gas prices'],['Running the grid',25,'var(--dc)','Backup plants, balancing and power lost on the way'],['Moving the power',20,'var(--imp)','Pylons, cables and poles'],['The supplier',10,'var(--oth)','Its costs and profit'],['Tax and levy',10,'var(--ren)','9% VAT and the renewable energy levy']];
+$('#parts').innerHTML=PT.map(p=>`<b style="--f:${p[1]};--c:${p[2]}"></b>`).join('');$('#split').innerHTML=PT.map(p=>`<li style="--c:${p[2]}"><i></i><span>${p[0]}</span><strong>${p[1]}%</strong><small>${p[3]}</small></li>`).join('');
+$('#eu').innerHTML=[['Ireland',19],['Netherlands',7],['Germany',4],['UK',4],['France',2]].map(([a,b],i)=>row(a,b+'%',b/19*100,i?0:'var(--dc)')).join('');
+$('#dq').innerHTML=Array.from({length:100},(_,i)=>`<b style="${i<80?'background:var(--dc)':''}"></b>`).join('');
+const cells=$('#sq');cells.innerHTML='<b></b>'.repeat(100);
+const hero=()=>{const y=+$('#yr').value,i=y-2015,a=Math.round(DC[i]/T[i]*100),b=Math.round(H[i]/T[i]*100);[...cells.children].forEach((e,j)=>e.style.background=j<a?'var(--dc)':j<a+b?'var(--home)':'');$('#hd').textContent=a+'%';$('#hh').textContent=b+'%';$('#yro').textContent=y;cells.setAttribute('aria-label',`${y}: data centres ${a} percent, homes ${b} percent, everyone else ${100-a-b} percent`)};
+let run=0;const stop=()=>{clearInterval(run);run=0;$('#play').textContent='Play'};
+$('#play').onclick=()=>{if(run)return stop();$('#yr').value=2016;hero();$('#play').textContent='Pause';run=setInterval(()=>{$('#yr').value=+$('#yr').value+1;hero();if($('#yr').value>=2025)stop()},650)};
+$('#yr').oninput=()=>{stop();hero()};hero();
+// SEAI gCO2eq per kWh, all fuels added, 2015 to 2025
+const CI=[468.1,485.4,450.3,381.8,331.5,307.9,344.6,333.4,253.3,225.1,199.3];
+const cs=[{n:'Data centre carbon',c:'var(--dc)',d:DC.map((v,i)=>v*CI[i]/(1240*468.1)*100)},{n:'Carbon per unit',c:'var(--ren)',d:CI.map(v=>v/468.1*100)}];
+key('#k5',cs);mount('#c5',{x:Y,s:cs,max:350,step:100,tick:n,val:n,lab:every(1),aria:'Carbon per unit falls from 100 to 43 between 2015 and 2025. Estimated data centre carbon rises from 100 to about 263.'});
+const tank=(l,v,cap,t)=>`<div class="tank"><div><span>${l}</span><strong>${t}</strong></div><div class="lvl"><b style="width:${Math.min(v,cap)/45*100}%"></b>${v>cap?`<u style="left:${cap/45*100}%;width:${(v-cap)/45*100}%"></u>`:''}<i style="left:calc(${cap/45*100}% - 1.5px)"></i></div></div>`;
+$('#cb').innerHTML=tank('2021 to 2025, actual',40.118,40,'40.1 used of 40')+tank('2026 to 2030, projected',24.5,20,'24.5 against 20');
+$('#gap').innerHTML=row('2026','1,420 MW',100,'var(--home)')+row('2028','730 MW',51,'var(--home)')+row('2029','about 200 MW',14,'var(--home)');
+const Y4=[...Y,2026,2027,2028,2029,2030],o4=mount('#c4',{x:Y4,s:[],max:50,step:10,tick:pc,val:v=>v.toFixed(0)+'%',lab:every(1),from:10,h:230,aria:'Data centre share to 2025, then your scenario to 2030'});
+const scen=()=>{const a=+$('#ga').value,b=+$('#gb').value;$('#gao').textContent=a+'% a year';$('#gbo').textContent=b+'% a year';
+ const f=k=>{const d=7663*(1+a/100)**k;return d/(d+25323*(1+b/100)**k)*100},p=Y4.map((_,i)=>i<10?null:f(i-10));
+ o4.cfg.s=[{n:'Actual',c:'var(--dc)',end:0,area:0,d:Y4.map((_,i)=>i>10?null:DC[i]/T[i]*100)},{n:'Your scenario',c:'var(--dc)',dash:1,d:p}];o4.at=null;draw(o4);
+ let y=0;for(let k=1;k<=5;k++)if(7663*(1+a/100)**k>9075*1.009**k){y=2025+k;break}
+ $('#s1').textContent=f(5).toFixed(0)+'%';$('#s2').textContent=y||'Not yet';$('#s2t').textContent=y?'first year above all homes':'still below all homes in 2030';$('#s3').textContent='+'+n(7663*((1+a/100)**5-1));
+ for(const k of $('#pre').children)k.setAttribute('aria-pressed',k.dataset.a==a&&k.dataset.b==b)};
+$('#ga').oninput=$('#gb').oninput=scen;$('#pre').onclick=e=>{const k=e.target.closest('button');if(k){$('#ga').value=k.dataset.a;$('#gb').value=k.dataset.b;scen()}};scen();
+const tb=(id,h,r)=>$(id).innerHTML='<tr>'+h.map(v=>`<th>${v}</th>`).join('')+'</tr>'+r.map(q=>'<tr>'+q.map(v=>`<td>${v}</td>`).join('')+'</tr>').join('');
+tb('#t1',['Year','Data centres GWh','Homes GWh','All GWh','Data centre share'],Y.map((y,i)=>[y,n(DC[i]),H[i]?n(H[i]):'n/a',n(T[i]),(DC[i]/T[i]*100).toFixed(1)+'%']));
+tb('#t2',['Year','Renew.','Gas','Imports','Other','Price c/kWh, H1 / H2'],Y2.map((y,i)=>[y,...mix.map(m=>m.d[i].toFixed(0)+'%'),IE[i*2].toFixed(1)+' / '+IE[i*2+1].toFixed(1)]));
+const tabs=[...document.querySelectorAll('[role=tab]')];
+const show=k=>{if(!tabs.some(t=>t.dataset.k==k))k='overview';stop();for(const t of tabs){const on=t.dataset.k==k;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$('#p-'+t.dataset.k).hidden=!on}};
+const go=()=>{show(location.hash.slice(1));const y=$('.top').offsetHeight;if(scrollY>y)scrollTo(0,y)};
+$('[role=tablist]').onclick=e=>{const t=e.target.closest('[role=tab]');if(t)location.hash=t.dataset.k};
+$('[role=tablist]').onkeydown=e=>{const i=tabs.indexOf(e.target),j=e.key=='ArrowRight'?i+1:e.key=='ArrowLeft'?i-1:e.key=='Home'?0:e.key=='End'?tabs.length-1:null;if(j==null||i<0)return;e.preventDefault();const t=tabs[(j+tabs.length)%tabs.length];t.focus();location.hash=t.dataset.k};
+addEventListener('hashchange',go);show(location.hash.slice(1));
+$('#theme').onclick=()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'};
 }
-
-let dcChart, priceChart, resChart;
-
-const dcYears = ['2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025','2026','2027','2028','2029','2030'];
-const dcPct      = [5,6,7,8,9,11,14,18,21,22,23,null,null,null,null,null];
-const dcPctProj  = [null,null,null,null,null,null,null,null,null,null,23,25,27,28,29,30];
-const dcGWh      = [1236,1477,1755,2172,2478,3019,4001,5252,6335,6973,7663,null,null,null,null,null];
-const dcGWhProj  = [null,null,null,null,null,null,null,null,null,null,7663,8600,9600,10700,11800,13000];
-
-function buildDcChart(mode) {
-  const c = chartColors();
-  const solid = mode === 'pct' ? dcPct : dcGWh;
-  const proj  = mode === 'pct' ? dcPctProj : dcGWhProj;
-  const cfg = {
-    type: 'line',
-    data: {
-      labels: dcYears,
-      datasets: [
-        { data: solid, borderColor: '#6fa8dc', backgroundColor: 'rgba(111,168,220,0.12)', borderWidth: 3, pointRadius: 3, pointBackgroundColor: '#6fa8dc', fill: true, tension: 0.3 },
-        { data: proj, borderColor: '#6fa8dc', borderDash: [5,4], borderWidth: 2, pointRadius: 2, pointBackgroundColor: '#6fa8dc', fill: false, tension: 0.3 }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, ticks: { color: c.text, callback: v => mode === 'pct' ? v + '%' : v.toLocaleString() + ' GWh' }, grid: { color: c.grid } },
-        x: { ticks: { color: c.text }, grid: { display: false } }
-      }
-    }
-  };
-  if (dcChart) dcChart.destroy();
-  dcChart = new Chart(document.getElementById('dcChart'), cfg);
-}
-
-function buildPriceChart() {
-  const c = chartColors();
-  if (priceChart) priceChart.destroy();
-  priceChart = new Chart(document.getElementById('priceChart'), {
-    type: 'line',
-    data: {
-      labels: ['2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025'],
-      datasets: [{ data: [17.5,18.6,21.1,22.4,23.7,23.3,22.4,22.3,23.1,23.8,24.0,26.1,27.3,32.5,28.2,34.8], borderColor: '#e8b45c', backgroundColor: 'rgba(232,180,92,0.12)', borderWidth: 3, pointRadius: 3, pointBackgroundColor: '#e8b45c', fill: true, tension: 0.3 }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: false, min: 10, ticks: { color: c.text, callback: v => v + 'c' }, grid: { color: c.grid } },
-        x: { ticks: { color: c.text }, grid: { display: false } }
-      }
-    }
-  });
-}
-
-function buildResChart() {
-  const c = chartColors();
-  if (resChart) resChart.destroy();
-  resChart = new Chart(document.getElementById('resChart'), {
-    type: 'line',
-    data: {
-      labels: ['2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025'],
-      datasets: [{ data: [14.8,17.6,19.6,20.7,22.7,25.3,27.3,30.1,33.3,37.6,42.0,36.3,39.0,39.9,40.2,41.0], borderColor: '#3fbf8a', backgroundColor: 'rgba(63,191,138,0.12)', borderWidth: 3, pointRadius: 3, pointBackgroundColor: '#3fbf8a', fill: true, tension: 0.3 }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, max: 50, ticks: { color: c.text, callback: v => v + '%' }, grid: { color: c.grid } },
-        x: { ticks: { color: c.text }, grid: { display: false } }
-      }
-    }
-  });
-}
-
-function rebuildAll(mode) {
-  if (typeof Chart === 'undefined') return; buildDcChart(mode); buildPriceChart(); buildResChart(); }
-
-let currentMode = 'pct';
-if (typeof Chart !== 'undefined') rebuildAll(currentMode);
-else console.warn('Chart.js failed to load; charts disabled.');
-
-document.getElementById('btnPct').addEventListener('click', () => {
-  currentMode = 'pct';
-  document.getElementById('btnPct').classList.add('active');
-  document.getElementById('btnAbs').classList.remove('active');
-  if (typeof Chart !== 'undefined') buildDcChart(currentMode);
-});
-document.getElementById('btnAbs').addEventListener('click', () => {
-  currentMode = 'abs';
-  document.getElementById('btnAbs').classList.add('active');
-  document.getElementById('btnPct').classList.remove('active');
-  if (typeof Chart !== 'undefined') buildDcChart(currentMode);
-});
-
-document.getElementById('modeBtn').addEventListener('click', () => {
-  document.body.classList.toggle('light');
-  document.getElementById('modeBtn').textContent = isLight() ? '☾ Dark mode' : '☀ Light mode';
-  rebuildAll(currentMode);
-});
 </script>
-</body>
-</html>
+</body></html>

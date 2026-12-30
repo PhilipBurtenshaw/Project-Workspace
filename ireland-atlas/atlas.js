@@ -545,7 +545,7 @@ addLayer({
     for (const s of DC_SITES) {
       const color = DC_COLORS[s.status] || '#9aa3ad';
       L.marker([s.lat, s.lng], { icon: squareIcon(color), title: s.name }).addTo(this.group)
-        .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.county)} · ${esc(s.status)}<br>${esc(s.note)}` +
+        .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.county)} · ${esc(s.status)}<br>${esc(s.note)}<br><a href="../ireland-data-centres/ireland_datacentre_infographic.html">How much power they use ›</a>` +
           moreLinks(`${s.name} data centre`, `${s.name} data centre ${s.county} Ireland`));
     }
     return DC_SITES.length;
