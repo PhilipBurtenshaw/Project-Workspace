@@ -333,8 +333,9 @@ function createTimeline(map, { onYear, onPause }) {
 
   const ORDER = ['coal', 'gas', 'hydro', 'sea', 'bio', 'battery', 'solar', 'wind'];
   let shown = null, saying = null;
-  const wet = () => show.water && year() >= THIS_YEAR && !show.power;                      // rivers and lakes are today's
-  const standing = () => show.power ? '' : wet() ? 'In the Republic, 48% of rivers and 68% of lakes are in good health.' : [show.railway && 'Railways spread, then shrink.', show.wrecks && 'Each gold dot is a ship lost at sea.'].filter(Boolean).join(' ');
+  const timed = () => show.railway || show.wrecks || show.trams || show.power;
+  const wet = () => show.water && year() >= THIS_YEAR && !show.power && !(show.water === 'lights' && timed());                      // rivers and lakes are today's
+  const standing = () => show.power ? '' : wet() ? { swims: 'How clean the water is at beaches and lakes, from their latest ratings.', lights: 'Press a lighthouse to see it flash in its own rhythm.' }[show.water] || 'In the Republic, 48% of rivers and 68% of lakes are in good health.' : [show.railway && 'Railways spread, then shrink.', show.wrecks && 'Each gold dot is a ship lost at sea.'].filter(Boolean).join(' ');
   function update() {
     sheet.draw(); drawChart();
     const y = year(), f = totals[y], key = y + '|' + show.railway + show.wrecks + show.power + show.water;
@@ -347,7 +348,7 @@ function createTimeline(map, { onYear, onPause }) {
     const s = supply[y], solo = show.power && !show.railway && !show.wrecks;
     if (show.power) facts.push(`<span><b>${num((s?.all || 0) / 10 < 100 ? s?.all || 0 : Math.round(s.all / 10) * 10)} MW</b> from ${num(s?.sites || 0)} ${s?.sites === 1 ? 'site' : 'sites'}</span>`);
     byId('key').hidden = !show.power && !wet(); document.body.classList.toggle('watered', wet()); document.body.classList.toggle('powered', show.power);
-    byId('key').innerHTML = show.power ? Object.entries(KINDS).filter(([k]) => s?.by[k] > 0).sort((a, b) => s.by[b[0]] - s.by[a[0]]).map(([k, [name, colour]]) => `<li><i style="background:${colour}"></i>${name}${solo ? ` <b>${num(s.by[k])}</b>` : ''}</li>`).join('') + '<li class="dc"><i></i>Data centres</li>' : wet() ? HEALTH.map(([word, colour]) => `<li><i style="background:${colour}"></i>${word}</li>`).join('') + '<li class="ring"><i></i>Place to swim</li>' : '';
+    byId('key').innerHTML = show.power ? Object.entries(KINDS).filter(([k]) => s?.by[k] > 0).sort((a, b) => s.by[b[0]] - s.by[a[0]]).map(([k, [name, colour]]) => `<li><i style="background:${colour}"></i>${name}${solo ? ` <b>${num(s.by[k])}</b>` : ''}</li>`).join('') + '<li class="dc"><i></i>Data centres</li>' : wet() ? show.water === 'lights' ? '' : (show.water === 'swims' ? SWIM : HEALTH).map(([word, colour]) => `<li><i style="background:${colour}"></i>${word}</li>`).join('') + (show.water === 'both' ? '<li class="ring"><i></i>Place to swim</li>' : '') : '';
     byId('facts').innerHTML = facts.join('');
     const say = momentFor(y);
     const line = say || standing();                 // between events, say what the map is showing instead of leaving a gap
@@ -431,7 +432,7 @@ function createTimeline(map, { onYear, onPause }) {
     hit, play, pause, setYear, year, stationState, stations, wrecks, running, totals, calm, start,
     get playing() { return playing; },
     lines, plants, Sheet, trace, inside, worldX, worldY, INK, KINDS,                   // for "What happened to my town?" (town.js)
-    show(id, on) { show[id] = on; shown = null; byId('dock').hidden = !(show.railway || show.wrecks || show.trams || show.power || show.water); document.body.classList.toggle('undated', show.water && !(show.railway || show.wrecks || show.trams || show.power)); slider.setAttribute('aria-valuemin', start()); if (year() < start()) t = start() + REST; setButton(); update(); },
+    show(id, on) { show[id] = on; shown = null; byId('dock').hidden = !(timed() || show.water); document.body.classList.toggle('undated', !!show.water && !timed()); slider.setAttribute('aria-valuemin', start()); if (year() < start()) t = start() + REST; setButton(); update(); },
     redraw() { drawChart(); sheet.draw(); }
   };
 }

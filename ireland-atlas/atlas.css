@@ -50,6 +50,8 @@ h1{font-size:clamp(30px,3.6vw,52px);line-height:1;font-weight:700;letter-spacing
 .watered .say{max-width:44em}#key .ring i{background:none;box-shadow:0 0 0 2px #fff;width:8px;height:8px;margin:0 2px}.undated .dock-run,.undated #year{display:none}
 .lamp svg{display:block;width:15px;height:20px}.lamp.small svg{width:9px;height:12px}.flash{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;box-shadow:0 0 0 1px #0d1a63}@media(prefers-reduced-motion:reduce){.flash{animation:none!important}}.swatches .lamp svg{width:12px;height:16px}.health{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;box-shadow:0 0 0 1px #0d1a63}.warn{color:#b3123a}.leaflet-popup-content .warn{font-size:14px}.swatches .swim{box-shadow:0 0 0 2px #fff}
 
+#pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;pointer-events:auto}#pick button{flex:1 1 auto;min-height:46px;padding:0 10px;background:var(--deep);border:1px solid var(--line);border-radius:3px;font-weight:600;font-size:14.5px;white-space:nowrap}#pick button[aria-pressed=true]{background:#fff;color:var(--deep);border-color:#fff}
+
 /* Layers panel */
 #panel{position:absolute;z-index:1100;inset:0 auto 0 0;width:min(370px,100vw);padding:max(18px,env(safe-area-inset-top)) 20px 28px max(20px,env(safe-area-inset-left));overflow:auto;background:var(--deep);transform:translateX(-102%);visibility:hidden;transition:transform .25s,visibility 0s .25s}
 #panel.open{transform:none;visibility:visible;transition:transform .25s}
@@ -143,10 +145,12 @@ h1{font-size:clamp(30px,3.6vw,52px);line-height:1;font-weight:700;letter-spacing
   #moment{grid-area:2/1/auto/span 2;font-size:18px;min-height:2.32em;margin:0}
   #key{grid-area:3/1/auto/span 2;font-size:12.5px;gap:2px 11px;margin:0;height:4.8em;align-content:flex-start}#key i{width:9px;height:9px}
   .dock-run{gap:14px}
+  .undated #moment{color:#fff;min-height:0}.undated #key{height:auto}
   #play{width:52px;height:52px}
   #story{right:14px;bottom:150px}
   .leaflet-container .leaflet-control-attribution{padding-left:16px;padding-right:16px;font-size:10px}
 }
+@media (max-width:374px){#pick{gap:6px}#pick button{padding:0 5px;font-size:13px}}
 @media (max-height:520px) and (min-width:560px){
   #dock{padding-top:30px;padding-bottom:20px}
   #year{font-size:64px}#moment{font-size:18px;margin-bottom:3px}#facts{font-size:13px}

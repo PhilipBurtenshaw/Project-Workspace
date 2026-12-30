@@ -17,7 +17,7 @@ const HOME = L.latLngBounds([51.35, -10.7], [55.45, -5.4]);          // the isla
 const map = L.map('map', { renderer: L.canvas({ tolerance: matchMedia('(pointer: coarse)').matches ? 9 : 4 }), preferCanvas: true, zoomControl: false, minZoom: 5, zoomSnap: .25, maxBounds: ATLAS_BOUNDS, maxBoundsViscosity: 0.85 });
 const small = () => innerWidth < 760;
 // Keep the island clear of the title and the timeline
-const frame = () => innerHeight < 520 ? { paddingTopLeft: [190, 8], paddingBottomRight: [90, 122] } : small() ? { paddingTopLeft: [10, 112], paddingBottomRight: [10, document.body.classList.contains('powered') ? innerHeight < 700 ? 232 : 344 : 286] } : { paddingTopLeft: [30, 18], paddingBottomRight: [30, 192] };
+const frame = () => small() && document.body.classList.contains('undated') ? { paddingTopLeft: innerHeight < 520 ? [190, 8] : [10, 118], paddingBottomRight: [innerHeight < 520 ? 90 : 10, innerHeight - $('moment').getBoundingClientRect().top + 4] } : innerHeight < 520 ? { paddingTopLeft: [190, 8], paddingBottomRight: [90, 122] } : small() ? { paddingTopLeft: [10, 112], paddingBottomRight: [10, document.body.classList.contains('powered') || document.body.classList.contains('watered') ? innerHeight < 700 ? 232 : 344 : 286] } : { paddingTopLeft: [30, 18], paddingBottomRight: [30, 192] };
 const goHome = animate => map.fitBounds(HOME, { ...frame(), animate });
 goHome(false);
 L.control.zoom({ position: 'topright' }).addTo(map);
@@ -564,20 +564,28 @@ function setState(def, text, isError) {
 /* ── Themes: one click switches on a set of layers ── */
 const THEMES = [
   { id: 'time', label: 'Rails and wrecks', layers: ['railway', 'wrecks'] },
-  { id: 'water', label: 'Water', layers: ['rivers', 'swims', 'lighthouses', 'wrecks'] },
+  { id: 'water', label: 'Water', layers: ['rivers', 'swims', 'lighthouses', 'wrecks'], phone: ['rivers'] },
   { id: 'move', label: 'Getting around', layers: ['railway', 'luas', 'roads'] },
   { id: 'history', label: 'History', layers: ['railway', 'trams', 'wrecks'] },
   { id: 'sky', label: 'Sky', layers: ['darksky', 'aircraft'] },
   { id: 'power', label: 'Power', layers: ['power', 'datacentres'] }
 ];
+// On a phone the Water theme shows one thing at a time, and these buttons swap it
+const PICKS = [['rivers', 'Rivers and lakes'], ['swims', 'Swimming'], ['lighthouses', 'Lighthouses']];
+const themeLayers = t => small() && t.phone || t.layers;
+const picking = () => { const on = layers.filter(l => l.box?.checked).map(l => l.id); return small() && on.length > 0 && on.every(id => PICKS.some(p => p[0] === id)); };
+function only(ids) { for (const def of layers) { const want = ids.includes(def.id); if (def.box.checked !== want) { def.box.checked = want; toggle(def); } } }
+$('pick').innerHTML = PICKS.map(([id, name]) => `<button type="button" data-id="${id}" aria-pressed="false">${name}</button>`).join('');
+$('pick').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  map.closePopup(); only([b.dataset.id]); timeline.setYear(THIS_YEAR); markTheme(); saveHash();
+});
 function applyTheme(t) {
-  for (const def of layers) {
-    const want = t.layers.includes(def.id);   // layers that aren't available are simply skipped
-    if (def.box.checked !== want) { def.box.checked = want; toggle(def); }
-  }
-  goHome(true);
-  markTheme();
+  only(themeLayers(t));                     // layers that aren't available are simply skipped
   if (t.id === 'water') timeline.setYear(THIS_YEAR);      // rivers, lakes and beaches are shown as they are now
+  markTheme();
+  goHome(true);
+  if (t.phone && small()) setPanel(false);
   saveHash();
   if (t.id === 'power' && !timeline.calm) { if (small()) setPanel(false); timeline.setYear(1903); timeline.play(); }
 }
@@ -585,8 +593,10 @@ function markTheme() {
   const on = layers.filter(l => l.box.checked).map(l => l.id).sort().join(',');
   document.querySelectorAll('#themes button').forEach(b => {
     const t = THEMES.find(x => x.id === b.dataset.id);
-    b.setAttribute('aria-pressed', t.layers.filter(id => layerById(id)).sort().join(',') === on);
+    b.setAttribute('aria-pressed', t.id === 'water' && picking() || t.layers.filter(id => layerById(id)).sort().join(',') === on);
   });
+  $('pick').hidden = !picking();
+  for (const b of $('pick').children) b.setAttribute('aria-pressed', layerById(b.dataset.id).box.checked);
 }
 function buildThemes() {
   const host = $('themes'); if (!host) return;
@@ -611,19 +621,27 @@ function buildPanel() {
     def.stateEl = label.querySelector('.state');
     if (ABOUT[def.id]) { const a = document.createElement('span'); a.className = 'about'; a.textContent = ABOUT[def.id]; label.querySelector('.name').append(a); }
     def.countEl = label.querySelector('.count');
-    def.box.addEventListener('change', () => { toggle(def); markTheme(); });
+    def.box.addEventListener('change', () => {
+      const was = document.body.classList.contains('undated');
+      toggle(def); markTheme();
+      if (small() && was !== document.body.classList.contains('undated') && map.getZoom() < 7) goHome(true);   // the timeline came or went: keep the island clear of it
+    });
   }
 }
 
-const showWaterKey = () => timeline.show('water', !!layerById('rivers').box.checked || !!layerById('swims')?.box.checked);
+function showWaterKey() {
+  const [river, swim, light] = ['rivers', 'swims', 'lighthouses'].map(id => !!layerById(id)?.box?.checked);
+  timeline.show('water', river && swim ? 'both' : river ? 'rivers' : swim ? 'swims' : light && small() ? 'lights' : false);
+}
+const WATERY = ['rivers', 'swims', 'lighthouses'];
 async function toggle(def) {
   saveHash();
-  if (!def.box.checked) { def.group.remove(); def.onHide?.(); if (def.id === 'datacentres') drawCentres(); if (def.id === 'rivers' || def.id === 'swims') showWaterKey(); updateInView(); return; }
+  if (!def.box.checked) { def.group.remove(); def.onHide?.(); if (def.id === 'datacentres') drawCentres(); if (WATERY.includes(def.id)) showWaterKey(); updateInView(); return; }
   def.group.addTo(map);
   if (def.id === 'luas') drawLuas();
   if (def.id === 'datacentres') drawCentres();
   def.onShow?.();
-  if (def.id === 'rivers' || def.id === 'swims') showWaterKey();
+  if (WATERY.includes(def.id)) showWaterKey();
   if (def.loaded || def.loading) return;     // already loaded, or a load is in flight: don't start another
   setState(def, 'Loading…');
   def.loading = def.load();
@@ -655,7 +673,7 @@ function saveHash() {
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   const view = (p.get('view') || '').split(',').map(Number);
-  if (view.length === 3 && view.every(Number.isFinite)) map.setView([view[0], view[1]], view[2]);
+  if (view.length === 3 && view.every(Number.isFinite)) map.setView([view[0], view[1]], view[2], { animate: false });
   const y = +p.get('year');
   if (y >= FIRST_YEAR && y <= THIS_YEAR) timeline.setYear(y);
   return p.has('layers') ? p.get('layers').split(',').filter(id => layerById(id)) : null;
@@ -884,9 +902,12 @@ document.addEventListener('keydown', e => {
 
 // A shared link opens as it was saved. Otherwise the railways and the wrecks play from the beginning.
 const shared = readHash();
-for (const id of shared || ['railway', 'wrecks']) { const d = layerById(id); d.box.checked = true; toggle(d); }
+// A link to the whole Water theme opens on a phone as the phone's own version of it
+const whole = shared && small() && THEMES.find(t => t.phone && [...shared].sort().join() === [...t.layers].sort().join());
+for (const id of (whole ? whole.phone : shared) || ['railway', 'wrecks']) { const d = layerById(id); d.box.checked = true; toggle(d); }
 hashReady = true;
 markTheme();
+if (small() && shared && (whole || !/view=/.test(location.hash))) { goHome(false); document.fonts?.ready.then(() => goHome(false)); }   // again once the words have their real height
 if (!shared) {
   if (timeline.calm) timeline.setYear(1917);
   else { timeline.setYear(FIRST_YEAR); setTimeout(() => { if (!timeline.playing && timeline.year() === FIRST_YEAR && !document.body.classList.contains('town')) timeline.play(); }, 1100); }
