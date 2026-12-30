@@ -12,12 +12,15 @@
 <meta property="og:url" content="https://philipburtenshaw.com/aviation/irish_atc_simulator.html">
 <meta property="og:image" content="https://philipburtenshaw.com/portfolio/img/atc.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#050d05;--panel:#091409;--border:#122012;--glow:#00ff41;--mid:#00a02a;
   --dim:#1a3a1a;--txt:#c8dec8;--txt2:#86b586;--txt3:#6f9c6f;
   --amber:#ffb300;--red:#ef5350;--cyan:#00e5ff;--purple:#ce93d8;--orange:#ff8a65;
-  --font:'Courier New',monospace;
+  --font:'B612 Mono','Courier New',monospace; /* B612 is the typeface Airbus had drawn for cockpit screens */
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:12px;
@@ -195,9 +198,52 @@ select.ci{padding:3px 4px}
 #end-score{font-size:44px;line-height:1.2;color:var(--amber)}
 #end-box .cb{padding:9px 14px;margin:12px 8px 0 0;font-size:12px}
 @media (max-width:760px){.apt-tab{padding:7px 10px}.cb{padding:9px 12px}.ci{font-size:16px;padding:6px}input[type=range]::-webkit-slider-thumb{width:20px;height:20px}#ctrl{order:-1;border-bottom:1px solid var(--border)}}
+
+/* THE OPENING: the radar fills the screen, two aircraft need the visitor, and the console waits until they have been sorted out */
+body.intro{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+body.intro #hdr,body.intro #sidebar,body.intro #sb,body:not(.intro) #intro{display:none}
+body.intro #radar-wrap{flex:1;height:auto;min-height:0;border:0}
+#intro{position:absolute;inset:0;z-index:30;pointer-events:none;font-family:'B612',Verdana,sans-serif;color:#e4f5e6;transition:opacity .45s;
+  background:linear-gradient(90deg,rgba(4,12,4,.9),rgba(4,12,4,.55) 34%,rgba(4,12,4,0) 52%)}
+#intro.out{opacity:0}
+#intro a,#intro button{pointer-events:auto}
+#in-bar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(3vw,18px);font-size:14px}
+#in-bar a,#in-bar button{display:inline-flex;align-items:center;min-height:44px;padding:0;background:none;border:0;color:#a9d3af;font:inherit;text-decoration:none;cursor:pointer}
+#in-bar a:hover,#in-bar button:hover{color:#fff}
+#in-bar span{color:#e4f5e6}
+#in-say{position:absolute;left:max(3vw,18px);top:50%;transform:translateY(-56%);width:min(38vw,470px)}
+#in-say h1{font-size:clamp(38px,5.1vw,70px);line-height:1.02;letter-spacing:-.025em;font-weight:700;text-wrap:balance;font-variant-numeric:tabular-nums}
+#in-say p{margin-top:18px;font-size:clamp(16px,1.35vw,19px);line-height:1.5;color:#c4dfc8;text-wrap:pretty}
+#in-do{margin-top:26px}
+#in-do>div[hidden]{display:none}
+#in-do .q{display:block;margin-bottom:10px;font-size:16px;color:#ffc94d}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick button,#in-start{min-height:60px;padding:9px 14px;border:0;border-radius:4px;background:#ffb300;color:#1b1200;font:700 18px/1.2 'B612',Verdana,sans-serif;text-align:left;cursor:pointer}
+.pick small{display:block;margin-top:3px;font-size:13px;font-weight:400}
+.pick button:hover{background:#ffcb52}
+#in-start{padding:9px 26px;background:#3dff6e;color:#021205}
+#in-start:hover{background:#9affb4}
+#intro :focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+#in-note[hidden]{display:none}#in-bar button[hidden]{display:inline-flex;visibility:hidden}
+#in-note{position:absolute;right:max(3vw,18px);bottom:12px;font-size:13px;color:#7fae86}
+/* a phone held upright: words at the top, the radar in the middle, the choice under the thumb */
+@media (max-aspect-ratio:1/1){
+  #intro{background:linear-gradient(rgba(4,12,4,.94),rgba(4,12,4,.8) 21%,rgba(4,12,4,0) 36%,rgba(4,12,4,0) 70%,rgba(4,12,4,.92) 84%)}
+  #in-say{position:static;transform:none;width:auto;padding:62px 18px 0}
+  #in-say h1{font-size:clamp(34px,11.2vw,84px)}
+  #in-say p{margin-top:10px;font-size:clamp(16px,2.4vw,22px);line-height:1.42}
+  #in-do{position:absolute;left:18px;right:18px;bottom:max(18px,env(safe-area-inset-bottom));margin:0}
+  #in-start{width:100%;text-align:center}
+  #in-note{left:18px;right:18px;bottom:max(92px,env(safe-area-inset-bottom));text-align:center}
+}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#in-say{top:54px;transform:none;width:44vw}#in-say h1{font-size:32px}#in-say p{margin-top:8px;font-size:15px;line-height:1.35}#in-do{margin-top:12px}#in-do .q{margin-bottom:6px}.pick button,#in-start{min-height:48px;font-size:16px;padding:5px 12px}}
+/* one-tap instructions, the same move the opening teaches */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:7px}
+.quick .cb{padding:6px 2px;letter-spacing:0;white-space:nowrap}
+.quick .cb:disabled{opacity:.38;cursor:default}
 </style>
 </head>
-<body>
+<body class="intro">
 
 <header id="hdr">
   <div id="hdr-left">
@@ -230,7 +276,7 @@ select.ci{padding:3px 4px}
     <details id="help-more"><summary>All the controls</summary>
     <ol>
       <li><b>Pick an aircraft:</b> tap its green arrow on the radar, or its card in the <b>STRIPS</b> list. It turns cyan and its route shows as a dotted line.</li>
-      <li><b>Give instructions</b> in the panel:
+      <li><b>Give instructions</b> in the panel. The quick buttons climb, descend or turn it in one tap. For anything exact:
         <ul>
           <li><b>Heading:</b> type 001–360 and press <b>HDG</b> to turn it.</li>
           <li><b>Altitude:</b> type feet (e.g. 35000) and press <b>ALT</b> to climb or descend. Arrivals hold the level you give until you clear them lower.</li>
@@ -245,7 +291,7 @@ select.ci{padding:3px 4px}
       <li><b>Control time</b> with the <b>Sim ×</b> slider (1–120×); <b>P</b> or <b>PAUSE</b> pauses. Pick lighter or busier skies with <b>Traffic</b>. The sim pauses itself when you switch tabs.</li>
     </ol></details>
     <p><a href="atc-how-it-was-built.html" style="color:var(--cyan)">How this was built →</a></p>
-    <button id="help-close" type="button" onclick="closeHelp()">Start controlling</button>
+    <button id="help-close" type="button" onclick="closeHelp()">Back to the radar</button>
   </div>
 </div>
 
@@ -259,6 +305,18 @@ select.ci{padding:3px 4px}
     <canvas id="rc" role="img" aria-label="Radar picture of aircraft over Ireland. The same aircraft are listed under Strips."></canvas>
     <div id="alert" role="status"></div>
     <div id="tip"></div>
+    <div id="intro">
+      <div id="in-bar"><a href="../portfolio/more.html#irish-atc-simulator">← Portfolio</a><span>Irish ATC Simulator</span><button type="button" id="in-skip">Skip</button></div>
+      <div id="in-say">
+        <h1 id="in-big">Keep them apart</h1>
+        <p id="in-text" aria-live="polite">You’re on radar over Ireland. Two aircraft are at 24,000 ft and heading for the same spot.</p>
+        <div id="in-do">
+          <div id="in-ask"><span class="q">Which one goes up?</span><div class="pick"><button type="button" data-i="0"></button><button type="button" data-i="1"></button></div></div>
+          <div id="in-go" hidden><button type="button" id="in-start">Start my shift</button></div>
+        </div>
+      </div>
+      <div id="in-note" hidden>Heights are stretched so you can see them.</div>
+    </div>
   </div>
 
   <div id="sidebar">
@@ -288,6 +346,7 @@ select.ci{padding:3px 4px}
 
     <div id="ctrl">
       <div class="ptitle">ATC Instructions — <span id="ctrl-cs" style="color:var(--cyan)">none selected</span></div>
+      <div class="quick"><button class="cb" type="button" onclick="nudge('ai',2000)" title="Climb 2,000 ft">▲ 2,000</button><button class="cb" type="button" onclick="nudge('ai',-2000)" title="Descend 2,000 ft">▼ 2,000</button><button class="cb" type="button" onclick="nudge('hi',-30)" title="Turn 30° left">↶ 30°</button><button class="cb" type="button" onclick="nudge('hi',30)" title="Turn 30° right">↷ 30°</button></div>
       <div class="cr">
         <label class="cl" for="hi">Heading</label>
         <input class="ci" id="hi" type="number" min="1" max="360" placeholder="001–360" style="width:70px;flex:0 0 70px">
@@ -347,7 +406,7 @@ const AIRPORTS = {
   EIDL:{ name:'Donegal',    icao:'EIDL', iata:'CFN', lat:55.0442, lon:-8.3410, rwy:'02/20',   elev:9   },
   EIWF:{ name:'Waterford',  icao:'EIWF', iata:'WAT', lat:52.1872, lon:-7.0870, rwy:'21/03',   elev:119 },
   EIKY:{ name:'Kerry',      icao:'EIKY', iata:'KIR', lat:52.1808, lon:-9.5238, rwy:'26/08',   elev:112 },
-  EINC:{ name:'Connaught',  icao:'EINC', iata:'NOC', lat:53.9103, lon:-8.8186, rwy:'27/09',   elev:205 },
+  EINC:{ name:'Knock',      icao:'EINC', iata:'NOC', lat:53.9103, lon:-8.8186, rwy:'27/09',   elev:205 },
   EIME:{ name:'Casement',   icao:'EIME', iata:'',    lat:53.3017, lon:-6.4514, rwy:'23/05',   elev:319 },
 };
 
@@ -372,6 +431,7 @@ const WP = {
   BURAK:{lat:51.30,lon:-6.80,t:'fix'},
   BAGSO:{lat:52.00,lon:-7.50,t:'fix'},
   SANDY:{lat:52.90,lon:-7.00,t:'vor'},
+  ROSCR:{lat:52.990,lon:-7.863,t:'fix'}, // near Roscrea, on the line from Dublin to Shannon: where the opening happens
   // UK VORs
   BCN:  {lat:51.72,lon:-2.66,t:'vor'},
   BIG:  {lat:51.33,lon:-0.90,t:'vor'},
@@ -407,6 +467,7 @@ const WP = {
   LFPG:{lat:49.009,lon: 2.548,t:'apt'},
   LEMD:{lat:40.472,lon:-3.561,t:'apt'},
   LEBL:{lat:41.297,lon: 2.078,t:'apt'},
+  LEMG:{lat:36.675,lon:-4.499,t:'apt'},
   LIRF:{lat:41.800,lon:12.238,t:'apt'},
   LOWW:{lat:48.110,lon:16.570,t:'apt'},
   EPWA:{lat:52.165,lon:20.967,t:'apt'},
@@ -668,11 +729,12 @@ function setPaused(p){
   const pb=document.getElementById('pause-btn'); if(pb) pb.textContent=p?'RESUME':'PAUSE';
 }
 function togglePause(){ autoPaused=false; setPaused(!PAUSED); }
-// How-to-play guide: opens on a first visit, and from the ? button or the H key
+// How-to-play guide: opens from the ? button or the H key
 let helpWasPaused=false;
 function openHelp(){ helpWasPaused=PAUSED; if(!PAUSED) setPaused(true); document.getElementById('help').hidden=false; document.getElementById('help-close').focus(); }
-function closeHelp(){ document.getElementById('help').hidden=true; try{localStorage.setItem('atc-help-seen','1');}catch(_){} if(!helpWasPaused) setPaused(false); }
+function closeHelp(){ document.getElementById('help').hidden=true; if(!helpWasPaused) setPaused(false); }
 document.addEventListener('keydown',e=>{
+  if(INTRO){ if(e.key==='Escape') beginShift(); return; }   // the opening has its own buttons
   const h=document.getElementById('help');
   if(!document.getElementById('end').hidden) return;
   if(h&&!h.hidden&&(e.key==='Escape'||e.key==='Enter')){ e.preventDefault(); closeHelp(); return; }
@@ -776,8 +838,8 @@ function spawnBalanced(fresh){
 const isArrival=ac=>!!AIRPORTS[ac.dest];
 
 let respawnQueue=0;
-function initFleet(){
-  for(let i=0;i<TRAFFIC;i++){
+function initFleet(n=TRAFFIC){
+  for(let i=0;i<n;i++){
     const ac=spawnBalanced(false);
     if(ac) fleet.push(ac);
   }
@@ -901,16 +963,16 @@ function draw(ts){
     } else if(wp.t==='apt'){
       ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.stroke();
       ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x,y+5);ctx.stroke();
-      ctx.font='10px Courier New';ctx.fillStyle='#4c8a52';ctx.textAlign='left';
+      ctx.font='10px "B612 Mono","Courier New",monospace';ctx.fillStyle='#4c8a52';ctx.textAlign='left';
       ctx.fillText(name,x+6,y+4);
     } else if(wp.t==='vor'){
       ctx.beginPath();
       for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.lineTo(x+4*Math.cos(a),y+4*Math.sin(a));}
       ctx.closePath();ctx.stroke();
-      ctx.font='9px Courier New';ctx.fillText(name,x+5,y+3);
+      ctx.font='9px "B612 Mono","Courier New",monospace';ctx.fillText(name,x+5,y+3);
     } else {
       ctx.beginPath();ctx.moveTo(x,y-3.5);ctx.lineTo(x+3,y+2.5);ctx.lineTo(x-3,y+2.5);ctx.closePath();ctx.stroke();
-      ctx.font='9px Courier New';ctx.fillStyle='#2c5a30';ctx.fillText(name,x+4,y+3);
+      ctx.font='9px "B612 Mono","Courier New",monospace';ctx.fillStyle='#2c5a30';ctx.fillText(name,x+4,y+3);
     }
   });
 
@@ -956,10 +1018,10 @@ function draw(ts){
       ctx.strokeStyle=col+'44';ctx.lineWidth=0.7;ctx.stroke();
     }
     ctx.globalAlpha=clear||sel?1:0.45;   // nowhere clear: draw it faintly rather than on top
-    ctx.fillStyle=col;ctx.font=sel?'bold 12px Courier New':'12px Courier New';
+    ctx.fillStyle=col;ctx.font=sel?'bold 12px "B612 Mono","Courier New",monospace':'12px "B612 Mono","Courier New",monospace';
     ctx.textAlign='left';
     ctx.fillText(ac.callsign,lx,ly+10);
-    ctx.font='11px Courier New';ctx.fillStyle=col+'cc';
+    ctx.font='11px "B612 Mono","Courier New",monospace';ctx.fillStyle=col+'cc';
     ctx.fillText(`${fl} ${spd2}`,lx,ly+21);
     ctx.globalAlpha=1;
     // Route line (sel only)
@@ -983,7 +1045,7 @@ function draw(ts){
   Object.values(AIRPORTS).forEach(ap=>{
     if(!inView(ap.lat,ap.lon)) return;
     const {x,y}=ll2xy(ap.lat,ap.lon);
-    ctx.fillStyle='#8fd49a';ctx.font='11px Courier New';ctx.textAlign='center';
+    ctx.fillStyle='#8fd49a';ctx.font='11px "B612 Mono","Courier New",monospace';ctx.textAlign='center';
     ctx.fillText(ap.name,x,ap.icao==='EIME'?y+17:y-10);
   });
 }
@@ -1101,7 +1163,7 @@ function newShift(){
   game={pts:0,landed:0,cleared:0,losses:0,left:SHIFT_LEN,over:false};
   conflicts.clear(); fleet=[]; respawnQueue=0; selectedCS=null; SIM_TIME=7*3600;
   document.getElementById('sb-sel').textContent='—';document.getElementById('ctrl-cs').textContent='none selected';
-  initFleet(); updateScore(); updateStrips(); updateInfoPanel(); updateStats(); updateClock();
+  initFleet(); fairStart(); updateScore(); updateStrips(); updateInfoPanel(); updateStats(); updateClock();
   addComm('sys','SYSTEM',`New shift: ${fleet.length} aircraft.`);
   setPaused(false); lastTs=null;
 }
@@ -1160,6 +1222,7 @@ function updateStrips(){
 }
 
 function updateInfoPanel(){
+  document.querySelectorAll('.quick .cb').forEach(b=>b.disabled=!selectedCS);
   const ip=document.getElementById('info-panel');
   const wp=document.getElementById('wp-panel');
   if(!selectedCS){
@@ -1281,6 +1344,12 @@ function issueAlt(){
   addComm('atc','SHANNON CTR',`${ac.callsign}, ${v>ac.alt?'climb':'descend'} FL${fl.toString().padStart(3,'0')}.`);
   setTimeout(()=>{ac.targetAlt=v;ac.atcAlt=v;markTouched(ac);addComm('pilot',ac.callsign,`FL${fl.toString().padStart(3,'0')}, ${ac.callsign}.`);},900);
 }
+// One tap: 2,000 ft up or down, or 30° left or right, from what the aircraft is doing or was last told
+function nudge(id,by){
+  const ac=getSelAC();if(!ac)return;
+  const v=id==='ai'? Math.max(1000,Math.min(41000,(ac.atcAlt??Math.round(ac.alt/1000)*1000)+by)) : (Math.round(ac.atcHdg??ac.hdg)+by+719)%360+1;
+  document.getElementById(id).value=v; id==='ai'?issueAlt():issueHdg();
+}
 function issueSpd(){
   const ac=getSelAC();if(!ac)return;
   const v=parseInt(document.getElementById('si').value);
@@ -1339,6 +1408,7 @@ function pickAt(mx,my){
   return hit;
 }
 canvas.addEventListener('mousemove',e=>{
+  if(INTRO) return;
   const r=canvas.getBoundingClientRect();
   const mx=e.clientX-r.left,my=e.clientY-r.top;
   const hit=pickAt(mx,my);
@@ -1351,6 +1421,7 @@ canvas.addEventListener('mousemove',e=>{
 canvas.addEventListener('click',e=>{
   const r=canvas.getBoundingClientRect();
   const mx=e.clientX-r.left,my=e.clientY-r.top;
+  if(INTRO){ tapIntro(mx,my); return; }
   const hit=pickAt(mx,my);
   if(hit) selectAC(hit.callsign);
   else{selectedCS=null;document.getElementById('sb-sel').textContent='—';document.getElementById('ctrl-cs').textContent='none selected';updateInfoPanel();}
@@ -1410,7 +1481,7 @@ function resize(){
   canvas.width=W*DPR;canvas.height=H*DPR;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   VIEW=fitView(VIEWS[focusFilter]||VIEWS.ALL);
-  if(PAUSED&&fleet.length) draw(lastDrawTs); // resizing clears the canvas: repaint last frame
+  if(PAUSED&&fleet.length&&!INTRO) draw(lastDrawTs); // resizing clears the canvas: repaint last frame
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1421,6 +1492,7 @@ function loop(ts){
   if(!lastTs) lastTs=ts;
   const dtReal=Math.min((ts-lastTs)/1000,.1);
   lastTs=ts;
+  if(INTRO){ introFrame(ts,dtReal); rafId=requestAnimationFrame(loop); return; }
   const dtSim=dtReal*SIM_SPEED;
   SIM_TIME+=dtSim;
   if(SIM_TIME>=86400) SIM_TIME-=86400;
@@ -1470,12 +1542,187 @@ function loop(ts){
 }
 
 // ═══════════════════════════════════════════════════════════
+// THE OPENING
+// Two aircraft at the same height meet over Roscrea. The visitor sends one up, the radar tips over to
+// show the height between them, and then the shift begins. Same aircraft and same clock as the game.
+// ═══════════════════════════════════════════════════════════
+const MEET=WP.ROSCR, LEVEL=24000, CLIMB=2000;
+const $=id=>document.getElementById(id);
+let INTRO=null;
+const clamp01=v=>Math.max(0,Math.min(1,v)), smooth=v=>(v=clamp01(v),v*v*(3-2*v)), mix=(a,b,t)=>a+(b-a)*t;
+const feet=n=>Math.round(n).toLocaleString('en-IE')+' ft';
+// An aircraft on the straight line from its airport to the meeting point, t seconds before it gets there
+function onCourse(cfg,t){
+  const o=WP[cfg.route[0]], k=Math.cos(MEET.lat*Math.PI/180), dx=(MEET.lon-o.lon)*k, dy=MEET.lat-o.lat, n=Math.hypot(dx,dy);
+  const at=s=>({lat:MEET.lat-dy/n*cfg.spd*s*DEG_PER_KT_PER_SEC, lon:MEET.lon-dx/n*cfg.spd*s*DEG_PER_KT_PER_SEC/k});
+  const ac=new Aircraft({...cfg,...at(t),hdg:(Math.atan2(dx,dy)*180/Math.PI+360)%360,alt:LEVEL,targetAlt:LEVEL,origin:cfg.route[0],dest:cfg.route[cfg.route.length-1],homeAirport:cfg.route[0]});
+  ac.atcAlt=LEVEL; for(let i=10;i>0;i--) ac.trail.push(at(t+i*12));
+  return ac;
+}
+function startIntro(){
+  const pair=[
+    onCourse({callsign:'EIN192',actype:'A321',airline:'Aer Lingus',spd:410,targetSpd:410,route:['EIDW','ROSCR','EINN','KJFK']},240),
+    onCourse({callsign:'RYR924',actype:'B738',airline:'Ryanair',spd:410,targetSpd:410,route:['EINC','ROSCR','BURAK','TAKAS','TOLNA','AMVAR','LEMG']},240)];
+  callsignCounters.EIN=192;
+  // Nobody else near the two of them: this is about one decision
+  const near=(ac,s)=>{ const r=ac.hdg*Math.PI/180, d=ac.spd*s*DEG_PER_KT_PER_SEC, k=Math.cos(ac.lat*Math.PI/180); return Math.hypot(ac.lat+Math.cos(r)*d-MEET.lat,(ac.lon+Math.sin(r)*d/k-MEET.lon)*k)*60<34; };
+  const quiet=ac=>![0,80,160,240,320].some(s=>near(ac,s));
+  initFleet(TRAFFIC-2);
+  for(let i=0;i<60;i++) fleet.forEach(ac=>ac.advance(2));      // two minutes of history, so every blip has a trail
+  fleet=fleet.filter(quiet);
+  for(let i=0;i<60&&fleet.length<TRAFFIC-2;i++){ const ac=spawnBalanced(false); if(ac&&quiet(ac)) fleet.push(ac); }
+  fleet.push(...pair);
+  INTRO={pair,stage:'ask',t:0,since:0,up:null,gap:0,ex:1,hot:-1,cam:null,at:[]};
+  document.body.classList.add('intro');
+  const names=[['EIN192','Dublin to New York'],['RYR924','Knock to Málaga']];
+  document.querySelectorAll('.pick button').forEach((b,i)=>{ b.innerHTML=`${names[i][0]}<small>${names[i][1]}</small>`; b.onclick=()=>sendUp(i); b.onpointerenter=b.onfocus=()=>{ if(INTRO) INTRO.hot=i; }; b.onpointerleave=b.onblur=()=>{ if(INTRO) INTRO.hot=-1; }; });
+  $('in-skip').onclick=()=>beginShift(); $('in-start').onclick=()=>beginShift();
+}
+// Seconds until the two are nearest, seconds until they are too close, and how far apart they are now (nm)
+function meeting([a,b]){
+  const k=Math.cos(a.lat*Math.PI/180)*60, v=ac=>{ const r=ac.hdg*Math.PI/180; return [Math.sin(r)*ac.spd/3600,Math.cos(r)*ac.spd/3600]; };
+  const x=(b.lon-a.lon)*k, y=(b.lat-a.lat)*60, [ax,ay]=v(a), [bx,by]=v(b), p=bx-ax, q=by-ay, n=p*p+q*q, t=-(x*p+y*q)/n;
+  const least=Math.hypot(x+p*t,y+q*t);
+  return {nearest:t, close:Math.max(0,t-Math.sqrt(Math.max(0,SEP_NM*SEP_NM-least*least)/n)), apart:Math.hypot(x,y)};
+}
+const READBACK=['“Climbing to flight level two six zero, Shamrock one nine two.”','“Climbing to flight level two six zero, Ryanair nine two four.”'];
+function sendUp(i){
+  const I=INTRO; if(!I||I.stage!=='ask') return;
+  I.stage='climb'; I.since=I.t; I.up=i; I.hot=-1; I.rate=Math.max(5,meeting(I.pair).nearest/8);   // they pass about eight seconds from now
+  $('in-ask').hidden=true; $('in-note').hidden=false; $('in-text').textContent=READBACK[i];
+  addComm('atc','SHANNON CTR',`${I.pair[i].callsign}, climb FL260.`); addComm('pilot',I.pair[i].callsign,`FL260, ${I.pair[i].callsign}.`);
+}
+// Tapping the aircraft itself works too
+function tapIntro(x,y){ const d=INTRO.at.map(p=>Math.hypot(p[0]-x,p[1]-y)), i=d[1]<d[0]?1:0; if(d[i]<60) sendUp(i); }
+// Nobody starts a shift with a problem they had no time to fix: swap out any aircraft already on a warning
+function fairStart(keep=[]){
+  for(let i=0;i<fleet.length;i++) for(let j=fleet.length-1;j>i;j--){
+    const a=fleet[i], b=fleet[j]; if(!controlled(a)||!controlled(b)||!pairRisk(a,b)||(keep.includes(a)&&keep.includes(b))) continue;
+    fleet.splice(keep.includes(b)?i:j,1); respawnQueue++; if(keep.includes(b)){ i--; break; }
+  }
+}
+function beginShift(){
+  const I=INTRO; if(!I||I.stage==='out') return;
+  const saved=I.stage==='done'||I.stage==='climb';
+  I.stage='out'; I.since=I.t; $('intro').classList.add('out');
+  setTimeout(()=>{
+    I.pair.forEach((ac,i)=>{ if(saved){ ac.atcAlt=null; ac.targetAlt=i?36000:35000; } });   // on their way again; if skipped, they are still your problem
+    INTRO=null; document.body.classList.remove('intro'); resize(); lastTs=null;
+    game={pts:0,landed:0,cleared:0,losses:0,left:SHIFT_LEN,over:false}; fairStart(I.pair);
+    if(saved){ game.cleared=1; game.pts=PTS.clear; }
+    updateScore(); updateStrips(); updateStats(); updateClock(); scrollTo(0,0);
+    $('help-btn').focus({preventScroll:true});
+  },RM_MQ.matches?0:850);
+}
+// Where the camera wants to be: s = pixels per nautical mile, tip = how far the radar has tipped over
+function shot(I){
+  const tall=W/H<1, low=!tall&&H<=480, all=tall?Math.min(W/212,H*.6/262):Math.min(W*.6/215,H*.9/268);
+  const fx=tall?W*.5:W*.69, base={lat:MEET.lat,lon:MEET.lon,x:fx,y:tall?H*.56:H*.53,tip:0,turn:0};
+  if(I.stage==='ask') return I.t<1.7&&!RM_MQ.matches?{...base,lat:53.45,lon:-7.95,s:all}:{...base,lat:MEET.lat+.12,s:all*(tall?1.5:1.35)};
+  if(I.stage==='climb') return {...base,s:mix(all*1.6,tall?7.6:low?7:10.5,smooth((I.t-I.since)/6.5)),tip:1.02,turn:-.42*smooth((I.t-I.since)/9),y:tall?H*.63:H*.66};
+  if(I.stage==='done') return {...base,lat:53.3,lon:-7.9,s:all*(tall?1.12:1.02),tip:.9,turn:-.42+Math.sin((I.t-I.since)*.12)*.3,y:tall?H*.58:H*.56};
+  return {...base,lat:53.45,lon:-7.95,s:all,x:mix(fx,W/2,.5)};
+}
+function introFrame(ts,dtReal){
+  const I=INTRO, a=I.pair[0]; I.t+=dtReal; const run=I.t-I.since;
+  let m=meeting(I.pair), rate=10;
+  if(I.stage==='ask') rate=10*clamp01((m.nearest-78)/45);                // slows down and waits: nobody loses the opening by reading it
+  if(I.stage==='climb') rate=mix(I.rate,3,smooth((run-8.6)/1.4));
+  if(I.stage==='done') rate=6;
+  const dt=dtReal*rate, n=Math.max(1,Math.ceil(dt/2)); SIM_TIME+=dt;
+  for(let i=0;i<n;i++) fleet.forEach(ac=>ac.advance(dt/n));
+  if(I.up!==null){
+    I.gap=CLIMB*smooth(run/5); if(I.stage!=='climb') I.gap=CLIMB;
+    const up=I.pair[I.up]; if(I.stage==='climb'){ up.alt=LEVEL+I.gap; up.atcAlt=up.targetAlt=LEVEL+CLIMB; }
+  }
+  if(I.stage==='climb'){
+    $('in-big').textContent=`${(Math.round(I.gap/20)*20).toLocaleString('en-IE')} ft apart`;
+    if(run>3.2&&!I.rule){ I.rule=true; $('in-text').textContent='Too close means under 1,000 ft and under 5 nautical miles.'; }
+    if(run>10.2){
+      I.stage='done'; I.since=I.t; $('in-big').textContent=`Now all ${fleet.length}`; $('in-skip').hidden=true;
+      $('in-text').textContent=`They crossed over Roscrea and nobody on board noticed. When two turn amber, pick one and send it up, down or round.`;
+      $('in-go').hidden=false; $('in-start').focus({preventScroll:true});
+    }
+  }
+  if(I.stage==='done') I.ex=Math.max(0,1-run/1.6);
+  const c=shot(I), C=I.cam||(I.cam={...c}), k=RM_MQ.matches?1:1-Math.exp(-dtReal*(I.stage==='out'?5:I.stage==='climb'?2.4:2));
+  for(const q in c) C[q]+=(c[q]-C[q])*k;
+  drawIntro(ts,m);
+}
+const TOWNS=[['Roscrea',52.951,-7.802],['Nenagh',52.862,-8.196],['Thurles',52.682,-7.802],['Portlaoise',53.034,-7.300],['Tullamore',53.274,-7.489],['Athlone',53.423,-7.941],['Ballinasloe',53.331,-8.223],['Limerick',52.664,-8.623],['Kilkenny',52.654,-7.245],['Carlow',52.836,-6.926],['Galway',53.271,-9.057]];
+// An aeroplane seen from above, nose up, one wingspan wide
+const PLANE=(h=>[...h,...h.slice(1,-1).reverse().map(([x,y])=>[-x,y])])([[0,-.55],[.04,-.48],[.05,-.2],[.5,.13],[.5,.19],[.05,.07],[.035,.36],[.18,.47],[.18,.52],[0,.47]]);
+function drawIntro(ts,m){
+  const I=INTRO, C=I.cam, tipped=clamp01(C.tip/.9), sT=Math.sin(C.tip), cT=Math.cos(C.tip), sY=Math.sin(C.turn), cY=Math.cos(C.turn), D=Math.max(W,H)*1.25, K=Math.cos(C.lat*Math.PI/180);
+  // Ground pixels (east, south, up) to the screen, with the radar lying back by C.tip
+  const lay=(X,Y,h)=>{ const x=X*cY-Y*sY, y=X*sY+Y*cY, z=Math.min(D*.8,y*sT+h*cT), f=D/(D-z); return [C.x+x*f,C.y+(y*cT-h*sT)*f,f]; };
+  const flat=(lat,lon)=>[(lon-C.lon)*K*60*C.s,(C.lat-lat)*60*C.s];
+  const put=(lat,lon,h=0)=>lay(...flat(lat,lon),h);
+  const line=pts=>{ ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); };
+  ctx.globalAlpha=1; ctx.setLineDash([]); ctx.fillStyle='#040c04'; ctx.fillRect(0,0,W,H);
+  // Land
+  ctx.beginPath(); for(const ring of LAND){ const pts=ring.map(v=>put(v[0],v[1])), n=pts.length, half=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2], s=half(pts[n-1],pts[0]); ctx.moveTo(...s); pts.forEach((p,i)=>ctx.quadraticCurveTo(p[0],p[1],...half(p,pts[(i+1)%n]))); ctx.closePath(); }   // curved through the midpoints, so the coast stays smooth up close
+  ctx.fillStyle='#0b2110'; ctx.fill(); ctx.strokeStyle='#3f9450'; ctx.lineWidth=1.2; ctx.stroke();
+  // Grid: gives the tipped radar its floor
+  if(tipped>.02){ ctx.globalAlpha=tipped*.5; ctx.strokeStyle='#1d5a2b'; ctx.lineWidth=.8; for(let la=49.5;la<=57.5;la+=.5) line([-13,-10,-8,-6,-2].map(lo=>put(la,lo))),ctx.stroke(); for(let lo=-13;lo<=-2;lo++) line([49.5,51,53,55,57.5].map(la=>put(la,lo))),ctx.stroke(); }
+  // The sweep: a fast first turn lights the picture, then it keeps going round
+  const first=RM_MQ.matches?1:clamp01(I.t/1.5);
+  if(!RM_MQ.matches&&tipped<.98){
+    ctx.globalAlpha=1-tipped; const ang=-Math.PI/2+(I.t<1.5?first*Math.PI*2:(I.t-1.5)*1.05), g=ctx.createConicGradient(ang,C.x,C.y);
+    g.addColorStop(0,'rgba(0,255,65,0)'); g.addColorStop(.86,'rgba(0,255,65,0)'); g.addColorStop(1,'rgba(0,255,65,.2)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+  const lit=(x,y)=>{ if(first>=1) return 1; const a=(Math.atan2(x-C.x,C.y-y)+Math.PI*2)%(Math.PI*2); return clamp01((first*Math.PI*2-a)*3); };
+  // Airports
+  const F=(px,b)=>`${b?'bold ':''}${px}px "B612 Mono","Courier New",monospace`;
+  const S=(px,b)=>`${b?'bold ':''}${px}px B612,Verdana,sans-serif`;
+  const halo=(s,x,y,col)=>{ ctx.lineWidth=4; ctx.lineJoin='round'; ctx.strokeStyle='rgba(4,12,4,.85)'; ctx.strokeText(s,x,y); ctx.fillStyle=col; ctx.fillText(s,x,y); };
+  ctx.textAlign='center'; ctx.font=F(12);
+  for(const ap of Object.values(AIRPORTS)){ if(ap.icao==='EIME') continue; const p=put(ap.lat,ap.lon); ctx.globalAlpha=lit(p[0],p[1])*.9; ctx.strokeStyle='#8fd49a'; ctx.lineWidth=1.2; ctx.strokeRect(p[0]-3,p[1]-3,6,6); halo(ap.name,p[0],p[1]-10,'#8fd49a'); }
+  const near=clamp01((C.s-4.4)/2)*tipped;
+  if(near>0){ ctx.font=F(12); for(const [n,la,lo] of TOWNS){ const p=put(la,lo); ctx.globalAlpha=near*(n==='Roscrea'?.95:.6); ctx.fillStyle='#8fd49a'; ctx.beginPath(); ctx.arc(p[0],p[1],2,0,7); ctx.fill(); halo(n,p[0],p[1]+15,'#8fd49a'); } }
+  // Height on screen: everyone rides on a stalk, and the gap between the two is stretched so it can be seen
+  const rise=ac=>(ac.alt/1000*1.35+(I.pair.includes(ac)?I.ex*(26+(ac.alt-LEVEL)/1000*38):0))*tipped;
+  const blip=(ac,col,size,alpha)=>{
+    const h=rise(ac), g=flat(ac.lat,ac.lon), p=lay(...g,h), q=lay(...g,0); alpha*=lit(q[0],q[1]);
+    ctx.globalAlpha=alpha*.55; ctx.strokeStyle=col; ctx.lineWidth=1.4;
+    ac.trail.forEach((t,i)=>{ const s=put(t.lat,t.lon,h); ctx.globalAlpha=alpha*.5*(i+1)/ac.trail.length; ctx.fillStyle=col; ctx.fillRect(s[0]-1.2,s[1]-1.2,2.4,2.4); });
+    if(tipped>.05){ ctx.globalAlpha=alpha*.6*tipped; line([q,p]); ctx.stroke(); ctx.beginPath(); ctx.ellipse(q[0],q[1],4,4*cT+1,0,0,7); ctx.fillStyle=col; ctx.fill(); }
+    const r=ac.hdg*Math.PI/180, turn=([x,y],z)=>[g[0]+(x*Math.cos(r)-y*Math.sin(r))*z,g[1]+(x*Math.sin(r)+y*Math.cos(r))*z], show=smooth((tipped-.15)/.5);
+    if(show<1){ ctx.globalAlpha=alpha*(1-show); line([[0,-8],[4.8,6],[0,2.8],[-4.8,6]].map(v=>lay(...turn(v,size),h))); ctx.closePath(); ctx.fillStyle=col; ctx.fill(); }
+    if(show>0){ ctx.globalAlpha=alpha*show; line(PLANE.map(v=>lay(...turn(v,size*27),h))); ctx.closePath(); ctx.fillStyle=col; ctx.fill(); ctx.strokeStyle='#040c04'; ctx.lineWidth=1; ctx.stroke(); }
+    ctx.globalAlpha=alpha; return p;
+  };
+  const crowd=I.stage==='climb'?.22:I.stage==='ask'?.5:mix(.22,.95,clamp01((I.t-I.since)/1.2));
+  for(const ac of fleet) if(!I.pair.includes(ac)) blip(ac,'#36e060',.92,crowd);
+  // The two that matter
+  const safe=I.gap>=SEP_FT, warn=I.stage==='ask'?smooth((I.t-1.4)/.5):1, beat=RM_MQ.matches?1:.72+.28*Math.sin(I.t*5);
+  if(I.stage==='ask'&&warn>0){
+    const x=put(MEET.lat,MEET.lon); ctx.strokeStyle='#ffb300'; ctx.lineWidth=1.6; ctx.setLineDash([3,6]); ctx.globalAlpha=warn*.9;
+    for(const ac of I.pair){ line([put(ac.lat,ac.lon),x]); ctx.stroke(); } ctx.setLineDash([]);
+    ctx.globalAlpha=warn*beat; ctx.lineWidth=2.4; line([[x[0]-7,x[1]-7],[x[0]+7,x[1]+7]]); ctx.stroke(); line([[x[0]+7,x[1]-7],[x[0]-7,x[1]+7]]); ctx.stroke();
+    const s=Math.ceil(m.close), t=`too close in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; ctx.globalAlpha=warn; ctx.font=S(15,1); ctx.textAlign='left'; halo(t,x[0]-8,x[1]+27,'#ffc94d');
+  }
+  const order=[...I.pair].sort((a,b)=>a.alt-b.alt);
+  order.forEach(ac=>{
+    const i=I.pair.indexOf(ac), chosen=I.up===i&&I.stage==='climb', col=I.stage==='done'||I.stage==='out'?'#36e060':chosen?'#00e5ff':safe?'#36e060':warn>.5?'#ffb300':'#36e060';
+    const p=blip(ac,col,I.stage==='done'?mix(.92,2.5,I.ex):1.5+tipped*(I.stage==='climb'?1:0),1); I.at[i]=p;
+    if(I.stage==='ask'&&warn>0){ ctx.globalAlpha=warn*(I.hot===i?1:beat); ctx.strokeStyle=col; ctx.lineWidth=I.hot===i?3:1.6; ctx.beginPath(); ctx.arc(p[0],p[1],I.hot===i?21:17,0,7); ctx.stroke(); }
+    if(I.stage==='out'||(I.stage==='done'&&I.ex<=0)) return;
+    ctx.globalAlpha=(I.stage==='done'?I.ex:1)*(I.stage==='ask'?Math.max(.0,warn):1);
+    // On the flat radar the labels sit outside the pair; once it tips, the higher one is labelled above and the lower one beside
+    const ask=I.stage==='ask', low=!ask&&I.up!==i, x=p[0]+(ask?(i?-27:27):low?-38:0), y=p[1]+(ask?(i?-6:-2):low?6:-46); ctx.textAlign=ask?(i?'right':'left'):low?'right':'center';
+    ctx.font=S(16,1); halo(ac.callsign,x,y,'#fff'); ctx.font=S(14); halo(feet(Math.round(ac.alt/20)*20),x,y+17,col);
+  });
+  ctx.globalAlpha=1;
+}
+
+// ═══════════════════════════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════════════════════════
 ctx=canvas.getContext('2d');
+startIntro();
 resize();
-window.addEventListener('resize',resize);
-initFleet();
+window.addEventListener('resize',()=>{ resize(); if(INTRO) INTRO.cam=null; });
 updateClock();
 updateStats();
 
@@ -1484,9 +1731,6 @@ addComm('sys','SYSTEM',`Fleet: ${fleet.length} aircraft.`);
 addComm('atc','SHANNON CTR','All stations, Shannon Control active on 131.150. QNH 1013.');
 
 rafId=requestAnimationFrame(loop);
-// First visit: show the how-to-play guide
-let helpSeen=false; try{ helpSeen=localStorage.getItem('atc-help-seen')==='1'; }catch(_){}
-if(!helpSeen) openHelp();
 </script>
 </body>
 </html>

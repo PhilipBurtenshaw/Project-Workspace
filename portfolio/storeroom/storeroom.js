@@ -1,7 +1,7 @@
 // The storeroom: five crates, a crane, and one laser line.
 // Names, words and links come from the plain list in the page. The falls were worked out beforehand (falls-*.js).
 import * as T from './three.min.js';
-import { NAMES, SIZES, haul, PULL } from './crates.js?v=3';
+import { NAMES, SIZES, haul, PULL } from './crates.js?v=4';
 import { EXHIBITS, LININGS } from './exhibits.js?v=3';
 
 const $ = id => document.getElementById(id), root = document.documentElement, stage = $('stage'), canvas = $('room');
