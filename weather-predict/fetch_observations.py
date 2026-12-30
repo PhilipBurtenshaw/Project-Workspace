@@ -1,6 +1,6 @@
 """
-Fetch recent hourly observations for Dublin Airport (the ground truth the model learns
-from) and merge them into data/observations/dublin_airport.csv.
+Fetch recent hourly observations for Casement Aerodrome (3 km from Saggart) and Dublin Airport,
+and merge each into its own file in data/observations/.
 
 The API only serves "today" and "yesterday", so run this at least once a day
 (collect.py runs it every time it fetches a forecast). Rows are de-duplicated by
@@ -19,10 +19,10 @@ import requests
 
 from zoneinfo import ZoneInfo
 
-from config import MET_EIREANN_OBS_BASE, OBS_STATION, OBS_TIMEZONE, OBS_WIND_TO_MS, OBSERVATIONS_CSV
+from config import MET_EIREANN_OBS_BASE, OBS_STATIONS, OBS_TIMEZONE, OBS_WIND_TO_MS, OBSERVATIONS_CSV, OBSERVATIONS_DIR
 
 FIELDS = ["timestamp", "temperature", "windSpeed", "windGust", "windDirection",
-          "humidity", "pressure", "rainfall"]
+          "humidity", "pressure", "rainfall", "weather"]
 
 
 def num(value):
@@ -55,12 +55,13 @@ def parse_observations(records: list[dict]) -> list[dict]:
             "humidity": num(r.get("humidity")),
             "pressure": num(r.get("pressure")),
             "rainfall": num(r.get("rainfall")),
+            "weather": str(r.get("symbol") or "").strip() or None,   # sky symbol, such as 04d (cloudy) or 01n (clear)
         })
     return rows
 
 
-def fetch_day(day: str) -> list[dict]:
-    resp = requests.get(f"{MET_EIREANN_OBS_BASE}/{OBS_STATION}/{day}", timeout=30)
+def fetch_day(station: str, day: str) -> list[dict]:
+    resp = requests.get(f"{MET_EIREANN_OBS_BASE}/{station}/{day}", timeout=30)
     resp.raise_for_status()
     return parse_observations(resp.json())
 
@@ -84,18 +85,19 @@ def merge_into_csv(new_rows: list[dict], path: str = OBSERVATIONS_CSV) -> int:
 
 
 def main() -> bool:
-    rows, errors = [], 0
-    for day in ("yesterday", "today"):
-        try:
-            rows += fetch_day(day)
-        except (requests.RequestException, ValueError) as e:
-            errors += 1
-            print(f"Failed to fetch {day} observations: {e}", file=sys.stderr)
-    if not rows:
-        return False
-    total = merge_into_csv(rows)
-    print(f"Observations: fetched {len(rows)} rows, {total} stored in {OBSERVATIONS_CSV}")
-    return errors < 2
+    saved = 0
+    for station, filename in OBS_STATIONS.items():      # one station failing doesn't stop the other
+        rows = []
+        for day in ("yesterday", "today"):
+            try:
+                rows += fetch_day(station, day)
+            except (requests.RequestException, ValueError) as e:
+                print(f"Failed to fetch {day} observations for {station}: {e}", file=sys.stderr)
+        if rows:
+            path = os.path.join(OBSERVATIONS_DIR, filename)
+            print(f"Observations: fetched {len(rows)} rows for {station}, {merge_into_csv(rows, path)} stored in {path}")
+            saved += 1
+    return saved > 0
 
 
 if __name__ == "__main__":

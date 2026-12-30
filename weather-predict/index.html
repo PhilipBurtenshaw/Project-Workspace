@@ -1,93 +1,144 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="opening">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Saggart Weather · Philip Burtenshaw</title>
-<meta name="description" content="Met Éireann's forecast for Saggart alongside a machine-learning correction trained on what Dublin Airport actually recorded.">
+<meta name="description" content="Can you beat the weather forecast? Guess what it really was in Saggart at three hours this week, against Met Éireann's forecast, then see the next 48 hours and how a small model is learning the forecast's habits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b1020;--panel:#121a2e;--panel2:#1a2440;--text:#e8eefc;--muted:#9fb0d0;--border:#2b3a5e;--raw:#8fb4ff;--cor:#ffcf5c;--act:#57ffc2;--bad:#ff8a80}
+:root{--bg:#0b1020;--panel:#121a2e;--text:#eef3ff;--muted:#a8b7d4;--border:#2b3a5e;--raw:#8fb4ff;--cor:#ffcf5c;--act:#57ffc2}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif}
-main{max-width:980px;margin:0 auto;padding:28px max(4vw,16px) 56px}
-a{color:#6cb6ff}
-.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:18px}.nav a{text-decoration:none;font-weight:600}
-h1{font-size:clamp(28px,4.5vw,38px);line-height:1.15;margin:0 0 6px}
-.sub{color:var(--muted);margin:0 0 18px;max-width:64ch}
-.status{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin:0 0 18px;font-size:15px}
-.status b{color:var(--cor)}
-.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}
-.now div{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
-.now .k{font-size:12.5px;color:var(--muted)}.now .v{font-size:26px;font-weight:700}.now .v small{font-size:14px;color:var(--muted);font-weight:500}
-section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 18px 12px;margin:0 0 18px}
-section h2{font-size:18px;margin:0 0 2px}section p.note{margin:0 0 8px;color:var(--muted);font-size:14px}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0 6px}
-.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
-svg{width:100%;height:auto;display:block}
-svg text{fill:var(--muted);font-size:11px}
-.grid line{stroke:#24324f}
-.mae{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:6px 0 4px}.mae b{font-size:18px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:600}
-td.num{font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto}
-.how ol{margin:6px 0 10px 20px;padding:0}.how li{margin:4px 0}
-footer{font-size:13px;color:var(--muted);margin-top:24px}
-.empty{color:var(--muted);font-size:14px;padding:18px 0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#8ec5ff}
+/* the sky: the whole screen while you play, then the top of the page */
+#sky{position:relative;height:min(62vh,560px);min-height:400px;overflow:hidden;background:linear-gradient(#22345c,#6d7fa3 62%,#141c18 66%,#0a0f10)}
+#sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sky::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(8,14,30,.62),rgba(8,14,30,.3) 26%,rgba(8,14,30,0) 48%,rgba(8,12,20,0) 60%,rgba(8,12,20,.72))}
+html.opening,html.opening body{overflow:hidden}
+#sky:has(#bars:not([hidden]))::after{background:linear-gradient(rgba(8,14,30,.68),rgba(8,14,30,.5) 40%,rgba(8,12,20,.78) 62%)}
+html.opening #sky{position:fixed;inset:0;height:auto;z-index:10}
+html:not(.opening) #game,html.opening #top{display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+.bar a,.bar button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#e3ebfb;font:inherit;text-decoration:none;cursor:pointer}
+.bar a:hover,.bar button:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.bar b{font-weight:600}
+#game,#top{position:absolute;inset:0;z-index:2;padding:max(8px,env(safe-area-inset-top)) max(4vw,18px) max(18px,env(safe-area-inset-bottom));text-shadow:0 1px 14px rgba(6,12,28,.55)}
+#game{display:flex;flex-direction:column;transition:opacity .4s}#game.out{opacity:0}
+#say{margin-top:clamp(2px,2vh,26px);max-width:760px}
+h1{margin:0;font-size:clamp(38px,6vw,82px);line-height:.98;letter-spacing:-.045em;font-weight:700;font-stretch:88%;text-wrap:balance}
+#say p{margin:12px 0 0;max-width:33em;font-size:clamp(17px,1.5vw,21px);line-height:1.42;text-wrap:pretty}
+#play{margin-top:auto;width:100%;max-width:860px;align-self:center}
+/* the scale: where the forecast was, where you think it was, where it was */
+#scale{position:relative;height:132px;touch-action:pan-y}
+#scale .rail{position:absolute;left:24px;right:24px;top:64px;height:6px;border-radius:3px;background:linear-gradient(90deg,#7fb2ff,#cfe3ff 40%,#ffe2a6 62%,#ff9f6b)}
+#scale .tk{position:absolute;top:78px;transform:translateX(-50%);font-size:14px;color:#dfe8fa;font-variant-numeric:tabular-nums}
+#temp{-webkit-appearance:none;appearance:none;position:absolute;left:0;right:0;top:37px;width:100%;height:60px;margin:0;background:none;cursor:grab;z-index:3}
+#temp:active{cursor:grabbing}#temp:disabled{cursor:default}
+#temp::-webkit-slider-runnable-track{height:60px;background:none}#temp::-moz-range-track{height:60px;background:none}
+#temp::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:60px;border:0;background:none}#temp::-moz-range-thumb{width:48px;height:60px;border:0;border-radius:0;background:none}
+.mk{position:absolute;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+#you{top:42px;width:50px;height:50px;border-radius:50%;background:#fff;color:#0c1730;display:grid;place-items:center;font-size:20px;font-weight:700;letter-spacing:-.03em;text-shadow:none;box-shadow:0 4px 18px rgba(4,10,26,.5);z-index:2}
+#temp:focus-visible~#you{outline:3px solid #8ec5ff;outline-offset:3px}#temp:focus{outline:none}
+#fc{top:6px;font-size:15px}#fc::after,#was::before{content:"";position:absolute;left:50%;width:2px;margin-left:-1px;background:currentColor}
+#fc::after{top:100%;height:34px}
+#was{top:104px;padding:5px 13px;border-radius:999px;background:var(--act);color:#04231a;font-weight:700;font-size:17px;text-shadow:none;opacity:0;transition:opacity .3s .1s}#was::before{bottom:100%;height:36px;background:var(--act)}#was.on{opacity:1}
+#row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;min-height:58px}
+#score{font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums}
+.go{min-height:56px;padding:0 28px;border:0;border-radius:999px;background:#fff;color:#0c1730;font:inherit;font-size:18px;font-weight:700;white-space:nowrap;cursor:pointer}.go:hover{background:#dbe8ff}
+.go.two{background:rgba(255,255,255,.2);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+:focus-visible{outline:3px solid #8ec5ff;outline-offset:3px}
+/* the result: three bars, shorter is better */
+#bars{display:grid;gap:12px}#bars[hidden],#scale[hidden],.go[hidden]{display:none}
+#bars div{display:grid;grid-template-columns:minmax(128px,220px) minmax(0,1fr) 62px;gap:12px;align-items:center;font-size:17px}
+#bars i{display:block;height:14px;border-radius:7px;background:rgba(255,255,255,.22)}#bars i::before{content:"";display:block;height:100%;width:var(--w);min-width:14px;border-radius:7px;background:var(--c)}
+#bars b{font-size:21px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:620px){#bars div{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}#bars i{grid-column:1/-1;order:3}#row{flex-wrap:wrap}#score{flex:1 1 100%}.go{flex:1 1 auto;padding:0 18px}}
+@media(max-height:480px){h1{font-size:30px}#say{margin-top:0}#say p{margin-top:4px;font-size:15px;max-width:60ch}#scale{height:122px;margin-top:-10px}#row{margin-top:0;min-height:48px}.go{min-height:46px;font-size:16px}#bars{gap:5px}#bars div{font-size:15px}}
+/* the page */
+#top{display:flex;flex-direction:column}#top h1{margin-top:auto;font-size:clamp(34px,5vw,60px)}
+#now{margin:10px 0 0;font-size:18px;display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline}#now b{font-size:30px;font-weight:700;letter-spacing:-.03em}
+main{max-width:980px;margin:0 auto;padding:26px max(4vw,18px) 56px}
+#status{margin:0 0 22px;max-width:66ch;font-size:18px;line-height:1.5}#status b{color:var(--cor)}
+section{background:var(--panel);border-radius:14px;padding:18px 18px 14px;margin:0 0 18px}
+section h2{font-size:21px;letter-spacing:-.015em;margin:0 0 3px}.note{margin:0 0 8px;color:var(--muted);font-size:15px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:4px 0 6px}.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}[hidden]{display:none!important}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--muted);font-size:13px}@media(max-width:620px){svg text{font-size:22px}}.grid line{stroke:#24324f}
+.mae{display:flex;gap:4px 22px;flex-wrap:wrap;font-size:15px;margin:8px 0 4px}.mae b{font-size:19px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap}th{color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums}
+.how ol{margin:8px 0 12px 20px;padding:0}.how li{margin:6px 0}
+footer{font-size:14px;color:var(--muted);margin-top:24px}.empty{color:var(--muted);font-size:15px;padding:18px 0}
 </style>
 </head>
 <body>
+<header id="sky">
+  <canvas aria-hidden="true"></canvas>
+  <div id="game">
+    <div class="bar"><a href="../portfolio/more.html#saggart-weather">← Portfolio</a><b>Saggart Weather</b><button type="button" id="skip">Skip</button></div>
+    <div id="say" aria-live="polite"><h1 id="h">Can you beat the forecast?</h1><p id="p">Fetching this week’s readings…</p></div>
+    <div id="play" hidden>
+      <div id="scale"><div class="rail"></div><div id="ticks" aria-hidden="true"></div><div class="mk" id="fc"></div><input id="temp" type="range" step="1" aria-label="Your guess in degrees"><div class="mk" id="you" aria-hidden="true"></div><div class="mk" id="was"></div></div>
+      <div id="bars" hidden></div>
+      <div id="row"><span id="score"></span><button type="button" class="go two" id="again" hidden>Play again</button><button type="button" class="go" id="go">That’s my guess</button></div>
+    </div>
+  </div>
+  <div id="top">
+    <div class="bar"><a href="../portfolio/more.html#saggart-weather">← Portfolio</a><button type="button" id="replay">Beat the forecast</button></div>
+    <h1>Saggart Weather</h1><p id="now"></p>
+  </div>
+</header>
 <main>
-  <div class="nav"><a href="../portfolio/more.html#saggart-weather">← Portfolio</a><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/tree/main/weather-predict">Source code ↗</a></div>
-  <h1>Saggart Weather</h1>
-  <p class="sub">Met Éireann's forecast covers a grid square, not my garden. This page compares that forecast with what the nearest weather station actually recorded, and learns to correct the forecast's habitual mistakes.</p>
-
-  <div class="status" id="status">Loading…</div>
-  <div class="now" id="now"></div>
+  <p id="status">Loading…</p>
 
   <section>
-    <h2>Next 48 hours: temperature</h2>
-    <p class="note" id="fcNote">Met Éireann's forecast for Saggart<span id="fcCorNote"></span>.</p>
-    <div class="legend"><span><i style="background:var(--raw)"></i>Met Éireann forecast</span><span id="lgCor" hidden><i style="background:var(--cor)"></i>Corrected</span></div>
+    <h2>Next 48 hours</h2>
+    <p class="note">Met Éireann’s temperature forecast for Saggart<span id="fcCorNote"></span>.</p>
+    <div class="legend"><span><i style="background:var(--raw)"></i>Met Éireann forecast</span><span id="lgCor" hidden><i style="background:var(--cor)"></i><span id="lgCorT"></span></span></div>
     <div id="fcChart"></div>
   </section>
 
   <section>
-    <h2>How far off was the forecast? Last 7 days</h2>
-    <p class="note">Temperature at Dublin Airport (about 15 km away): what the forecast said 6 to 30 hours ahead, against what was recorded.</p>
-    <div class="legend"><span><i style="background:var(--act)"></i>Recorded</span><span><i style="background:var(--raw)"></i>Forecast</span><span id="lgCor2" hidden><i style="background:var(--cor)"></i>Corrected</span></div>
+    <h2>How far off was it?</h2>
+    <p class="note">What the forecast said 6 to 30 hours ahead, against what <span class="stn"></span> recorded, about <span class="km"></span> km away.</p>
+    <div class="legend"><span><i style="background:var(--act)"></i>Recorded</span><span><i style="background:var(--raw)"></i>Forecast</span><span id="lgCor2" hidden><i style="background:var(--cor)"></i><span id="lgCor2T"></span></span></div>
     <div id="errChart"></div>
     <div class="mae" id="mae"></div>
   </section>
 
   <section>
     <h2>Next 12 hours</h2>
-    <div class="scroll"><table id="tbl"><thead><tr><th>Time</th><th>Temp °C</th><th id="thCor" hidden>Corrected °C</th><th>Wind km/h</th><th>Humidity %</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table id="tbl"><thead><tr><th>Time</th><th>Forecast °C</th><th id="thCor" hidden></th><th>Wind km/h</th><th>Humidity %</th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <section class="how">
     <h2>How it works</h2>
     <ol>
-      <li>A few times a day a scheduled GitHub job fetches Met Éireann's forecast for Saggart and Dublin Airport's latest observations.</li>
-      <li>It pairs each forecast hour with what was actually recorded. The difference is the forecast's error.</li>
-      <li>A LightGBM model learns patterns in that error from the time of day, how far ahead the forecast was, the wind direction and the other forecast values.</li>
-      <li>The model is tested on the most recent period (with a 48-hour gap so neighbouring hours can't flatter the score) and is only used if it beats the raw forecast.</li>
-      <li>The corrected forecast is the raw forecast plus the model's predicted error.</li>
+      <li>A few times a day a scheduled job saves Met Éireann’s forecast for Saggart and the latest readings from <span class="stn"></span>, about <span class="km"></span> km away.</li>
+      <li>It pairs each forecast hour with what was recorded. The difference is how far the forecast missed, and which way.</li>
+      <li><b>The simple fix:</b> average those misses. If the forecast usually runs cold by the same amount, add that amount back.</li>
+      <li><b>The learned fix:</b> a small machine learning model looks for finer habits, such as missing by more at night or in a south wind.</li>
+      <li>Every fix is marked only on days it hasn’t seen, and the learned one appears here only when it beats the plain forecast.</li>
     </ol>
-    <p class="note">Honest caveat: the corrections are learned from Dublin Airport's readings, so they nudge the forecast towards airport conditions. Saggart is higher and further inland, so treat the corrected values as an experiment.</p>
+    <p class="note" id="caveat"></p>
+    <p class="note"><a href="https://github.com/PhilipBurtenshaw/Project-Workspace/tree/main/weather-predict">Source code on GitHub</a></p>
   </section>
-
-  <footer id="credits">Forecast and observations: Met Éireann (CC BY 4.0).</footer>
+  <footer><span id="credits">Forecast and observations: Met Éireann (CC BY 4.0).</span> For weather warnings, always use <a href="https://www.met.ie/warnings">met.ie</a>.</footer>
 </main>
+<script src="../space/data/skyline.js"></script>
+<script src="sky.js?v=1"></script>
 <script>
 (function(){
 'use strict';
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id), root=document.documentElement, RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tz={timeZone:'Europe/Dublin'};
-const fmtHour=t=>new Date(t).toLocaleTimeString('en-IE',{...tz,hour:'2-digit',minute:'2-digit'});
+const tz={timeZone:'Europe/Dublin'}, deg=(v,n=1)=>(v<0?'−':'')+Math.abs(v).toFixed(n).replace(/\.0$/,'')+'°';
 const fmtDay=t=>new Date(t).toLocaleDateString('en-IE',{...tz,weekday:'short',day:'numeric'});
 const fmtFull=t=>new Date(t).toLocaleString('en-IE',{...tz,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const hourOf=t=>+new Date(t).toLocaleString('en-GB',{...tz,hour:'2-digit',hourCycle:'h23'});
+const clock=t=>{const h=hourOf(t);return h===0?'midnight':h===12?'noon':h>12?h-12+'\u00a0pm':h+'\u00a0am';};
+const dayName=t=>new Date(t).toLocaleDateString('en-IE',{...tz,weekday:'long'});
 
 // Simple multi-line chart drawn as SVG at a fixed viewBox (scales to any width)
 function lineChart(el,series,{h=240}={}){
@@ -113,51 +164,102 @@ function lineChart(el,series,{h=240}={}){
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map(s=>s.name).join(', '))} chart">${g}${ticks}${paths}</svg>`;
 }
 
+
+/* ---------- the sky behind everything ---------- */
+const cv=document.querySelector('#sky canvas'); let sky=null; try{sky=Sky.start(cv);}catch(e){console.warn('Live sky unavailable',e);} if(!sky)cv.remove();
+const S={t:Date.now(),w:{cover:.6,rain:0,mist:0},drift:40,move:null}; let last=0,seen=true;
+function scene(t,w){                                          // run the clock from the hour on screen to the next one
+  t=+t; if(RM||!S.set){S.t=t;S.w=w;S.move=null;S.set=1;paint();return;}
+  const day=864e5; let from=S.t; while(t-from>day)from+=day; while(t<=from)from-=day; S.move={from,to:t,w0:S.w,w1:w,at:0};
+}
+function floor(){const H=cv.clientHeight,W=cv.clientWidth;return root.classList.contains('opening')?(H<=480?.34:W<H?.40:.36):.30;}
+function paint(){if(sky)sky.draw(S.t,S.w,S.drift,floor());}
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000||0);
+  if(now-last>=(S.move?0:30)&&seen){ last=now; let rush=0;
+    if(S.move){const m=S.move;m.at+=dt/2.6;const k=Math.min(1,m.at),e=k*k*(3-2*k);S.t=m.from+(m.to-m.from)*e;S.w={};for(const q in m.w1)S.w[q]=m.w0[q]+(m.w1[q]-m.w0[q])*e;rush=Math.sin(Math.PI*k)*22;if(k>=1)S.move=null;}
+    S.drift+=dt*(1+rush); paint(); }
+  requestAnimationFrame(frame);
+}
+if(sky&&!RM){requestAnimationFrame(frame);if(self.IntersectionObserver)new IntersectionObserver(e=>seen=e[e.length-1].isIntersecting).observe($('sky'));}
+addEventListener('resize',paint);
+
+/* ---------- the game: three hours from this week ---------- */
+const G={i:0,rounds:[],you:[],lo:0,hi:10,step:'guess'}; let D=null,NEXT=null;
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length, miss=(k)=>mean(G.rounds.slice(0,G.you.length).map(r=>Math.abs(r[k]-r.actual)));
+function pick(er){                                            // the best-looking sky first, then two more at least five hours apart. Never chosen by how wrong the forecast was
+  const ok=er.filter(e=>e.actual!=null&&e.forecast!=null&&Math.abs(e.actual-Math.round(e.forecast))<=5); if(ok.length<8)return [];
+  const show=e=>{const a=Sky.sun(Date.parse(e.time)).alt,w=Sky.weather(e);return Math.exp(-(((a-2)/7)**2))*(1.15-w.cover)+(a>4?.12:0)+Math.random()*.12;};
+  const out=[ok.slice().sort((a,b)=>show(b)-show(a))[0]], far=(a,b)=>Math.abs(Date.parse(a.time)-Date.parse(b.time))>=5*36e5;
+  for(const e of ok.map(e=>[Math.random(),e]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])){if(out.length===3)break;if(out.every(o=>far(o,e)))out.push(e);} return out.length===3?out:[];
+}
+const at=v=>`calc(24px + (100% - 48px) * ${(v-G.lo)/(G.hi-G.lo)})`;
+function moveYou(){const v=+$('temp').value;$('you').style.left=at(v);$('you').textContent=deg(v,0);$('temp').setAttribute('aria-valuetext',v+' degrees');}
+function ask(){
+  const r=G.rounds[G.i],f=Math.round(r.forecast);G.step='guess';G.lo=f-5;G.hi=f+5;
+  scene(Date.parse(r.time),Sky.weather(r));
+  if(G.i)$('h').textContent=dayName(r.time)+', '+clock(r.time);
+  $('p').innerHTML=(G.i?'':`This is the sky over Saggart on ${esc(dayName(r.time))} at ${clock(r.time)}. `)+`Hours earlier, Met Éireann’s forecast said <b>${deg(r.forecast)}</b>. What was it really?`;
+  $('ticks').innerHTML=Array.from({length:11},(_,k)=>`<span class="tk" style="left:${at(G.lo+k)}">${deg(G.lo+k,0)}</span>`).join('');
+  const t=$('temp');t.min=G.lo;t.max=G.hi;t.value=f;t.disabled=false;moveYou();
+  $('fc').textContent='Forecast '+deg(r.forecast);$('fc').style.left=at(r.forecast);$('was').classList.remove('on');$('was').textContent='';
+  $('go').textContent='That’s my guess';$('score').textContent=G.i?`You ${deg(miss('you'))} out so far, forecast ${deg(miss('forecast'))}`:'Slide to your guess';
+}
+function reveal(){
+  const r=G.rounds[G.i],v=+$('temp').value,a=Math.abs(v-r.actual),b=Math.abs(r.forecast-r.actual);G.step='shown';r.you=v;G.you.push(v);
+  $('temp').disabled=true;$('was').textContent='It was '+deg(r.actual);$('was').style.left=`clamp(56px, ${at(r.actual)}, calc(100% - 56px))`;$('was').classList.add('on');
+  $('h').textContent=a<.05?'Spot on':a.toFixed(1)===b.toFixed(1)?'Level':a<b?'Closer than the forecast':'The forecast was closer';
+  $('p').textContent=`${G.station} recorded ${deg(r.actual)}. You were ${a<.05?'exactly right':deg(a)+' out'}, and the forecast was ${b<.05?'exactly right':deg(b)+' out'}.`;
+  $('score').textContent=`You ${deg(miss('you'))} out so far, forecast ${deg(miss('forecast'))}`;$('go').textContent=G.i<2?'Next hour':'See how you did';
+}
+function result(){
+  G.step='done';const y=miss('you'),f=miss('forecast'),u=G.rounds.every(r=>r.usual!=null)?miss('usual'):null;
+  $('h').textContent=y.toFixed(1)===f.toFixed(1)?'A dead heat':y<f?'You beat the forecast':'The forecast beat you';
+  const all=D.error_last_7_days,gap=mean(all.map(e=>e.forecast-e.actual));
+  $('p').textContent=Math.abs(gap)>=.3?`Forecasts have habits. ${all.length>=150?'This week':'So far'} this one has run about ${deg(Math.abs(gap))} too ${gap<0?'cold':'warm'} here. If you started ${gap<0?'adding':'taking off'} a bit, you spotted it, and that’s what this page teaches a computer to do.`
+    :'Forecasts have habits, such as running a little cold in one place. This page watches for them and teaches a computer to correct them.';
+  const rows=[['You',y,'#fff'],['Met Éireann’s forecast',f,'var(--raw)']];if(u!=null)rows.push([`Forecast ${D.usual_gap<0?'minus':'plus'} its usual gap`,u,'var(--cor)']);const top=Math.max(...rows.map(r=>r[1]),.5);
+  $('bars').innerHTML=rows.map(([n,v,c])=>`<div><span>${esc(n)}</span><i style="--w:${(v/top*100).toFixed(1)}%;--c:${c}"></i><b>${deg(v)}</b></div>`).join('');
+  $('scale').hidden=true;$('bars').hidden=false;$('score').textContent='Average miss over three hours. Shorter is better.';$('go').textContent='See the next 48 hours';$('again').hidden=false;
+}
+function begin(){
+  const r=pick(D.error_last_7_days||[]);if(!r.length)return close();
+  G.i=0;G.rounds=r;G.you=[];$('h').textContent='Can you beat the forecast?';$('scale').hidden=false;$('bars').hidden=true;$('again').hidden=true;$('play').hidden=false;ask();
+}
+function close(){
+  $('game').classList.add('out');
+  setTimeout(()=>{root.classList.remove('opening');$('game').classList.remove('out');scrollTo(0,0);if(NEXT)scene(Date.now(),Sky.weather(NEXT));paint();$('replay').focus({preventScroll:true});},RM?0:380);
+}
+$('temp').oninput=moveYou;
+$('go').onclick=()=>{if(G.step==='guess')reveal();else if(G.step==='shown'){if(++G.i<3)ask();else result();}else close();};
+$('again').onclick=begin;$('skip').onclick=close;$('replay').onclick=()=>{root.classList.add('opening');scrollTo(0,0);begin();$('temp').focus({preventScroll:true});};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('opening'))close();});
+
+/* ---------- the page ---------- */
 fetch('site/latest.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{
-  const st=d.status||{}, m=(st.models||{}).temperature;
-  const days=st.history_days||0;
-  $('status').innerHTML = m && m.improvement_pct>0
-    ? `Correction model <b>active</b>: in testing, on days it hadn't seen, the average temperature error went from ${m.baseline_mae.toFixed(2)} °C to ${m.corrected_mae.toFixed(2)} °C (<b>${m.improvement_pct<5?'a small gain, ':''}${m.improvement_pct.toFixed(0)}% better</b>), trained on ${Math.round(m.history_days||days)} days of data. Updated ${esc(fmtFull(d.generated))}.`
-    : days>=st.min_train_days
-    ? `<b>Learning:</b> ${days.toFixed(1)} days collected. The model is trained but doesn't beat the raw forecast yet, so no corrections are shown. Updated ${esc(fmtFull(d.generated))}.`
-    : `<b>Collecting data:</b> ${days.toFixed(1)} of ${st.min_train_days} days so far. Until the model has enough history to beat the raw forecast, this page shows Met Éireann's forecast and how far off it has been. Updated ${esc(fmtFull(d.generated))}.`;
-
-  const fc=d.forecast||[], hasCor=fc.some(f=>f.temperature_corrected!=null);
-  if(fc.length){
-    const f0=fc[0];
-    $('now').innerHTML=[
-      ['Temperature now', `${f0.temperature??'—'}<small> °C</small>`],
-      hasCor?['Corrected', `${f0.temperature_corrected}<small> °C</small>`]:null,
-      ['Wind', `${f0.windSpeed_kmh??'—'}<small> km/h</small>`],
-      ['Humidity', `${f0.humidity??'—'}<small> %</small>`],
-    ].filter(Boolean).map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
-  }
-  $('lgCor').hidden=!hasCor; $('thCor').hidden=!hasCor;
-  $('fcCorNote').textContent = hasCor ? ', with the learned correction' : ' (corrections appear once the model is trained)';
-  lineChart($('fcChart'),[
-    {name:'Forecast',color:'var(--raw)',data:fc.map(f=>({x:Date.parse(f.time),y:f.temperature}))},
-    ...(hasCor?[{name:'Corrected',color:'var(--cor)',data:fc.map(f=>({x:Date.parse(f.time),y:f.temperature_corrected}))}]:[])
-  ]);
-  $('tbl').querySelector('tbody').innerHTML = fc.slice(0,12).map(f=>
-    `<tr><td>${esc(fmtFull(f.time))}</td><td class="num">${f.temperature??'—'}</td>${hasCor?`<td class="num">${f.temperature_corrected??'—'}</td>`:''}<td class="num">${f.windSpeed_kmh??'—'}</td><td class="num">${f.humidity??'—'}</td></tr>`
-  ).join('') || '<tr><td colspan="5" class="empty">No forecast yet.</td></tr>';
-
-  // Only show past corrections from a model that never saw these days (older data files lack the flag)
-  const s=d.error_summary||{}, er=d.error_last_7_days||[], hasCor2=!!s.corrected_on_unseen&&er.some(e=>e.corrected!=null);
-  $('lgCor2').hidden=!hasCor2;
-  lineChart($('errChart'),[
-    {name:'Recorded',color:'var(--act)',w:2.6,data:er.map(e=>({x:Date.parse(e.time),y:e.actual}))},
-    {name:'Forecast',color:'var(--raw)',data:er.map(e=>({x:Date.parse(e.time),y:e.forecast}))},
-    ...(hasCor2?[{name:'Corrected',color:'var(--cor)',data:er.map(e=>({x:Date.parse(e.time),y:e.corrected}))}]:[])
-  ]);
-  $('mae').innerHTML = s.raw_mae!=null
-    ? `<span>Average forecast error <b>${s.raw_mae.toFixed(2)} °C</b></span>` + (hasCor2?`<span>With a correction trained only on earlier days <b>${s.corrected_mae.toFixed(2)} °C</b></span>`:'') + `<span style="color:var(--muted)">over ${s.hours} hours</span>`
-    : '';
-  if(d.credits) $('credits').textContent=d.credits;
-}).catch(e=>{
-  $('status').innerHTML='The latest data couldn\'t be loaded right now. It refreshes a few times a day.';
-  console.error(e);
-});
+  D=d; const st=d.status||{}, m=(st.models||{}).temperature, fc=d.forecast||[], er=d.error_last_7_days||[], s=d.error_summary||{};
+  const stn=d.station||{name:'Dublin Airport',km:21}; G.station=stn.name; document.querySelectorAll('.stn').forEach(e=>e.textContent=stn.name); document.querySelectorAll('.km').forEach(e=>e.textContent=stn.km);
+  // The learned correction shows only when it has beaten the forecast. Until then, the simple one: the forecast plus its usual gap
+  const learned=!!(m&&m.improvement_pct>0&&fc.some(f=>f.temperature_corrected!=null)), key=learned?'temperature_corrected':'temperature_usual', has=fc.some(f=>f[key]!=null);
+  const gap=d.usual_gap, label=learned?'Corrected by the model':`With its usual ${deg(Math.abs(gap??0))} ${gap<0?'taken off':'added back'}`;
+  const days=Math.round(st.history_days||0);
+  $('status').innerHTML=(learned?`<b>The model is correcting the forecast.</b> On days it hadn’t seen, its average miss was ${m.corrected_mae.toFixed(2)}° against the forecast’s ${m.baseline_mae.toFixed(2)}°.`
+    :has?`<b>The forecast usually runs about ${deg(Math.abs(gap))} too ${gap>0?'cold':'warm'} here.</b> Adding that back is the simple fix, shown below. The machine learning model has ${days} days to learn from and has to beat the plain forecast before it’s used.`
+    :`<b>Still learning.</b> ${days} days collected so far. No correction is shown until one beats the plain forecast.`)+` Updated ${esc(fmtFull(d.generated))}.`;
+  const n=NEXT=fc.find(f=>Date.parse(f.time)>=Date.now()-36e5)||fc[0];
+  if(n)$('now').innerHTML=`<span><b>${deg(n.temperature)}</b> forecast now</span>`+(has?`<span><b>${deg(n[key])}</b> ${learned?'corrected':'with its usual gap'}</span>`:'')+`<span>Wind ${n.windSpeed_kmh??'—'} km/h</span><span>Humidity ${Math.round(n.humidity)}%</span>`;
+  $('lgCor').hidden=$('thCor').hidden=!has; $('lgCorT').textContent=label; $('thCor').textContent=learned?'Corrected °C':'With usual gap °C'; $('fcCorNote').textContent=has?(learned?', and the model’s correction':', and the same forecast with its usual gap put right'):'';
+  lineChart($('fcChart'),[{name:'Forecast',color:'var(--raw)',data:fc.map(f=>({x:Date.parse(f.time),y:f.temperature}))},...(has?[{name:label,color:'var(--cor)',data:fc.map(f=>({x:Date.parse(f.time),y:f[key]}))}]:[])]);
+  $('tbl').querySelector('tbody').innerHTML=fc.slice(0,12).map(f=>`<tr><td>${esc(fmtFull(f.time))}</td><td class="num">${f.temperature??'—'}</td>${has?`<td class="num">${f[key]??'—'}</td>`:''}<td class="num">${f.windSpeed_kmh??'—'}</td><td class="num">${f.humidity??'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No forecast yet.</td></tr>';
+  // Past corrections only from a fix that never saw these days
+  const k2=learned&&s.corrected_on_unseen?'corrected':'usual', v2=learned&&s.corrected_on_unseen?s.corrected_mae:s.usual_mae, has2=v2!=null&&er.some(e=>e[k2]!=null);
+  $('lgCor2').hidden=!has2; $('lgCor2T').textContent=k2==='corrected'?'Corrected':'With its usual gap';
+  lineChart($('errChart'),[{name:'Recorded',color:'var(--act)',w:2.6,data:er.map(e=>({x:Date.parse(e.time),y:e.actual}))},{name:'Forecast',color:'var(--raw)',data:er.map(e=>({x:Date.parse(e.time),y:e.forecast}))},...(has2?[{name:'Corrected',color:'var(--cor)',data:er.map(e=>({x:Date.parse(e.time),y:e[k2]}))}]:[])]);
+  $('mae').innerHTML=s.raw_mae!=null?`<span>The forecast missed by <b>${s.raw_mae.toFixed(2)}°</b> on average</span>`+(has2?`<span>${k2==='corrected'?'Corrected':'With its usual gap'}, by <b>${v2.toFixed(2)}°</b></span>`:'')+`<span style="color:var(--muted)">over ${s.hours} hours</span>`:'';
+  $('caveat').textContent=stn.km<10?`${stn.name} is the nearest official station and reports whole degrees. The usual gap was mostly learned from Dublin Airport, 21 km away, and moves over to ${stn.name} as its readings build up. Treat the corrected numbers as an experiment.`:`Until readings from Casement Aerodrome arrive, the forecast is marked against ${stn.name}, which is ${stn.km} km away and lower down. Treat the corrected numbers as an experiment.`;
+  if(d.credits)$('credits').textContent=d.credits+' Skyline: Terrain Tiles, with Copernicus EU-DEM data.';
+  if(root.classList.contains('opening'))begin(); else if(NEXT)scene(Date.now(),Sky.weather(NEXT));
+}).catch(e=>{console.error(e);$('status').textContent='The latest data couldn’t be loaded right now. It refreshes a few times a day.';close();});
 })();
 </script>
 </body>
