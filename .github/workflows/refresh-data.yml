@@ -45,6 +45,11 @@ jobs:
         continue-on-error: true
         run: python build_trams_data.py
 
+      - name: Places to swim
+        working-directory: ireland-atlas
+        continue-on-error: true
+        run: python build_swims_data.py
+
       - name: Isotopes
         working-directory: space
         continue-on-error: true

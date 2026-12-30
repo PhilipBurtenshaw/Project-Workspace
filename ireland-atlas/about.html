@@ -61,6 +61,8 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
     <li><b>Stations:</b> Wikipedia, Wikidata, OpenHistoricalMap and OpenStreetMap, plus a small hand-checked list with sources</li>
     <li><b>Shipwrecks:</b> the National Monuments Service's records, from Ireland's marine planning open data</li>
     <li><b>Old Dublin trams:</b> OpenHistoricalMap and OpenStreetMap volunteers' mapping of the 1872 to 1949 network</li>
+    <li><b>Rivers and lakes:</b> the Environmental Protection Agency's 2019 to 2024 assessment and Northern Ireland's own, both as published by The Rivers Trust</li>
+    <li><b>Places to swim:</b> beaches.ie, the EPA's bathing water service</li>
     <li><b>Coastline, Luas stops and roads:</b> OpenStreetMap</li>
     <li><b>Power sources:</b> OpenStreetMap for today's sites, Wikipedia for wind farm years and closed stations, and a University of Reading table for the peat stations</li>
     <li><b>Live aircraft:</b> public ADS-B receiver networks (adsb.fi, adsb.lol, airplanes.live)</li>
@@ -73,6 +75,9 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
     <li>The National Monuments Service lists over 18,000 wrecks. Most have no known position, so they can't be mapped.</li>
     <li>170 power sites have no known opening year, many of them in Northern Ireland, so they appear only at the present day. 71 have no recorded size and are drawn as small dots.</li>
     <li>Power is shown in megawatts, the most a site can make. A wind or solar farm makes far less than that on a typical day.</li>
+    <li>River and lake health is about the plants, fish and insects living there. It doesn't say whether the water is safe to swim in.</li>
+    <li>The smallest streams are left out, and about a third of the Republic's lakes still show their 2016 to 2021 result.</li>
+    <li>A beach's rating covers past seasons. Warnings change by the day, so each beach links to its page on beaches.ie. Beaches in Northern Ireland aren't included yet.</li>
     <li>75 stations are left out because no source gives an opening year.</li>
     <li>Sources sometimes disagree on when a station closed, often because goods trains ran on after the passengers stopped.</li>
   </ul>
@@ -85,6 +90,7 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
   <div class="problem"><h3>Matching without false matches</h3><p>A loose "nearest station" rule gave Belfast Grand Central (opened 2024) the 1839 date of the station it replaced. Two stations now count as the same only when their names agree and they lie close together. Bantry Town and Bantry Pier stay separate.</p></div>
   <div class="problem"><h3>Flight data the browser can't fetch</h3><p>Free flight-tracking feeds refuse requests from web pages. A tiny Cloudflare Worker fetches aircraft for the Irish area on the map's behalf. It only answers this site, only fetches the Irish area, and caches each answer for 10 seconds, so it can't be misused as an open relay.</p></div>
   <div class="problem"><h3>The power stations that vanished</h3><p>A map of today's power stations makes 1960 look nearly dark, because the peat and coal stations that ran the country are gone. Most of them were still marked in OpenStreetMap as abandoned sites, so they could be put back with their dates. Moneypoint, Kilroot and Edenderry changed fuel, so each appears twice, handing over in the right year.</p></div>
+  <div class="problem"><h3>Checking the rivers</h3><p>The water data had to be cut down from thousands of detailed shapes to one small file. To be sure nothing was lost on the way, the source records were counted again: 48% of rivers and 68% of lakes come out in good health or better, the same as the EPA's own published figures.</p></div>
   <div class="problem"><h3>Knowing what to cut</h3><p>A live ships layer died when its free feed (AISStream) shut down; a replacement shipping-density overlay didn't suit the map, so it went too. The first tram data covered only 6 km of a 150 km network, so the layer stays hidden unless enough track is mapped. It appeared once OpenHistoricalMap supplied the rest.</p></div>
 
   <h2>Making it easy to explore</h2>
@@ -92,7 +98,7 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
     <li><b>It starts by itself:</b> the map plays from 1834, and slows down for the years that matter</li>
     <li><b>Press anything:</b> a station, a line or a wreck tells you its dates</li>
     <li><b>What happened to my town?</b> type any town or village, and the Atlas picks out its most striking story: when the trains came and went, the wrecks offshore, the power nearby. Distances are in a straight line. If you use your location, it stays on your device</li>
-    <li><b>Search:</b> find any station, wreck, lighthouse, road or tram route by name</li>
+    <li><b>Search:</b> find any station, river, lake, beach, wreck, lighthouse, road or tram route by name</li>
     <li><b>Story:</b> "Getting around Dublin, 1834 to today" walks through eight chapters</li>
     <li><b>Shareable links:</b> the address bar keeps your layers, year and view</li>
   </ul>
@@ -102,7 +108,7 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
 
   <a class="cta" href="index.html">Explore the Atlas →</a>
 
-  <footer>Data: OpenStreetMap and OpenHistoricalMap contributors, Wikipedia, Wikidata, GeoNames, Open-Meteo (place search), National Monuments Service, adsb.fi, adsb.lol, airplanes.live. Built by Philip Burtenshaw.</footer>
+  <footer>Data: OpenStreetMap and OpenHistoricalMap contributors, Wikipedia, Wikidata, GeoNames, Open-Meteo (place search), Environmental Protection Agency (CC BY 4.0) and beaches.ie, Northern Ireland Environment Agency (Open Government Licence), The Rivers Trust, National Monuments Service, adsb.fi, adsb.lol, airplanes.live. Built by Philip Burtenshaw.</footer>
 </main>
 </body>
 </html>

@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ireland Atlas</title>
 <meta name="theme-color" content="#1b36d9">
-<meta name="description" content="Drag through 190 years of Ireland: railways spread and shrink across the land while ships are lost at sea. With lighthouses, the Luas and live aircraft.">
+<meta name="description" content="Drag through 190 years of Ireland: railways spread and shrink across the land while ships are lost at sea. With river and lake health, places to swim, lighthouses, the Luas and live aircraft.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b36d9'/%3E%3Cpath d='M4 13h24' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M9 14v5M14 14v3M19 14v13M24 14v4' stroke='%23ffd23f' stroke-width='3'/%3E%3C/svg%3E">
 <meta property="og:title" content="Ireland Atlas">
-<meta property="og:description" content="Drag through 190 years of Ireland: railways spread and shrink across the land while ships are lost at sea. With lighthouses, the Luas and live aircraft.">
+<meta property="og:description" content="Drag through 190 years of Ireland: railways spread and shrink across the land while ships are lost at sea. With river and lake health, places to swim, lighthouses, the Luas and live aircraft.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://philipburtenshaw.com/ireland-atlas/index.html">
 <meta property="og:image" content="https://philipburtenshaw.com/portfolio/img/atlas.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="atlas.css?v=29">
+<link rel="stylesheet" href="atlas.css?v=30">
 <link rel="stylesheet" href="town.css?v=1">
 <script src="../portfolio/open.js" data-stage="#map"></script>
 </head>
@@ -46,7 +46,7 @@
     <h2>Layers and search</h2>
     <div class="find-wrap">
       <label for="find" class="sr-only">Find a place</label>
-      <input id="find" type="search" placeholder="Find a station, wreck, wind farm, road…" autocomplete="off" role="combobox" aria-controls="findResults" aria-expanded="false">
+      <input id="find" type="search" placeholder="Find a station, river, beach, wreck, road…" autocomplete="off" role="combobox" aria-controls="findResults" aria-expanded="false">
       <ul id="findResults" role="listbox" hidden></ul>
     </div>
     <div id="themes" class="themes" role="group" aria-label="Themes"></div>
@@ -55,7 +55,7 @@
     <button id="storyStart" class="story-start" type="button">Story: getting around Dublin, 1834 to today</button>
     <footer>
       <p><a href="about.html">How it was built</a></p>
-      <p class="muted">Railway lines: OpenHistoricalMap (CC0). Stations: Wikipedia (CC BY-SA), Wikidata, OpenHistoricalMap and OpenStreetMap contributors (ODbL). Stations with a missing year appear only at the present day. Shipwrecks: National Monuments Service (CC BY 4.0). Towns: GeoNames (CC BY 4.0). Coastline, roads and Luas: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Power sources: OpenStreetMap contributors, Wikipedia (CC BY-SA) and the University of Reading. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Telescope pins are approximate.</p>
+      <p class="muted">Railway lines: OpenHistoricalMap (CC0). Stations: Wikipedia (CC BY-SA), Wikidata, OpenHistoricalMap and OpenStreetMap contributors (ODbL). Stations with a missing year appear only at the present day. Shipwrecks: National Monuments Service (CC BY 4.0). Towns: GeoNames (CC BY 4.0). Coastline, roads and Luas: OpenStreetMap contributors. Old trams: OpenHistoricalMap and OpenStreetMap contributors. Power sources: OpenStreetMap contributors, Wikipedia (CC BY-SA) and the University of Reading. Aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> or airplanes.live via a small relay (non-commercial use). Rivers and lakes: Environmental Protection Agency (CC BY 4.0) and Northern Ireland Environment Agency (OGL), via The Rivers Trust. Places to swim: beaches.ie. Telescope pins are approximate.</p>
     </footer>
   </section>
 
@@ -96,13 +96,14 @@
 <script src="data/wrecks.js"></script>
 <script src="data/lighthouses.js"></script>
 <script src="data/darksky.js"></script>
+<script src="data/swims.js" onerror="void 0"></script>
 <script src="data/sites.js"></script>
 <script src="data/power.js" onerror="void 0"></script>
 <script src="data/luas.js" onerror="void 0"></script>
 <script src="data/trams.js" onerror="void 0"></script>
-<script src="timeline.js?v=7"></script>
+<script src="timeline.js?v=8"></script>
 <script src="town-stories.js?v=1"></script>
-<script src="atlas.js?v=36"></script>
+<script src="atlas.js?v=37"></script>
 <script src="data/towns.js"></script>
 <script src="town.js?v=1"></script>
 </body>

@@ -14,7 +14,7 @@ const validCoord = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) &&
 // wrecks and the airspace the aircraft layer shows; the edges push back gently rather than stopping dead.
 const ATLAS_BOUNDS = L.latLngBounds([44, -30], [62, 10]);
 const HOME = L.latLngBounds([51.35, -10.7], [55.45, -5.4]);          // the island, fitted to whatever screen this is
-const map = L.map('map', { preferCanvas: true, zoomControl: false, minZoom: 5, zoomSnap: .25, maxBounds: ATLAS_BOUNDS, maxBoundsViscosity: 0.85 });
+const map = L.map('map', { renderer: L.canvas({ tolerance: matchMedia('(pointer: coarse)').matches ? 9 : 4 }), preferCanvas: true, zoomControl: false, minZoom: 5, zoomSnap: .25, maxBounds: ATLAS_BOUNDS, maxBoundsViscosity: 0.85 });
 const small = () => innerWidth < 760;
 // Keep the island clear of the title and the timeline
 const frame = () => innerHeight < 520 ? { paddingTopLeft: [190, 8], paddingBottomRight: [90, 122] } : small() ? { paddingTopLeft: [10, 112], paddingBottomRight: [10, document.body.classList.contains('powered') ? innerHeight < 700 ? 232 : 344 : 286] } : { paddingTopLeft: [30, 18], paddingBottomRight: [30, 192] };
@@ -55,12 +55,13 @@ function addLayer(def) {
 }
 const HOSTED = !/^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 
-/* Lighthouses */
+/* Lighthouses: a small tower, so they are never taken for a place to swim */
+const LAMP = '<svg viewBox="0 0 15 20" aria-hidden="true"><path d="M4.6 6h5.8l1.6 13H3zM4.8 1.2h5.4V5H4.8z" fill="#fff" stroke="#0d1a63" stroke-width="1.2"/><path d="M4.1 10.5h6.8l.4 3.2H3.7z" fill="#ff5a4f"/></svg>';
 addLayer({
-  id: 'lighthouses', label: 'Lighthouses', color: '#ff7a59',
+  id: 'lighthouses', label: 'Lighthouses', color: '#fff', swatch: `<span class="swatches"><span class="lamp">${LAMP}</span></span>`,
   async load() {
     for (const h of LIGHTHOUSES) {
-      L.marker([h.lat, h.lng], { icon: pinIcon('#ff7a59'), title: h.name }).addTo(this.group)
+      L.marker([h.lat, h.lng], { icon: L.divIcon({ className: 'lamp', html: LAMP, iconSize: [15, 20], iconAnchor: [7, 18], popupAnchor: [0, -16] }), title: h.name }).addTo(this.group)
         .bindPopup(`<b>${esc(h.name)}</b><br>Light: ${h.flashes} flash${h.flashes > 1 ? 'es' : ''} every ${h.period}s` +
           `<br>${h.stay ? 'Overnight stays available' : 'No overnight stays'}` +
           (h.verified ? '' : '<br><small>Characteristics not independently verified</small>') +
@@ -129,6 +130,95 @@ addLayer({
   async load() { return timeline.wrecks.length; },
   onShow() { timeline.show('wrecks', true); }, onHide() { timeline.show('wrecks', false); }
 });
+
+/* Water: rivers and lakes coloured by how healthy they are (data/water.js, built by build_water_data.py),
+   and the places to swim (data/swims.js, built by build_swims_data.py). Both are about today, so they
+   appear only at the present day. */
+const HEALTH = [['High', '#6fe3ff', 'Close to how nature made it'], ['Good', '#3ddc84', 'Only slightly changed by people'], ['Moderate', '#f2e7b0', 'Plants and animals are feeling some strain'],
+  ['Poor', '#ff9147', 'Much of the life you would expect is missing'], ['Bad', '#ff4d6d', 'Most of the life you would expect is missing']];
+const WET = { maxWidth: 300, autoPanPaddingTopLeft: [12, 165], autoPanPaddingBottomRight: [12, 60] };       // clear of the title and buttons
+const WATER_WHEN = ['Assessed 2019 to 2024', 'Assessed 2016 to 2021', 'Northern Ireland, latest published status'];
+const waterLines = [];                              // every river drawn, so its width can follow the zoom
+let waterScript = null;
+const loadWaterData = () => waterScript ??= (window.WATER ? Promise.resolve() : new Promise((ok, fail) => {
+  const s = document.createElement('script');
+  s.src = 'data/water.js';
+  s.onload = ok;
+  s.onerror = () => { waterScript = null; fail(new Error('water data could not load')); };
+  document.head.appendChild(s);
+}));
+function unstep(steps) { const pts = []; let a = 0, b = 0; for (let i = 0; i < steps.length; i += 2) pts.push([(a += steps[i]) / 1e4, (b += steps[i + 1]) / 1e4]); return pts; }
+const riverName = r => r[1] ? (r[2] & 1 ? r[1] + ' estuary' : /river|stream|canal|brook/i.test(r[1]) ? r[1] : 'River ' + r[1]) : r[2] & 1 ? 'Estuary' : 'River, name not recorded';
+function openWater(name, status, note, latlng) {
+  const [word, colour, meaning] = HEALTH[status];
+  L.popup(WET).setLatLng(latlng).setContent(`<b>${esc(name)}</b><br><span class="health" style="background:${colour}"></span>${word} health<br>${meaning}.` +
+    `<br><small>${note}. This is about wildlife, not whether it is safe to swim.</small>` +
+    `<div class="plinks"><a href="https://www.catchments.ie/water-map/" target="_blank" rel="noopener">EPA water map ↗</a></div>`).openOn(map);
+}
+const openRiver = (r, latlng) => openWater(riverName(r), r[0], r[2] & 4 ? 'Northern Ireland, 2024 status' : r[2] & 2 ? 'Estimated from similar rivers, 2019 to 2024' : WATER_WHEN[0], latlng);
+const openLake = (l, latlng) => openWater(l[1], l[0], WATER_WHEN[l[2]], latlng);
+const riverWidth = () => { const z = map.getZoom(); return z < 7 ? 1.3 : z < 8.5 ? 1.8 : z < 10 ? 2.6 : 3.8; };
+const showStreams = () => map.getZoom() >= 8;       // the smaller rivers wait until there is room for them
+let riversDrawn = '';
+function sizeRivers() {
+  const def = layerById('rivers'), key = riverWidth() + '|' + showStreams();
+  if (!def?.loaded && !def?.loading || key === riversDrawn) return;
+  riversDrawn = key;
+  for (const w of waterLines) {
+    if (w.stream) { if (showStreams()) def.group.addLayer(w.line); else def.group.removeLayer(w.line); }
+    w.line.setStyle({ weight: riverWidth() * (w.stream ? .55 : 1) });
+  }
+}
+map.on('zoomend', sizeRivers);
+addLayer({
+  id: 'rivers', label: 'Rivers and lakes', color: HEALTH[1][1],
+  swatch: `<span class="swatches"><span class="ln" style="background:${HEALTH[0][1]};height:3px"></span><span class="ln" style="background:${HEALTH[3][1]};height:3px"></span></span>`,
+  async load() {
+    await loadWaterData();
+    if (!window.WATER) throw new Error('water data not built yet (run build_water_data.py)');
+    for (const l of WATER.lakes) L.polygon(l[4].map(unstep), { stroke: true, weight: .8, color: HEALTH[l[0]][1], fillColor: HEALTH[l[0]][1], fillOpacity: .78, bubblingMouseEvents: false })
+      .on('click', e => openLake(l, e.latlng)).addTo(this.group);
+    waterLines.length = 0; riversDrawn = '';
+    for (const r of [...WATER.rivers].sort((a, b) => a[0] - b[0])) for (const stream of [true, false]) {      // the unhealthiest on top
+      const parts = r[stream ? 4 : 3]; if (!parts.length) continue;
+      const line = L.polyline(parts.map(unstep), { color: HEALTH[r[0]][1], opacity: .95, bubblingMouseEvents: false }).on('click', e => openRiver(r, e.latlng));
+      waterLines.push({ r, stream, line });
+      if (!stream) line.addTo(this.group);
+    }
+    sizeRivers();
+    return WATER.rivers.length + WATER.lakes.length;
+  },
+  inView: b => { const n = new Set(waterLines.filter(w => b.intersects(w.line.getBounds())).map(w => w.r)).size; return `${n.toLocaleString()} ${n === 1 ? 'stretch' : 'stretches'} of river`; },
+  onShow() { drawWater(); }, onHide() { drawWater(); }
+});
+const SWIM = [['Excellent', HEALTH[0][1]], ['Good', HEALTH[1][1]], ['Sufficient', HEALTH[2][1]], ['Poor', HEALTH[3][1]]];
+const longDate = d => new Date(d + 'T12:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' });
+function openSwim([name, county, lat, lng, official, rating, ratedIn, test, tested, code, notice, flag]) {
+  const mark = i => `<span class="health" style="background:${SWIM[i][1]}"></span>`;
+  L.popup(WET).setLatLng([lat, lng]).setContent(`<b>${esc(name)}</b><br>${esc(county)}${official ? '' : ' · checked by the council'}${flag ? ' · Blue Flag' : ''}` +
+    (rating != null ? `<br>${mark(rating)}${SWIM[rating][0]} water in ${ratedIn}` : official ? '<br>Not rated yet' : '') +
+    (test != null ? `<br>${rating == null ? mark(test) : ''}Last test here: ${SWIM[test][0].toLowerCase()}, ${longDate(tested)}` : '') +
+    (notice ? `<br><b class="warn">${esc(notice)}</b> on ${longDate(SWIMS_ON)}` : '') +
+    `<br><small>Water changes quickly, above all after heavy rain. Check before you swim.</small>` +
+    `<div class="plinks"><a href="https://www.beaches.ie/find-a-beach/#/beach/${encodeURIComponent(code)}" target="_blank" rel="noopener">Today's swim advice ↗</a></div>`).openOn(map);
+}
+if (window.SWIMS) addLayer({
+  id: 'swims', label: 'Places to swim', color: HEALTH[0][1],
+  swatch: `<span class="swatches"><span class="dot swim" style="background:${HEALTH[0][1]}"></span></span>`,
+  async load() {
+    for (const s of [...SWIMS].sort((a, b) => a[4] - b[4] || (a[5] ?? a[7]) - (b[5] ?? b[7]))) {
+      const i = s[5] ?? s[7];
+      L.circleMarker([s[2], s[3]], { radius: s[4] ? 5.5 : 4, color: '#fff', weight: s[4] ? 2 : 1.4, fillColor: i == null ? '#a8b1c5' : SWIM[i][1], fillOpacity: 1, bubblingMouseEvents: false })
+        .on('click', () => openSwim(s)).addTo(this.group);
+    }
+    return SWIMS.length;
+  },
+  onShow() { drawWater(); }, onHide() { drawWater(); }
+});
+function drawWater() {
+  const now = timeline.year() >= THIS_YEAR;
+  for (const id of ['rivers', 'swims']) { const d = layerById(id); if (d?.box?.checked && now) d.group.addTo(map); else d?.group.remove(); }
+}
 
 /* Railways: lines and stations, drawn by the timeline (data: build_railway_data.py and build_history_data.py) */
 const SOURCES = { osm: 'OpenStreetMap contributors', wikipedia: 'Wikipedia (CC BY-SA)', wikidata: 'Wikidata', ohm: 'OpenHistoricalMap' };
@@ -446,7 +536,7 @@ function setState(def, text, isError) {
 /* ── Themes: one click switches on a set of layers ── */
 const THEMES = [
   { id: 'time', label: 'Rails and wrecks', layers: ['railway', 'wrecks'] },
-  { id: 'sea', label: 'Sea', layers: ['lighthouses', 'wrecks'] },
+  { id: 'water', label: 'Water', layers: ['rivers', 'swims', 'lighthouses', 'wrecks'] },
   { id: 'move', label: 'Getting around', layers: ['railway', 'luas', 'roads'] },
   { id: 'history', label: 'History', layers: ['railway', 'trams', 'wrecks'] },
   { id: 'sky', label: 'Sky', layers: ['darksky', 'aircraft'] },
@@ -459,6 +549,7 @@ function applyTheme(t) {
   }
   goHome(true);
   markTheme();
+  if (t.id === 'water') timeline.setYear(THIS_YEAR);      // rivers, lakes and beaches are shown as they are now
   saveHash();
   if (t.id === 'power' && !timeline.calm) { if (small()) setPanel(false); timeline.setYear(1903); timeline.play(); }
 }
@@ -479,7 +570,7 @@ function buildThemes() {
   });
 }
 
-const ABOUT = {"lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Recorded wrecks around Ireland, each appearing in the year it was lost (National Monuments Service). Wrecks with no recorded year appear only at the present day. Press a dot for its story.", "railway": "Lines and stations since 1834, each opening and closing in its own year. Closed lines stay as a faint trace. Press a line or a station for its dates.", "luas": "All 67 stops of today's Luas, coloured by line (OpenStreetMap). They appear from 2004, when it first ran.", "roads": "Today's motorways (thick) and national primary roads (thin), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "power": "Where electricity comes from: 500 power stations, wind and solar farms and batteries, each appearing in the year it opened. Bigger dots can make more. About 170 sites have no known year, so they appear only at the present day. Press a dot for its story.", "datacentres": "Ireland's data centres, as squares, at the present day only: blue operational, orange in the pipeline, purple under appeal."};
+const ABOUT = {"rivers": "How healthy each river and lake is for the life in it, from the Environmental Protection Agency's 2019 to 2024 assessment and Northern Ireland's own. Some small lakes still show 2016 to 2021. The smallest streams are left out, and smaller rivers appear as you zoom in. Present day only.", "swims": "Beaches and lakes where the water is tested, in the Republic. The colour is the 2025 rating, or the latest test where there is no rating. Smaller dots are places the council checks. Present day only.", "lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Recorded wrecks around Ireland, each appearing in the year it was lost (National Monuments Service). Wrecks with no recorded year appear only at the present day. Press a dot for its story.", "railway": "Lines and stations since 1834, each opening and closing in its own year. Closed lines stay as a faint trace. Press a line or a station for its dates.", "luas": "All 67 stops of today's Luas, coloured by line (OpenStreetMap). They appear from 2004, when it first ran.", "roads": "Today's motorways (thick) and national primary roads (thin), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "power": "Where electricity comes from: 500 power stations, wind and solar farms and batteries, each appearing in the year it opened. Bigger dots can make more. About 170 sites have no known year, so they appear only at the present day. Press a dot for its story.", "datacentres": "Ireland's data centres, as squares, at the present day only: blue operational, orange in the pipeline, purple under appeal."};
 function buildPanel() {
   const host = $('layers');
   for (const def of layers) {
@@ -496,13 +587,15 @@ function buildPanel() {
   }
 }
 
+const showWaterKey = () => timeline.show('water', !!layerById('rivers').box.checked || !!layerById('swims')?.box.checked);
 async function toggle(def) {
   saveHash();
-  if (!def.box.checked) { def.group.remove(); def.onHide?.(); if (def.id === 'datacentres') drawCentres(); updateInView(); return; }
+  if (!def.box.checked) { def.group.remove(); def.onHide?.(); if (def.id === 'datacentres') drawCentres(); if (def.id === 'rivers' || def.id === 'swims') showWaterKey(); updateInView(); return; }
   def.group.addTo(map);
   if (def.id === 'luas') drawLuas();
   if (def.id === 'datacentres') drawCentres();
   def.onShow?.();
+  if (def.id === 'rivers' || def.id === 'swims') showWaterKey();
   if (def.loaded || def.loading) return;     // already loaded, or a load is in flight: don't start another
   setState(def, 'Loading…');
   def.loading = def.load();
@@ -553,9 +646,19 @@ function searchIndex() {
   (window.ROADS || []).forEach(r => { const l = r.lines[0], m = l && l[Math.floor(l.length / 2)]; if (m) add('roads', r.ref, m[0], m[1], r.kind === 'motorway' ? 'Motorway' : 'National road'); });
   if (layerById('trams')) (window.TRAMS || []).forEach(t => { const m = t.line[Math.floor(t.line.length / 2)]; if (t.name && m) add('trams', t.name, m[0], m[1], 'Old tram route'); });
   if (layerById('power')) timeline.plants.forEach(p => { if (p.name) { add('power', p.name, p.lat, p.lng, POWER_IS[p.kind] + (p.closed ? ', closed' : '')); items[items.length - 1].plant = p; } });
+  (window.SWIMS || []).forEach(s => { add('swims', s[0], s[2], s[3], 'Place to swim · ' + s[1]); items[items.length - 1].open = () => openSwim(s); });
+  if (window.WATER) {
+    WATER.lakes.forEach(l => { const [a, b] = middle(l[4][0]); add('rivers', l[1], a, b, 'Lake'); items[items.length - 1].open = () => openLake(l, [a, b]); });
+    const longest = new Map();                       // one entry for each river, at its longest stretch
+    WATER.rivers.forEach(r => { const line = [...r[3], ...r[4]].sort((a, b) => b.length - a.length)[0]; if (r[1] && !(r[2] & 1) && !(longest.get(r[1])?.line.length >= line.length)) longest.set(r[1], { r, line }); });
+    longest.forEach(({ r, line }) => { const pts = unstep(line), [a, b] = pts[pts.length >> 1]; add('rivers', riverName(r), a, b, 'River'); items[items.length - 1].open = () => openRiver(r, [a, b]); });
+  }
   timeline.wrecks.forEach(w => { if (w.name) { add('wrecks', w.name, w.lat, w.lng, 'Shipwreck' + (w.year ? ', ' + w.year : '')); items[items.length - 1].wreck = w; } });
   return items;
 }
+// "Shannon" finds the River Shannon first, then names that begin with it
+const rank = (name, q) => { const whole = norm(name), bare = norm(name.replace(/^(river|lough|lake) | \(.*\)$/gi, '')); return whole === q || bare === q ? 0 : whole.startsWith(q) || bare.startsWith(q) ? 1 : 2; };
+const middle = steps => { const c = L.latLngBounds(unstep(steps)).getCenter(); return [c.lat, c.lng]; };
 const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 async function goTo(item) {
   const def = layerById(item.layer);
@@ -575,6 +678,7 @@ async function goTo(item) {
     const p = item.plant; timeline.pause(); if (!timeline.running(p, timeline.year())) timeline.setYear(p.closed ? p.opened : THIS_YEAR);
     map.flyTo(target, 10, { duration: .8 }); map.once('moveend', () => openPlant(p)); return;
   }
+  if (item.open) { timeline.setYear(THIS_YEAR); map.flyTo(target, item.layer === 'swims' ? 12 : 10, { duration: .8 }); map.once('moveend', item.open); return; }
   let best = null, bd = Infinity;
   const visit = m => { const ll = m.getLatLng ? m.getLatLng() : null; if (!ll) return; const d = ll.distanceTo(target); if (d < bd) { bd = d; best = m; } };
   if (def.group.getLayers) def.group.getLayers().forEach(visit); else def.group.eachLayer(visit);
@@ -594,16 +698,17 @@ function buildSearch() {
   const close = () => { list.hidden = true; active = -1; box.setAttribute('aria-expanded', 'false'); };
   const render = () => {
     list.innerHTML = results.map((r, i) => `<li role="option" id="fr${i}" class="${i === active ? 'on' : ''}" data-i="${i}"><b>${esc(r.name)}</b><span>${esc(r.extra)}</span></li>`).join('')
-      || '<li class="none">No matches. Try a town, station, lighthouse, wind farm, road (M50) or wreck name.</li>';
+      || '<li class="none">No matches. Try a town, station, river, beach, lighthouse, wind farm, road (M50) or wreck name.</li>';
     list.hidden = false; box.setAttribute('aria-expanded', 'true');
     box.setAttribute('aria-activedescendant', active >= 0 ? 'fr' + active : '');
   };
+  box.addEventListener('focus', () => loadWaterData().catch(() => {}));     // so rivers and lakes can be found too
   box.addEventListener('input', () => {
     const q = norm(box.value.trim());
     if (q.length < 2) { close(); return; }
     const idx = searchIndex();
     results = idx.filter(i => norm(i.name).includes(q))
-      .sort((a, b) => (norm(a.name).startsWith(q) ? 0 : 1) - (norm(b.name).startsWith(q) ? 0 : 1) || a.name.length - b.name.length)
+      .sort((a, b) => rank(a.name, q) - rank(b.name, q) || a.name.length - b.name.length)
       .slice(0, 8);
     active = results.length ? 0 : -1; render();
   });
@@ -619,7 +724,7 @@ function buildSearch() {
 }
 
 /* ── In this view: live counts of what's on screen ── */
-const COUNT_WORDS = { lighthouses: ['lighthouse', 'lighthouses'], luas: ['Luas stop', 'Luas stops'],
+const COUNT_WORDS = { swims: ['place to swim', 'places to swim'], lighthouses: ['lighthouse', 'lighthouses'], luas: ['Luas stop', 'Luas stops'],
   roads: ['road', 'roads'], trams: ['tram line piece', 'tram line pieces'], darksky: ['dark-sky site', 'dark-sky sites'],
   aircraft: ['aircraft', 'aircraft'], datacentres: ['data centre', 'data centres'] };
 function updateInView() {
@@ -634,6 +739,7 @@ function updateInView() {
         : `${here(timeline.wrecks).filter(w => w.year ? w.year <= y : y >= THIS_YEAR).length.toLocaleString()} wrecks`);
       continue;
     }
+    if (def.id === 'rivers' || def.id === 'swims') { if (timeline.year() < THIS_YEAR) continue; if (def.inView) { parts.push(def.inView(b)); continue; } }
     let n = 0;
     const visit = m => { const ll = m.getLatLng ? m.getLatLng() : (m.getBounds ? m.getBounds() : null); if (ll && (ll.lat != null ? b.contains(ll) : b.intersects(ll))) n++; };
     if (def.group.getLayers) def.group.getLayers().forEach(visit); else def.group.eachLayer(visit);
@@ -662,7 +768,7 @@ setPanel(false);
 
 /* ── The time machine, and pressing what it draws ── */
 const timeline = createTimeline(map, {
-  onYear() { drawTrams(); drawLuas(); drawCentres(); },
+  onYear() { drawTrams(); drawLuas(); drawCentres(); drawWater(); },
   onPause() { saveHash(); }
 });
 const reach = matchMedia('(pointer: coarse)').matches ? 20 : 10;
