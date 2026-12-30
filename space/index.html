@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
 .btn{min-height:44px;padding:0 16px;border:1px solid #ffffff70;border-radius:3px;background:#05070f99;font-weight:650;font-size:15px}
 .btn[aria-pressed=true]{background:#fff;color:var(--ink)}@media (hover:hover){.btn:hover{background:#fff;color:var(--ink)}}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gap{flex:1}
+a.btn{display:inline-grid;place-items:center;text-decoration:none}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gap{flex:1}
 .told .in{border:0;background:none;padding:0;font:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .why{border:0;background:none;padding:0;min-height:44px;font-weight:650;font-size:15px;color:#8cc8ff;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 header{position:fixed;z-index:6;left:0;right:0;top:0;height:var(--top);padding:0 22px;display:flex;align-items:center;gap:18px;font-size:15px;pointer-events:none}header>*{pointer-events:auto}
@@ -82,7 +82,7 @@ nav{position:fixed;left:0;right:0;bottom:0;height:var(--foot);padding-bottom:env
   <div class="dock">
     <div class="sides"><p><b id="nextLabel">Next one passes in</b><strong id="count">–</strong></p><p><b>Closest coming up</b><strong id="near">–</strong></p></div>
     <canvas id="strip" tabindex="0" role="slider" aria-label="Move through the flybys" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
-    <div class="row"><button class="btn" id="play" type="button" aria-pressed="false">Play 60 days</button><button class="btn" id="listOpen" type="button">List</button><button class="btn" id="now" type="button" hidden>Back to now</button><span class="gap"></span><button class="btn zoom" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn zoom" id="zout" type="button" aria-label="Zoom out">−</button></div>
+    <div class="row"><button class="btn" id="play" type="button" aria-pressed="false">Play 60 days</button><button class="btn" id="listOpen" type="button">List</button><a class="btn past" href="close-calls.html">Close calls</a><button class="btn" id="now" type="button" hidden>Back to now</button><span class="gap"></span><button class="btn zoom" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn zoom" id="zout" type="button" aria-label="Zoom out">−</button></div>
   </div>
 </section>
 

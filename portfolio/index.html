@@ -246,7 +246,7 @@ function place(){
 walk.addEventListener('scroll',place,{passive:true}); addEventListener('resize',place);
 let settle; walk.addEventListener('scroll',()=>{ clearTimeout(settle); settle=setTimeout(()=>{ try{ history.replaceState(null,'','#'+rooms[here].id) }catch(_){ } },250) },{passive:true});
 // These two moved to the storeroom, so old links go there
-const MOVED={'#radar':'more.html#irish-atc-simulator','#atom':'more.html#atomarium'};
+const MOVED={'#radar':'more.html#irish-atc-simulator','#atom':'more.html'};
 const fromHash=()=>{ if(MOVED[location.hash]) return location.replace(MOVED[location.hash]); const to=location.hash==='#workshop'?'#sky':location.hash, i=rooms.findIndex(r=>'#'+r.id===to); if(i>0) walk.scrollLeft=centre(rooms[i])-walk.clientWidth/2; };
 addEventListener('hashchange',()=>{ if(dimmed()) lightsOn(); fromHash(); });
 
