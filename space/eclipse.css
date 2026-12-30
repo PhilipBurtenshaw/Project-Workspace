@@ -127,6 +127,19 @@ footer p+p{margin-top:8px}
   #details,#wall,footer{padding-left:16px;padding-right:16px}
   #tiles{grid-template-columns:1fr 1fr;gap:8px}
 }
+/* short phones, and phones whose browser bars are showing: everything shrinks a little so the timeline stays on the screen */
+@media (max-width:599px) and (max-height:674px){
+  :root{--run:70px}
+  #stage{height:calc(100svh - 8px);min-height:480px}
+  h1{font-size:24px;margin-bottom:5px}
+  .dock-head{gap:6px 14px;margin-bottom:4px}
+  #big{font-size:min(18vw,68px)}
+  #facts{font-size:13px;line-height:1.22}#facts b{font-size:16.5px}
+  #moment{font-size:16.5px;line-height:1.25;min-height:2.5em}
+  .go button{min-height:44px;font-size:15px}
+  #play{width:46px;height:46px}
+  #dock{padding-bottom:6px}
+}
 @media (max-height:560px) and (min-width:600px){
   :root{--run:74px}
   #stage{min-height:340px}

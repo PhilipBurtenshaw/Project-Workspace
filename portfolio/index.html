@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#e6e6e3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17181a" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://philipburtenshaw.com/portfolio/index.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://philipburtenshaw.com/#philip","name":"Philip Burtenshaw","url":"https://philipburtenshaw.com/","sameAs":["https://github.com/PhilipBurtenshaw"]},{"@type":"CollectionPage","name":"Philip Burtenshaw: maps, simulators and small machines","url":"https://philipburtenshaw.com/portfolio/index.html","about":{"@id":"https://philipburtenshaw.com/#philip"},"hasPart":[{"@type":"CreativeWork","name":"The Great White Fair","url":"https://philipburtenshaw.com/great-white-fair/index.html"},{"@type":"CreativeWork","name":"Ireland Atlas","url":"https://philipburtenshaw.com/ireland-atlas/index.html"},{"@type":"CreativeWork","name":"Eclipse Calendar","url":"https://philipburtenshaw.com/space/eclipse-calendar.html"},{"@type":"CreativeWork","name":"Saggart Sky Station","url":"https://philipburtenshaw.com/space/sky-station.html"}]}]}</script>
 <meta property="og:title" content="Philip Burtenshaw: maps, simulators and small machines">
 <meta property="og:description" content="Maps, simulators and small machines by Philip Burtenshaw, hung in a gallery you can walk through. Everything works, so please touch.">
 <meta property="og:type" content="website">
@@ -18,7 +19,7 @@
 <meta property="og:image:alt" content="A gallery wall with a green laser line and working exhibits">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1433'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%234fc1c6' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23f7e463'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/instrument-sans.css">
 <style>
 /* A white gallery by day, spotlit after hours. First-time visitors find it dark and crooked, and bring the
    lights up by setting the laser level straight. After that one green line runs through every room at the
@@ -45,6 +46,13 @@ a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
 if(!been&&/^(#entrance)?$/.test(location.hash)&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('dim')}</script>
 </head>
 <body>
+<noscript><style>body>*:not(noscript){display:none!important}.plain{max-width:34em;margin:12vh auto;padding:0 22px;font:18px/1.6 var(--font);color:var(--ink)}.plain h1{font-size:44px;line-height:1.05;letter-spacing:-.03em}.plain p,.plain ul{margin:1em 0}.plain li{margin:.5em 0}.plain a{color:inherit}html,body{overflow:auto!important;height:auto!important}</style>
+<div class="plain"><h1>Philip Burtenshaw</h1><p>Maps, simulators and small machines. The gallery needs JavaScript, and so does each piece, but you can read about them here.</p><ul>
+<li><a href="../great-white-fair/index.html">The Great White Fair</a>: Dublin's 1907 exhibition, rebuilt in 3D. <a href="../great-white-fair/how-it-was-built.html">How it was built</a></li>
+<li><a href="../ireland-atlas/index.html">Ireland Atlas</a>: 190 years of railways, shipwrecks, power and water. <a href="../ireland-atlas/about.html">How it was built</a></li>
+<li><a href="../space/sky-station.html">Saggart Sky Station</a>: stay in, look up, or drive out tonight? <a href="../space/sky-station-how-it-was-built.html">How it was built</a></li>
+<li><a href="../space/eclipse-calendar.html">Eclipse Calendar</a>: the next eclipses, seen from your own town. <a href="../space/eclipse-how-it-was-built.html">How it was built</a></li>
+</ul><p><a href="more.html">More projects</a></p></div></noscript>
 <style>
 .walk{position:relative;height:100svh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .walk::-webkit-scrollbar{display:none}
@@ -114,7 +122,7 @@ if(!been&&/^(#entrance)?$/.test(location.hash)&&!matchMedia('(prefers-reduced-mo
   <div class="lamp"></div><div class="sun"></div><div class="spill" id="spill"></div>
   <div class="salon" id="salon"></div>
   <div class="line" id="line"></div>
-  <h1 id="name" aria-label="Philip Burtenshaw"></h1>
+  <h1 id="name" aria-label="Philip Burtenshaw">Philip Burtenshaw</h1>
   <div class="tool" id="tool"><svg viewBox="0 0 150 83" aria-hidden="true"><rect x="22" y="3" width="106" height="77" rx="14" fill="#ffc400"/><path d="M36 3h78a14 14 0 0 1 14 14v6H22v-6A14 14 0 0 1 36 3zM22 64h106v2a14 14 0 0 1-14 14H36a14 14 0 0 1-14-14z" fill="#202429"/><path d="M36 5h78a12 12 0 0 1 11 8" fill="none" stroke="#fff3" stroke-width="2" stroke-linecap="round"/><rect x="12" y="31" width="12" height="21" rx="3" fill="#202429"/><rect x="126" y="31" width="12" height="21" rx="3" fill="#202429"/><circle cx="12" cy="41.500" r="3.500" fill="#7dffb0"/><circle cx="138" cy="41.500" r="3.500" fill="#7dffb0"/><rect x="33" y="29" width="84" height="29" rx="8" fill="#202429"/><rect x="39" y="35" width="72" height="17" rx="8.500" fill="#a9ec3a"/><path d="M41 41q34-6 68 0" stroke="#e4ff9e" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/><g id="bub"><ellipse cx="75" cy="43.500" rx="10" ry="6" fill="#f4ffd8"/><ellipse cx="72" cy="41.500" rx="4" ry="1.800" fill="#fff"/></g><path d="M62.500 34v19M87.500 34v19" stroke="#202429" stroke-width="2"/></svg></div>
   <div class="hello">
     <div class="say ask"><p class="big">Something isn’t level.</p><p>Drag the beam until it’s straight.</p><div class="row"><button class="txt" id="lights" type="button">Just turn the lights on</button></div></div>
