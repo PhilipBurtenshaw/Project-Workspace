@@ -6,6 +6,8 @@ const turnBy=a=>{a%=PI*2;return a>PI?a-PI*2:a<-PI?a+PI*2:a},ease_=(v,t,d)=>v<t?M
 
 /* the first time a crowd is seen: who takes whose arm, how each one walks, and where they stand */
 const setOff=(LS,rm)=>{LS.on=1;for(let i=0;i<LS.length;){const g=LS[i],G=[g];while(LS[i+G.length]?.k)G.push(LS[i+G.length]);i+=G.length;const n=G.length,m=n>1?G[1]:0;
+  /* a path with corners in it: start on the right stretch */
+  const at=rm?rm.N:NM,via=(rm?rm.via:VIA)[g.na+'-'+g.nb];g.a=at[g.na];g.b=at[g.nb];if(via){const K=[g.na,...via.map((_,i)=>g.na+'-'+g.nb+'.'+i),g.nb],D=K.slice(1).map((k,i)=>Math.hypot(at[k][0]-at[K[i]][0],at[k][1]-at[K[i]][1]));let t=g.u*D.reduce((a,b)=>a+b),j=0;while(j<D.length-1&&t>D[j])t-=D[j++];g.na=K[j];g.nb=K[j+1];g.a=at[g.na];g.b=at[g.nb];g.u=Math.min(1,t/(D[j]||1))}
   for(const p of G)p.q=crowdS.dress(p.t,p.h,p.A,p.B);
   const link=m&&!LADY.has(g.q)&&LADY.has(m.q)&&!HELD.has(g.q)&&m.q!==15&&g.t<6&&m.t<6&&R()<.55;
   g.v=(link?rr(.68,.86):n>2?rr(.66,.86):n>1?rr(.74,.98):LADY.has(g.q)?rr(.78,1):rr(.86,1.24))*(rm?.82:1);
@@ -36,10 +38,18 @@ const gather=(g,ux,uz,on=.6)=>{const G=g.G,n=G.length,o=Math.sign(g.sd)||1,vx=-u
 const GC=48,GH=new Int16Array(GC*GC),GN=new Int16Array(2400),GL=[];let gX=0,gZ=0;
 const gridStart=(x,z)=>{GH.fill(-1);GL.length=0;gX=x-GC;gZ=z-GC},gridAdd=p=>{const i=(p.x-gX)>>1,j=(p.z-gZ)>>1;if(i<0||j<0||i>=GC||j>=GC||GL.length>2399)return;const k=GL.length;GL.push(p);GN[k]=GH[j*GC+i];GH[j*GC+i]=k};
 /* look a few seconds ahead. If two paths would touch, bear off to the freer side; if someone slower is right in front, slow down */
-let bear=0,cap=9;const solidAt=(x,z)=>{const m=room?ROOMS[room].map:hitMap;return!!m&&hits(m,x,z)&&(!!room||!BR.some(X=>Math.abs(x-X)<3.1&&Math.abs(z-LAKE_Z)<21))};
+let bear=0,cap=9;
+/* what a person cannot walk through: walls, posts and benches, the lake, and the sides of a bridge. Only the deck of a bridge is open */
+let shX0=1e9,shX1=-1e9,shZ0=1e9,shZ1=-1e9;for(const[x,z]of shore){shX0=Math.min(shX0,x);shX1=Math.max(shX1,x);shZ0=Math.min(shZ0,z);shZ1=Math.max(shZ1,z)}
+const POSTS=lamps.filter(([x,z])=>Math.abs(z-LAKE_Z)<19&&BR.some(X=>Math.abs(x-X)<4));/* lamp posts that stand on a bridge */
+/* once the ground has been mapped, the lake is drawn into a copy of that map, so each question is one quick look */
+let dry=null;const dryMap=()=>{if(dry||!hitMap)return dry;const{ox,oz,W,H}=hitMap,d=hitMap.d.slice();for(let j=Math.max(0,(shZ0-oz)/HS|0);j<=Math.min(H-1,(shZ1-oz)/HS|0);j++)for(let i=Math.max(0,(shX0-ox)/HS|0);i<=Math.min(W-1,(shX1-ox)/HS|0);i++)if(inside(shore,ox+(i+.5)*HS,oz+(j+.5)*HS))d[j*W+i]=1;return dry={ox,oz,W,H,d}};
+const solidAt=(x,z)=>{if(room){const m=ROOMS[room].map;return!!m&&hits(m,x,z)}
+ if(Math.abs(z-LAKE_Z)<18.6)for(const X of BR){const d=Math.abs(x-X);if(d<5.3)return d>2.6||POSTS.some(l=>Math.hypot(l[0]-x,l[1]-z)<.42)}
+ const m=dryMap();return m?!!hits(m,x,z):x>shX0&&x<shX1&&z>shZ0&&z<shZ1&&inside(shore,x,z)};
+/* never end a step inside something solid. Slide along it instead */
+const keepOut=(p,ox,oz)=>{const bad=(x,z)=>solidAt(x,z)||p.mate&&solidAt(x-Math.cos(p.yaw)*.54,z+Math.sin(p.yaw)*.54);if(!bad(p.x,p.z)||bad(ox,oz))return;if(!bad(p.x,oz))p.z=oz;else if(!bad(ox,p.z))p.x=ox;else{p.x=ox;p.z=oz}};
 const lookOut=(p,fx,fz)=>{
- /* benches, lamp posts and walls: take the side that is clear */
- if(p.sp>.1&&(solidAt(p.x+fx*.9,p.z+fz*.9)||solidAt(p.x+fx*1.6,p.z+fz*1.6))){const l=solidAt(p.x+fx*1.2+fz*.7,p.z+fz*1.2-fx*.7),r=solidAt(p.x+fx*1.2-fz*.7,p.z+fz*1.2+fx*.7);bear+=l&&!r?1.3:r&&!l?-1.3:l&&r?0:-1.1}
  const i0=(p.x-gX)>>1,j0=(p.z-gZ)>>1;if(i0<2||j0<2||i0>GC-3||j0>GC-3)return;
  for(let j=j0-2;j<=j0+2;j++)for(let i=i0-2;i<=i0+2;i++)for(let k=GH[j*GC+i];k>=0;k=GN[k]){const q=GL[k];if(q===p)continue;const rx=q.x-p.x,rz=q.z-p.z,d=Math.hypot(rx,rz);if(d>4.6||d<1e-4)continue;
   const kin=q.G===p.G,room_=kin?(q.link||p.link?0:.44):q.sep||.5;if(d<room_&&!p.link){const s=Math.min(1.2,(room_-d)*3);p.nx-=rx/d*s;p.nz-=rz/d*s}
@@ -49,20 +59,23 @@ const lookOut=(p,fx,fz)=>{
   /* only wait behind people going the same way. Someone coming towards you will step past */
   if(ah>0&&ah<1.7&&Math.abs(sr)<.46){const vq=(q.vx||0)*fx+(q.vz||0)*fz;if(vq>-.1||ah<.7)cap=Math.min(cap,Math.max(.15,Math.max(0,vq)+(ah-.65)*.9))}}};
 
+/* feel ahead for posts, benches and walls. If the way is blocked, take the smallest turn that is clear, and stay with that side until past */
+const feel=(p,aim)=>{const c=Math.cos(p.yaw)*.54,s=Math.sin(p.yaw)*.54,shut=a=>{const x=Math.sin(a),z=Math.cos(a);for(const r of[.55,1.1,1.7]){const X=p.x+x*r,Z=p.z+z*r;if(solidAt(X+z*.22,Z-x*.22)||solidAt(X-z*.22,Z+x*.22)||p.mate&&solidAt(X-c,Z+s))return true}return false};
+ if(!shut(aim)){p.way=0;return aim}const w=p.way||(p.h*999&1?1:-1);for(const k of[.35,.7,1.1,1.6,2.1])for(const q of p.way?[w]:[w,-w])if(!shut(aim+q*k)){p.way=q;return aim+q*k}p.way=0;return aim};
 /* ---------- moving one person ---------- */
 /* legs: slower walking means shorter steps as well as fewer, and turning on the spot takes little ones */
 const tread=(p,s,dt)=>{const full=p.len*.86,tw=s<.35?Math.min(.5,Math.abs(p.tr)*.42):0,want=s<.03&&tw<.07?0:Math.min(1,Math.sqrt(Math.max(s/full,tw*.45)));p.mv=ease_(p.mv,want,dt*2.8);p.ph=(p.ph+dt*Math.max(s/(p.len*Math.max(.34,p.mv)),tw*1.7))%1};
 /* go where the body points */
-const stride=(p,aim,want,dt,mx)=>{const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);p.nx=p.nz=0;bear=0;cap=9;if(p.close){lookOut(p,fx,fz);if(p.mate){p.mate.nx=p.mate.nz=0;lookOut(p.mate,fx,fz);p.nx+=p.mate.nx;p.nz+=p.mate.nz}}
+const stride=(p,aim,want,dt,mx)=>{/* a fresh look every few frames is plenty */if((p.fr=(p.fr||0)+1)%4===1||p.way)p.turnTo=feel(p,aim)-aim;aim+=p.turnTo||0;const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);p.nx=p.nz=0;bear=0;cap=9;if(p.close){lookOut(p,fx,fz);if(p.mate){p.mate.nx=p.mate.nz=0;lookOut(p.mate,fx,fz);p.nx+=p.mate.nx;p.nz+=p.mate.nz}}
  /* in a crush, people give each other less room until it clears */
- const own=want,k=1-clamp(((p.jam||0)-.7)/1.4,0,1)*.8;bear*=k;cap=Math.max(cap,own*(1-k));
+ const own=want,k=1-clamp(((p.jam||0)-.7)/1.4,0,1)*.8;bear*=.4+.6*k;p.nx*=k;p.nz*=k;cap=Math.max(cap,own*(1-k));
  const err=turnBy(aim-clamp(bear,-1.2,1.2)*.75-p.yaw),A=Math.abs(err);p.tr=ease_(p.tr,clamp(err*2.3,-mx,mx),dt*5.5);want=Math.min(want*(A>1.5?0:clamp(1.2-A*.8,.1,1)),cap);
  p.sp=ease_(p.sp,want,dt*(want<p.sp?1.5:.75));p.jam=clamp((p.jam||0)+dt*(own>.2&&p.sp<own*.6?1:-1),0,3.5);
  const px=p.x,pz=p.z,y1=p.yaw+p.tr*dt;if(p.mate){/* arm in arm, they wheel about the point between them */p.x+=(Math.cos(y1)-Math.cos(p.yaw))*.27;p.z-=(Math.sin(y1)-Math.sin(p.yaw))*.27}
- p.yaw=turnBy(y1);p.x+=(Math.sin(p.yaw)*p.sp+p.nx)*dt;p.z+=(Math.cos(p.yaw)*p.sp+p.nz)*dt;p.vx=(p.x-px)/dt;p.vz=(p.z-pz)/dt;tread(p,Math.hypot(p.vx,p.vz),dt)};
+ p.yaw=turnBy(y1);p.x+=(Math.sin(p.yaw)*p.sp+p.nx)*dt;p.z+=(Math.cos(p.yaw)*p.sp+p.nz)*dt;keepOut(p,px,pz);p.vx=(p.x-px)/dt;p.vz=(p.z-pz)/dt;tread(p,Math.hypot(p.vx,p.vz),dt)};
 /* settle on a spot, then turn to face the others */
 const standAt=(p,dt)=>{const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz),v=d<.04?0:Math.min(.8,d*1.5),far=d>.9,k=dt*1.5;p.nx=p.nz=0;if(p.close)lookOut(p,Math.sin(p.yaw),Math.cos(p.yaw));
- const wx=(d?dx/d*v:0)+p.nx,wz=(d?dz/d*v:0)+p.nz,ax=wx-p.vx,az=wz-p.vz,a=Math.hypot(ax,az),s=a>k?k/a:1;p.vx+=ax*s;p.vz+=az*s;p.x+=p.vx*dt;p.z+=p.vz*dt;
+ const wx=(d?dx/d*v:0)+p.nx,wz=(d?dz/d*v:0)+p.nz,ax=wx-p.vx,az=wz-p.vz,a=Math.hypot(ax,az),s=a>k?k/a:1;p.vx+=ax*s;p.vz+=az*s;const px=p.x,pz=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;keepOut(p,px,pz);
  const err=turnBy((far?Math.atan2(dx,dz):p.face)-p.yaw);p.tr=ease_(p.tr,Math.abs(err)<.05?0:clamp(err*2,-1.5,1.5),dt*5);p.yaw=turnBy(p.yaw+p.tr*dt);p.sp=Math.max(0,p.vx*Math.sin(p.yaw)+p.vz*Math.cos(p.yaw));tread(p,Math.hypot(p.vx,p.vz),dt)};
 
 const lead=(g,dt,rm)=>{const G=g.G;let dx=g.b[0]-g.a[0],dz=g.b[1]-g.a[1],l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;const along=()=>(g.x-g.a[0])*ux+(g.z-g.a[1])*uz;let d=along();
@@ -76,13 +89,14 @@ const lead=(g,dt,rm)=>{const G=g.G;let dx=g.b[0]-g.a[0],dz=g.b[1]-g.a[1],l=Math.
  g.sd=ease_(g.sd,d>g.at-7?(Math.sign(g.sd)||1)*1.15:g.o*.78-.22,dt*.22);
  /* aim a couple of metres on, round the corner if it is near, at a spot where the whole group has room */
  let t=d+1.5+g.sp*.9,mx,mz,vx=ux,vz=uz,o;if(t<l||g.end){t=Math.min(t,l+1);o=lat(g,t,l);mx=g.a[0]+ux*t;mz=g.a[1]+uz*t}else{const ex=g.c[0]-g.b[0],ez=g.c[1]-g.b[1],m=Math.hypot(ex,ez)||1;t-=l;vx=ex/m;vz=ez/m;o=lat(g,t,m);mx=g.b[0]+vx*t;mz=g.b[1]+vz*t}
- if(g.close){const L_=Math.min(...G.map(p=>p.side))-.35,R_=Math.max(...G.map(p=>p.side))+.35,bad=o=>[L_,0,R_].some(s=>solidAt(mx-vz*(o+s),mz+vx*(o+s)));for(const k of[1,.6,.2,-.3,-.8])if(!bad(o*k)){o*=k;break}}
+ if((g.fk=(g.fk||0)+1)%4===1){g.fit=1;const L_=Math.min(...G.map(p=>p.side))-.35,R_=Math.max(...G.map(p=>p.side))+.35,bad=o=>[L_,0,R_].some(s=>solidAt(mx-vz*(o+s),mz+vx*(o+s)));for(const k of[1,.6,.2,-.3,-.8])if(!bad(o*k)){g.fit=k;break}}
+ o*=g.fit;
  const tx=mx-vz*(o+g.side),tz=mz+vx*(o+g.side);
  g.ax=tx;g.az=tz;stride(g,Math.atan2(tx-g.x,tz-g.z),g.v,dt,g.mate?.95:1.7)};
 
 const follow=(p,g,dt)=>{if(p.link){/* on his arm: the same step at the same moment */const c=Math.cos(g.yaw),s=Math.sin(g.yaw);p.x=g.x-c*.54;p.z=g.z+s*.54;p.yaw=g.yaw;p.vx=g.vx;p.vz=g.vz;p.sp=g.sp;p.tr=g.tr;p.ph=g.ph;p.mv=g.mv;return}
  if(p.tx!=null)return standAt(p,dt);if(p.lag>0){p.lag-=dt;p.tx=p.x;p.tz=p.z;standAt(p,dt);p.tx=null;return}
- const fx=Math.sin(g.yaw),fz=Math.cos(g.yaw),kid=p.t>5,s=p.side-g.side+(kid?Math.sin(clock*.55+p.h*90)*.3:0),b=p.back-g.back+(kid?Math.sin(clock*.37+p.h*50)*.45:Math.sin(clock*.23+p.h*70)*.08),ex=g.x-fz*s-fx*b-p.x,ez=g.z+fx*s-fz*b-p.z,ah=ex*fx+ez*fz,sd=ez*fx-ex*fz,far=Math.hypot(ex,ez)>2.2;
+ const fx=Math.sin(g.yaw),fz=Math.cos(g.yaw),kid=p.t>5,s=p.side-g.side+(kid?Math.sin(clock*.55+p.h*90)*.3:0),b=p.back-g.back+(kid?Math.sin(clock*.37+p.h*50)*.45:Math.sin(clock*.23+p.h*70)*.08),at=(s,b)=>[g.x-fz*s-fx*b,g.z+fx*s-fz*b];let[sx,sz]=at(s,b);/* no room beside them, so fall in behind */if(solidAt(sx,sz))[sx,sz]=at(s*.3,b+.5+p.k*.45);const ex=sx-p.x,ez=sz-p.z,ah=ex*fx+ez*fz,sd=ez*fx-ex*fz,far=Math.hypot(ex,ez)>2.2;
  stride(p,far?Math.atan2(ex,ez):g.yaw-Math.atan(sd*1.1),clamp(g.sp+ah*.95,0,g.v*1.6+.12),dt,kid?2.6:2)};
 
 /* ---------- where people look: the way they are going, at each other, at the view, and now and then at you ---------- */

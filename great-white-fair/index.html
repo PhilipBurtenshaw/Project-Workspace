@@ -983,11 +983,24 @@ const pools=mesh(pg,new T.ShaderMaterial({...ADD,uniforms:U,vertexShader:'varyin
 const LOOKS={gate:12,tram:12,palace:18,chute:17,lake:15,band:12,ind:16,art:8,mech:17,conc:10,vil:18,helt:7,baby:14};
 let crowdS=null;const crowdIn=AS.people.then(d=>{crowdS=crowdSys(d,420)}).catch(e=>console.warn('The crowd did not arrive',e));
 const NP=720,CC=CLOTH.map(a=>a.map(l=>l.map(h=>col(h)))),cloth=(t,i)=>pick(CC[t][i]);
-const still=[],NM={};for(const k in N)NM[k]=P(...N[k]);const nbr={};LINKS.forEach(([a,b])=>{(nbr[a]=nbr[a]||[]).push(b);(nbr[b]=nbr[b]||[]).push(a)});
+const still=[],NM={};for(const k in N)NM[k]=P(...N[k]);
+/* the far pavement of the street reuses the names j1 and j2, so people get their own copy of the paths with the two kept apart.
+   The lamps still stand where the first version put them, because the saved light depends on it */
+const WAYS=LINKS.map(([a,b],i)=>i<LINKS.length-3?[a,b]:[a+'x',b+'x']);for(let i=0;i<4;i++)NM['j'+i+'x']=P(...N['j'+i]);NM.j1=P(665,362);NM.j2=P(690,300);
+/* the paths meet each bridge a few steps before it, square on, so people go round its stone posts and up the middle */
+for(const[k,b,s]of[['q1',0,1],['q3',1,1],['y1',0,-1],['y3',1,-1]])NM[k]=[BR[b],LAKE_Z+22.5*s];
+/* some paths ran straight through a lamp post, a flower bed or a wall. These corners take people round them, and a few meeting points move clear */
+Object.assign(NM,{x2:[1.2,92.2],i3:[66.2,-211.5],j0:[-327.8,-42.8],j3:[-341.0,64.8],j0x:[-327.8,-42.8],j1x:[-333.2,-5.0],j2x:[-336.8,29.2],j3x:[-341.0,64.8]});
+const VIA={"A-G2":[[-142.0,4.2]],"D-F":[[-88.5,-87.5]],"H-F":[[-68.0,-66.5]],"B-H2":[[-88.2,3.8]],"q0-q1":[[-34.5,-94.2],[-27.5,-90.0]],"q3-q4":[[54.2,-91.8],[60.2,-95.5]],"r2-r3":[[-16.2,-77.2]],"r3-r4":[[25.2,-77.2]],"q2-r3":[[3.2,-85.5]],"z0-G":[[-151.8,-116.2],[-150.5,-106.5],[-143.0,-86.5]],"s2-w1":[[-2.2,76.2]],"w3-v7":[[68.2,47.5]],"x1-x2":[[-28.0,91.8]],"x2-x3":[[40.2,92.8]],"x3-w3":[[52.2,74.2]],"i1-i3":[[31.2,-179.0],[63.5,-195.0]],"i3-i4":[[76.8,-211.5]],"i5-i6":[[182.8,-223.0]],"j2-i4":[[105.0,-201.2]],"q4-v2":[[91.0,-91.5]],"k0-k1":[[-304.8,-37.8],[-307.2,-8.8],[-309.2,-2.5]],"k1-k2":[[-309.2,-2.0],[-312.2,7.2],[-315.8,25.0],[-313.2,33.0],[-313.5,33.2]],"j0x-j1x":[[-328.5,-41.2],[-331.5,-19.5],[-335.0,-6.5]]};
+/* the same indoors, round the machines, the statues and the seats */
+const BENDS={"mech":{"move":{"s2":[278.6,-43.4],"s3":[300.1,-44.4],"s8":[388.8,-41.2],"s9":[406.6,-43.9]},"way":{"n8-n9":[[305.1,-60.9],[315.3,-61.4]],"n9-n10":[[322.1,-60.9],[331.6,-61.4]],"s0-s1":[[248.8,-43.2],[262.6,-43.7]],"s1-s2":[[265.1,-42.7]],"s2-s3":[[298.8,-43.4]],"s3-s4":[[307.3,-42.7],[315.3,-43.2]],"s4-s5":[[326.6,-42.7],[332.6,-43.4]],"s5-s6":[[341.3,-42.7],[350.8,-43.4]],"s6-s7":[[355.3,-43.2],[366.8,-43.7]],"s7-s8":[[370.3,-43.4],[388.3,-40.9]],"s8-s9":[[404.1,-41.2]],"s9-s10":[[414.8,-42.7],[421.3,-43.2]],"s10-s11":[[423.8,-41.2],[436.1,-41.2]],"v0-n9":[[314.8,-64.7]],"v1-s4":[[313.8,-42.7],[315.8,-43.7]],"y1-s7":[[371.6,-43.4],[369.6,-43.4]]}},"art":{"move":{"a2":[154.8,-119.7],"c2":[154.8,-101.2]},"way":{"a0-b0":[[155.8,-165.7],[160.0,-163.4]],"b0-c0":[[159.5,-160.4],[155.0,-157.9]],"a1-b1":[[155.8,-139.7],[160.0,-137.4]],"b1-c1":[[159.5,-134.9],[155.0,-132.4]],"a2-b2":[[157.0,-117.4]],"b2-c2":[[156.0,-101.9]],"a2-f2":[[152.0,-117.4]],"a3-b3":[[155.8,-88.2],[160.0,-85.9]],"b3-c3":[[159.5,-82.9],[155.0,-80.4]],"a4-b4":[[155.8,-62.2],[160.0,-59.9]],"b4-c4":[[159.2,-56.9],[155.0,-54.7]]}},"conc":{"move":{"b1":[-169.6,10.4],"b2":[-152.9,10.6],"c3":[-161.4,46.4],"s1":[-169.9,34.6],"f1":[-169.9,47.1],"f2":[-152.6,47.1]},"way":{"b1-s1":[[-170.1,12.4],[-170.1,34.1]],"b2-s2":[[-152.4,12.4]],"s1-f1":[[-170.1,35.9],[-170.1,46.6]],"s2-f2":[[-152.4,46.6]],"c3-f1":[[-162.6,46.6],[-169.4,46.9]],"c3-f2":[[-159.6,46.6],[-153.6,46.9]]}}};
+/* turn paths with corners into short straight legs, and list who joins whom */
+const legs=(ways,via,at)=>{const L=[],nb={};for(const[a,b]of ways){let k=a;(via[a+'-'+b]||[]).forEach((p,i)=>{const n=a+'-'+b+'.'+i;at[n]=p;L.push([k,n]);k=n});L.push([k,b])}for(const[a,b]of L){(nb[a]=nb[a]||[]).push(b);(nb[b]=nb[b]||[]).push(a)}return nb};
+const nbr=legs(WAYS,VIA,NM);
 const TW=[[-7,12.9],[-5.6,12.6],[-4.4,13],[-2.2,12.8],[3.2,12.7],[9,11.2],[10.4,11.5],[15.6,12.4],[16.6,12.9],[-16,12],[-15,11.6],[24,12.6],[-9,33],[-7.8,33.3],[8,33.1]];
 const kind=()=>{const r=R();return r<.17?0:r<.29?1:r<.41?2:r<.6?3:r<.76?4:r<.9?5:r<.95?6:7},who=(t,o)=>({t,A:cloth(t,0),B:cloth(t,1),h:rr(.93,1.06),ph:rr(0,6),...o});
 /* most walk in pairs or families, side by side */
-const crowdOn=(NP,LK,NM,sp)=>{const ppl=[];for(let i=0;i<NP;){const[a,b]=pick(LK),v=rr(.75,1.2)*(sp||1),u=R(),o=rr(-1,1),n=Math.min(NP-i,pick([1,2,2,2,3,4])),st=R()<.24?rr(2,30):0,fc=rr(0,6.3);for(let k=0;k<n;k++,i++){let t=kind();if(n>1&&k<2)t=k?pick([0,1,2]):pick([3,4,5]);if(k>1)t=pick([6,7]);ppl.push(who(t,{a:NM[a],b:NM[b],nb:b,na:a,u,v,o,side:(k-(n-1)/2)*.72,back:k>1?.5:0,g:ppl.length-k,k,stay:st,face:fc+(k-(n-1)/2)*1.4}))}}return ppl},ppl=crowdOn(NP,LINKS,NM);
+const crowdOn=(NP,LK,NM,sp)=>{const ppl=[];for(let i=0;i<NP;){const[a,b]=pick(LK),v=rr(.75,1.2)*(sp||1),u=R(),o=rr(-1,1),n=Math.min(NP-i,pick([1,2,2,2,3,4])),st=R()<.24?rr(2,30):0,fc=rr(0,6.3);for(let k=0;k<n;k++,i++){let t=kind();if(n>1&&k<2)t=k?pick([0,1,2]):pick([3,4,5]);if(k>1)t=pick([6,7]);ppl.push(who(t,{a:NM[a],b:NM[b],nb:b,na:a,u,v,o,side:(k-(n-1)/2)*.72,back:k>1?.5:0,g:ppl.length-k,k,stay:st,face:fc+(k-(n-1)/2)*1.4}))}}return ppl},ppl=crowdOn(NP,WAYS,NM);
 /* people leaning on the rail, seated round the band, and gathered at the doors */
 for(const[A,C,nx,nz]of rail){const l=Math.hypot(C[0]-A[0],C[1]-A[1]);for(let d=.3;d<l;d+=rr(.6,2.4)){if(R()<.35)continue;still.push(who(kind(),{x:lerp(A[0],C[0],d/l)+nx*rr(.35,.6),z:lerp(A[1],C[1],d/l)+nz*rr(.35,.6),y:0,a:Math.atan2(-nx,-nz)+rr(-.4,.4),m:0,po:'lean'}))}}
 for(const[x,z,a]of SEAT)if(R()<.8){const t=pick([0,1,2,3,4,5]);still.push(who(t,{x,z,y:0,a,m:2}))}
@@ -1009,6 +1022,8 @@ const turnBy=a=>{a%=PI*2;return a>PI?a-PI*2:a<-PI?a+PI*2:a},ease_=(v,t,d)=>v<t?M
 
 /* the first time a crowd is seen: who takes whose arm, how each one walks, and where they stand */
 const setOff=(LS,rm)=>{LS.on=1;for(let i=0;i<LS.length;){const g=LS[i],G=[g];while(LS[i+G.length]?.k)G.push(LS[i+G.length]);i+=G.length;const n=G.length,m=n>1?G[1]:0;
+  /* a path with corners in it: start on the right stretch */
+  const at=rm?rm.N:NM,via=(rm?rm.via:VIA)[g.na+'-'+g.nb];g.a=at[g.na];g.b=at[g.nb];if(via){const K=[g.na,...via.map((_,i)=>g.na+'-'+g.nb+'.'+i),g.nb],D=K.slice(1).map((k,i)=>Math.hypot(at[k][0]-at[K[i]][0],at[k][1]-at[K[i]][1]));let t=g.u*D.reduce((a,b)=>a+b),j=0;while(j<D.length-1&&t>D[j])t-=D[j++];g.na=K[j];g.nb=K[j+1];g.a=at[g.na];g.b=at[g.nb];g.u=Math.min(1,t/(D[j]||1))}
   for(const p of G)p.q=crowdS.dress(p.t,p.h,p.A,p.B);
   const link=m&&!LADY.has(g.q)&&LADY.has(m.q)&&!HELD.has(g.q)&&m.q!==15&&g.t<6&&m.t<6&&R()<.55;
   g.v=(link?rr(.68,.86):n>2?rr(.66,.86):n>1?rr(.74,.98):LADY.has(g.q)?rr(.78,1):rr(.86,1.24))*(rm?.82:1);
@@ -1039,10 +1054,18 @@ const gather=(g,ux,uz,on=.6)=>{const G=g.G,n=G.length,o=Math.sign(g.sd)||1,vx=-u
 const GC=48,GH=new Int16Array(GC*GC),GN=new Int16Array(2400),GL=[];let gX=0,gZ=0;
 const gridStart=(x,z)=>{GH.fill(-1);GL.length=0;gX=x-GC;gZ=z-GC},gridAdd=p=>{const i=(p.x-gX)>>1,j=(p.z-gZ)>>1;if(i<0||j<0||i>=GC||j>=GC||GL.length>2399)return;const k=GL.length;GL.push(p);GN[k]=GH[j*GC+i];GH[j*GC+i]=k};
 /* look a few seconds ahead. If two paths would touch, bear off to the freer side; if someone slower is right in front, slow down */
-let bear=0,cap=9;const solidAt=(x,z)=>{const m=room?ROOMS[room].map:hitMap;return!!m&&hits(m,x,z)&&(!!room||!BR.some(X=>Math.abs(x-X)<3.1&&Math.abs(z-LAKE_Z)<21))};
+let bear=0,cap=9;
+/* what a person cannot walk through: walls, posts and benches, the lake, and the sides of a bridge. Only the deck of a bridge is open */
+let shX0=1e9,shX1=-1e9,shZ0=1e9,shZ1=-1e9;for(const[x,z]of shore){shX0=Math.min(shX0,x);shX1=Math.max(shX1,x);shZ0=Math.min(shZ0,z);shZ1=Math.max(shZ1,z)}
+const POSTS=lamps.filter(([x,z])=>Math.abs(z-LAKE_Z)<19&&BR.some(X=>Math.abs(x-X)<4));/* lamp posts that stand on a bridge */
+/* once the ground has been mapped, the lake is drawn into a copy of that map, so each question is one quick look */
+let dry=null;const dryMap=()=>{if(dry||!hitMap)return dry;const{ox,oz,W,H}=hitMap,d=hitMap.d.slice();for(let j=Math.max(0,(shZ0-oz)/HS|0);j<=Math.min(H-1,(shZ1-oz)/HS|0);j++)for(let i=Math.max(0,(shX0-ox)/HS|0);i<=Math.min(W-1,(shX1-ox)/HS|0);i++)if(inside(shore,ox+(i+.5)*HS,oz+(j+.5)*HS))d[j*W+i]=1;return dry={ox,oz,W,H,d}};
+const solidAt=(x,z)=>{if(room){const m=ROOMS[room].map;return!!m&&hits(m,x,z)}
+ if(Math.abs(z-LAKE_Z)<18.6)for(const X of BR){const d=Math.abs(x-X);if(d<5.3)return d>2.6||POSTS.some(l=>Math.hypot(l[0]-x,l[1]-z)<.42)}
+ const m=dryMap();return m?!!hits(m,x,z):x>shX0&&x<shX1&&z>shZ0&&z<shZ1&&inside(shore,x,z)};
+/* never end a step inside something solid. Slide along it instead */
+const keepOut=(p,ox,oz)=>{const bad=(x,z)=>solidAt(x,z)||p.mate&&solidAt(x-Math.cos(p.yaw)*.54,z+Math.sin(p.yaw)*.54);if(!bad(p.x,p.z)||bad(ox,oz))return;if(!bad(p.x,oz))p.z=oz;else if(!bad(ox,p.z))p.x=ox;else{p.x=ox;p.z=oz}};
 const lookOut=(p,fx,fz)=>{
- /* benches, lamp posts and walls: take the side that is clear */
- if(p.sp>.1&&(solidAt(p.x+fx*.9,p.z+fz*.9)||solidAt(p.x+fx*1.6,p.z+fz*1.6))){const l=solidAt(p.x+fx*1.2+fz*.7,p.z+fz*1.2-fx*.7),r=solidAt(p.x+fx*1.2-fz*.7,p.z+fz*1.2+fx*.7);bear+=l&&!r?1.3:r&&!l?-1.3:l&&r?0:-1.1}
  const i0=(p.x-gX)>>1,j0=(p.z-gZ)>>1;if(i0<2||j0<2||i0>GC-3||j0>GC-3)return;
  for(let j=j0-2;j<=j0+2;j++)for(let i=i0-2;i<=i0+2;i++)for(let k=GH[j*GC+i];k>=0;k=GN[k]){const q=GL[k];if(q===p)continue;const rx=q.x-p.x,rz=q.z-p.z,d=Math.hypot(rx,rz);if(d>4.6||d<1e-4)continue;
   const kin=q.G===p.G,room_=kin?(q.link||p.link?0:.44):q.sep||.5;if(d<room_&&!p.link){const s=Math.min(1.2,(room_-d)*3);p.nx-=rx/d*s;p.nz-=rz/d*s}
@@ -1052,20 +1075,23 @@ const lookOut=(p,fx,fz)=>{
   /* only wait behind people going the same way. Someone coming towards you will step past */
   if(ah>0&&ah<1.7&&Math.abs(sr)<.46){const vq=(q.vx||0)*fx+(q.vz||0)*fz;if(vq>-.1||ah<.7)cap=Math.min(cap,Math.max(.15,Math.max(0,vq)+(ah-.65)*.9))}}};
 
+/* feel ahead for posts, benches and walls. If the way is blocked, take the smallest turn that is clear, and stay with that side until past */
+const feel=(p,aim)=>{const c=Math.cos(p.yaw)*.54,s=Math.sin(p.yaw)*.54,shut=a=>{const x=Math.sin(a),z=Math.cos(a);for(const r of[.55,1.1,1.7]){const X=p.x+x*r,Z=p.z+z*r;if(solidAt(X+z*.22,Z-x*.22)||solidAt(X-z*.22,Z+x*.22)||p.mate&&solidAt(X-c,Z+s))return true}return false};
+ if(!shut(aim)){p.way=0;return aim}const w=p.way||(p.h*999&1?1:-1);for(const k of[.35,.7,1.1,1.6,2.1])for(const q of p.way?[w]:[w,-w])if(!shut(aim+q*k)){p.way=q;return aim+q*k}p.way=0;return aim};
 /* ---------- moving one person ---------- */
 /* legs: slower walking means shorter steps as well as fewer, and turning on the spot takes little ones */
 const tread=(p,s,dt)=>{const full=p.len*.86,tw=s<.35?Math.min(.5,Math.abs(p.tr)*.42):0,want=s<.03&&tw<.07?0:Math.min(1,Math.sqrt(Math.max(s/full,tw*.45)));p.mv=ease_(p.mv,want,dt*2.8);p.ph=(p.ph+dt*Math.max(s/(p.len*Math.max(.34,p.mv)),tw*1.7))%1};
 /* go where the body points */
-const stride=(p,aim,want,dt,mx)=>{const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);p.nx=p.nz=0;bear=0;cap=9;if(p.close){lookOut(p,fx,fz);if(p.mate){p.mate.nx=p.mate.nz=0;lookOut(p.mate,fx,fz);p.nx+=p.mate.nx;p.nz+=p.mate.nz}}
+const stride=(p,aim,want,dt,mx)=>{/* a fresh look every few frames is plenty */if((p.fr=(p.fr||0)+1)%4===1||p.way)p.turnTo=feel(p,aim)-aim;aim+=p.turnTo||0;const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);p.nx=p.nz=0;bear=0;cap=9;if(p.close){lookOut(p,fx,fz);if(p.mate){p.mate.nx=p.mate.nz=0;lookOut(p.mate,fx,fz);p.nx+=p.mate.nx;p.nz+=p.mate.nz}}
  /* in a crush, people give each other less room until it clears */
- const own=want,k=1-clamp(((p.jam||0)-.7)/1.4,0,1)*.8;bear*=k;cap=Math.max(cap,own*(1-k));
+ const own=want,k=1-clamp(((p.jam||0)-.7)/1.4,0,1)*.8;bear*=.4+.6*k;p.nx*=k;p.nz*=k;cap=Math.max(cap,own*(1-k));
  const err=turnBy(aim-clamp(bear,-1.2,1.2)*.75-p.yaw),A=Math.abs(err);p.tr=ease_(p.tr,clamp(err*2.3,-mx,mx),dt*5.5);want=Math.min(want*(A>1.5?0:clamp(1.2-A*.8,.1,1)),cap);
  p.sp=ease_(p.sp,want,dt*(want<p.sp?1.5:.75));p.jam=clamp((p.jam||0)+dt*(own>.2&&p.sp<own*.6?1:-1),0,3.5);
  const px=p.x,pz=p.z,y1=p.yaw+p.tr*dt;if(p.mate){/* arm in arm, they wheel about the point between them */p.x+=(Math.cos(y1)-Math.cos(p.yaw))*.27;p.z-=(Math.sin(y1)-Math.sin(p.yaw))*.27}
- p.yaw=turnBy(y1);p.x+=(Math.sin(p.yaw)*p.sp+p.nx)*dt;p.z+=(Math.cos(p.yaw)*p.sp+p.nz)*dt;p.vx=(p.x-px)/dt;p.vz=(p.z-pz)/dt;tread(p,Math.hypot(p.vx,p.vz),dt)};
+ p.yaw=turnBy(y1);p.x+=(Math.sin(p.yaw)*p.sp+p.nx)*dt;p.z+=(Math.cos(p.yaw)*p.sp+p.nz)*dt;keepOut(p,px,pz);p.vx=(p.x-px)/dt;p.vz=(p.z-pz)/dt;tread(p,Math.hypot(p.vx,p.vz),dt)};
 /* settle on a spot, then turn to face the others */
 const standAt=(p,dt)=>{const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz),v=d<.04?0:Math.min(.8,d*1.5),far=d>.9,k=dt*1.5;p.nx=p.nz=0;if(p.close)lookOut(p,Math.sin(p.yaw),Math.cos(p.yaw));
- const wx=(d?dx/d*v:0)+p.nx,wz=(d?dz/d*v:0)+p.nz,ax=wx-p.vx,az=wz-p.vz,a=Math.hypot(ax,az),s=a>k?k/a:1;p.vx+=ax*s;p.vz+=az*s;p.x+=p.vx*dt;p.z+=p.vz*dt;
+ const wx=(d?dx/d*v:0)+p.nx,wz=(d?dz/d*v:0)+p.nz,ax=wx-p.vx,az=wz-p.vz,a=Math.hypot(ax,az),s=a>k?k/a:1;p.vx+=ax*s;p.vz+=az*s;const px=p.x,pz=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;keepOut(p,px,pz);
  const err=turnBy((far?Math.atan2(dx,dz):p.face)-p.yaw);p.tr=ease_(p.tr,Math.abs(err)<.05?0:clamp(err*2,-1.5,1.5),dt*5);p.yaw=turnBy(p.yaw+p.tr*dt);p.sp=Math.max(0,p.vx*Math.sin(p.yaw)+p.vz*Math.cos(p.yaw));tread(p,Math.hypot(p.vx,p.vz),dt)};
 
 const lead=(g,dt,rm)=>{const G=g.G;let dx=g.b[0]-g.a[0],dz=g.b[1]-g.a[1],l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;const along=()=>(g.x-g.a[0])*ux+(g.z-g.a[1])*uz;let d=along();
@@ -1079,13 +1105,14 @@ const lead=(g,dt,rm)=>{const G=g.G;let dx=g.b[0]-g.a[0],dz=g.b[1]-g.a[1],l=Math.
  g.sd=ease_(g.sd,d>g.at-7?(Math.sign(g.sd)||1)*1.15:g.o*.78-.22,dt*.22);
  /* aim a couple of metres on, round the corner if it is near, at a spot where the whole group has room */
  let t=d+1.5+g.sp*.9,mx,mz,vx=ux,vz=uz,o;if(t<l||g.end){t=Math.min(t,l+1);o=lat(g,t,l);mx=g.a[0]+ux*t;mz=g.a[1]+uz*t}else{const ex=g.c[0]-g.b[0],ez=g.c[1]-g.b[1],m=Math.hypot(ex,ez)||1;t-=l;vx=ex/m;vz=ez/m;o=lat(g,t,m);mx=g.b[0]+vx*t;mz=g.b[1]+vz*t}
- if(g.close){const L_=Math.min(...G.map(p=>p.side))-.35,R_=Math.max(...G.map(p=>p.side))+.35,bad=o=>[L_,0,R_].some(s=>solidAt(mx-vz*(o+s),mz+vx*(o+s)));for(const k of[1,.6,.2,-.3,-.8])if(!bad(o*k)){o*=k;break}}
+ if((g.fk=(g.fk||0)+1)%4===1){g.fit=1;const L_=Math.min(...G.map(p=>p.side))-.35,R_=Math.max(...G.map(p=>p.side))+.35,bad=o=>[L_,0,R_].some(s=>solidAt(mx-vz*(o+s),mz+vx*(o+s)));for(const k of[1,.6,.2,-.3,-.8])if(!bad(o*k)){g.fit=k;break}}
+ o*=g.fit;
  const tx=mx-vz*(o+g.side),tz=mz+vx*(o+g.side);
  g.ax=tx;g.az=tz;stride(g,Math.atan2(tx-g.x,tz-g.z),g.v,dt,g.mate?.95:1.7)};
 
 const follow=(p,g,dt)=>{if(p.link){/* on his arm: the same step at the same moment */const c=Math.cos(g.yaw),s=Math.sin(g.yaw);p.x=g.x-c*.54;p.z=g.z+s*.54;p.yaw=g.yaw;p.vx=g.vx;p.vz=g.vz;p.sp=g.sp;p.tr=g.tr;p.ph=g.ph;p.mv=g.mv;return}
  if(p.tx!=null)return standAt(p,dt);if(p.lag>0){p.lag-=dt;p.tx=p.x;p.tz=p.z;standAt(p,dt);p.tx=null;return}
- const fx=Math.sin(g.yaw),fz=Math.cos(g.yaw),kid=p.t>5,s=p.side-g.side+(kid?Math.sin(clock*.55+p.h*90)*.3:0),b=p.back-g.back+(kid?Math.sin(clock*.37+p.h*50)*.45:Math.sin(clock*.23+p.h*70)*.08),ex=g.x-fz*s-fx*b-p.x,ez=g.z+fx*s-fz*b-p.z,ah=ex*fx+ez*fz,sd=ez*fx-ex*fz,far=Math.hypot(ex,ez)>2.2;
+ const fx=Math.sin(g.yaw),fz=Math.cos(g.yaw),kid=p.t>5,s=p.side-g.side+(kid?Math.sin(clock*.55+p.h*90)*.3:0),b=p.back-g.back+(kid?Math.sin(clock*.37+p.h*50)*.45:Math.sin(clock*.23+p.h*70)*.08),at=(s,b)=>[g.x-fz*s-fx*b,g.z+fx*s-fz*b];let[sx,sz]=at(s,b);/* no room beside them, so fall in behind */if(solidAt(sx,sz))[sx,sz]=at(s*.3,b+.5+p.k*.45);const ex=sx-p.x,ez=sz-p.z,ah=ex*fx+ez*fz,sd=ez*fx-ex*fz,far=Math.hypot(ex,ez)>2.2;
  stride(p,far?Math.atan2(ex,ez):g.yaw-Math.atan(sd*1.1),clamp(g.sp+ah*.95,0,g.v*1.6+.12),dt,kid?2.6:2)};
 
 /* ---------- where people look: the way they are going, at each other, at the view, and now and then at you ---------- */
@@ -1352,7 +1379,7 @@ const DOORS=(()=>{const o=[],a=(r,x,z,nx,nz,ix,iz,R0,name)=>o.push({r,x,z,nx,nz,
 const openRoom=async k=>{if(ROOMS[k])return ROOMS[k];await crowdIn;const paintings=k==='art'?await AS.pics:null;if(ROOMS[k])return ROOMS[k];const kB=B,kO=O,kb=bulbs;B=new Batch();O=new Batch();GP=new Batch();SG=new Batch();PX=new Batch();bulbs=[];const s0=seed;seed=1907;const r={palace:palaceIn,art:artIn,mech:mechIn,conc:concIn}[k]();const g=new T.Group(),add=(b,m,z)=>{if(!b.P.length)return;const o=new T.Mesh(b.geo(),m);o.frustumCulled=false;if(z){o.userData.depth=z;o.layers.enable(1)}g.add(o);return o};r.solid=add(B,M1,Z1);add(O,MI);add(SG,picM(signTex()));if(PX.P.length)add(PX,picM(r.px?r.px():paintings?tx2(paintings,{anisotropy:8}):signTex()));
  if(GP.P.length){const o=new T.Mesh(GP.geo(),caseM);o.frustumCulled=false;o.renderOrder=4;g.add(o)}r.spin=(r.spins||[]).map(([b,x,y,z,ax,v])=>{const o=new T.Mesh(b.geo(),M1);o.position.set(x,y,z);o.frustumCulled=false;g.add(o);return[o,ax,v]});
  const bg=new T.BufferGeometry(),p=[],s=[],c=[];for(let i=0;i<bulbs.length;i+=5){p.push(bulbs[i],bulbs[i+1],bulbs[i+2]);s.push(bulbs[i+3]);c.push(...BC[bulbs[i+4]])}bg.setAttribute('position',new T.Float32BufferAttribute(p,3));bg.setAttribute('sz',new T.Float32BufferAttribute(s,1));bg.setAttribute('tn',new T.Float32BufferAttribute(c,3));const pts=new T.Points(bg,bulbM);pts.frustumCulled=false;pts.renderOrder=5;g.add(pts);r.pts=pts;r.bulbs=bulbs;B=kB;O=kO;bulbs=kb;
- const nb={};r.LK.forEach(([a,b])=>{(nb[a]=nb[a]||[]).push(b);(nb[b]=nb[b]||[]).push(a)});r.nbr=nb;r.ppl=crowdOn(r.n,r.LK,r.N,.8);for(const p of r.ppl)if(p.t===1){p.t=pick([0,2]);p.A=cloth(p.t,0);p.B=cloth(p.t,1)}r.still=r.sit.map(([x,y,z,a])=>who(pick([0,2,3,4,5]),{x,y,z,a,m:2}));for(const q of r.folk||[])r.still.push(who(q.t,q));if(r.nar)for(const p of r.ppl){p.o*=.25;p.side*=.55;p.back+=p.k*.4}for(const[n,q]of Object.entries(r.N))if(!r.nar&&R()<.3){let t=kind();if(t===1)t=2;r.still.push(who(t,{x:q[0]+rr(-1.6,1.6),y:0,z:q[1]+rr(-1.6,1.6),a:rr(0,6.3),m:0}))}seed=s0;r.map=solidMap([r.solid],r.lo[0],r.lo[1],r.sz[0],r.sz[1]);r.g=g;g.visible=false;scene.add(g);
+ r.ppl=crowdOn(r.n,r.LK,r.N,.8);for(const p of r.ppl)if(p.t===1){p.t=pick([0,2]);p.A=cloth(p.t,0);p.B=cloth(p.t,1)}r.still=r.sit.map(([x,y,z,a])=>who(pick([0,2,3,4,5]),{x,y,z,a,m:2}));for(const q of r.folk||[])r.still.push(who(q.t,q));if(r.nar)for(const p of r.ppl){p.o*=.25;p.side*=.55;p.back+=p.k*.4}for(const[n,q]of Object.entries(r.N))if(!r.nar&&R()<.3){let t=kind();if(t===1)t=2;r.still.push(who(t,{x:q[0]+rr(-1.6,1.6),y:0,z:q[1]+rr(-1.6,1.6),a:rr(0,6.3),m:0}))}seed=s0;{const b=BENDS[k]||{move:{},way:{}};Object.assign(r.N,b.move);r.via=b.way;r.nbr=legs(r.LK,b.way,r.N)}r.map=solidMap([r.solid],r.lo[0],r.lo[1],r.sz[0],r.sz[1]);r.g=g;g.visible=false;scene.add(g);
  try{const j=JSON.parse(await(await grab('i_'+k+'.json')).text()),im=await Promise.all([0,1,2,3].map(async i=>pic(await grab('i_'+k+i+'.jpg'))));r.v=im.map(b=>vol(b,j.n[2]));r.V=j}catch(e){r.V=null}return ROOMS[k]=r};
 const useLight=r=>{const V_=r&&r.V?r.V:r?{...VM,...FLAT(r)}:VM,t=r&&r.v?r.v:BASEV;['lA','lB','lC','lD'].forEach((n,i)=>U[n].value=t[i]);U.VLO.value.set(...V_.lo);U.VSZ.value.set(...V_.sz);U.VDP.value=V_.n[2];U.VLG.value=Math.log(1+V_.top/3);U.VMA.value.set(...V_.mA);U.VMB.value.set(...V_.mB);U.uIn.value=r?1:0;U.uVo.value=r?.42:.75;U.uHz.value=r&&r.hz||1};
 const FLAT=r=>({});
