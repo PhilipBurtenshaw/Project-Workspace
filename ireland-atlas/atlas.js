@@ -817,6 +817,7 @@ const timeline = createTimeline(map, {
   onYear() { drawTrams(); drawLuas(); drawCentres(); drawWater(); },
   onPause() { saveHash(); }
 });
+document.getElementById('first')?.remove(); document.body.classList.remove('waiting');          // the real map has drawn: put away the first picture (first.js)
 const reach = matchMedia('(pointer: coarse)').matches ? 20 : 10;
 map.on('click', e => {
   if (document.body.classList.contains('town')) return;
