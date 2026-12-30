@@ -3,8 +3,12 @@ Feature preparation shared by training and prediction, so both always build
 exactly the same columns.
 """
 
+import os
+
 import numpy as np
 import pandas as pd
+
+from config import CASEMENT_CSV, FALLBACK_STATION, GROUND_TRUTH_STATION, OBSERVATIONS_CSV
 
 # Raw column names written by fetch_forecast.py -> plain variable names
 RENAME = {
@@ -13,6 +17,24 @@ RENAME = {
     "pressure_value": "pressure", "cloudiness_percent": "cloudiness",
 }
 VARIABLES = tuple(RENAME.values())
+
+
+def read_observations(path: str = OBSERVATIONS_CSV) -> pd.DataFrame:
+    """
+    Hourly readings with a `station` column. For the project's own data, Casement Aerodrome (3 km from
+    Saggart) replaces Dublin Airport (21 km away) for every hour it covers. Any other file, such as the
+    demo data, is read as it is.
+    """
+    obs = pd.read_csv(path)
+    obs["timestamp"] = pd.to_datetime(obs["timestamp"], utc=True)
+    obs["station"] = FALLBACK_STATION
+    if os.path.abspath(path) == os.path.abspath(OBSERVATIONS_CSV) and os.path.exists(CASEMENT_CSV):
+        near = pd.read_csv(CASEMENT_CSV)
+        near["timestamp"] = pd.to_datetime(near["timestamp"], utc=True)
+        near["station"] = GROUND_TRUTH_STATION
+        obs = pd.concat([obs, near.dropna(subset=["temperature"])], ignore_index=True)
+        obs = obs.drop_duplicates(subset=["timestamp"], keep="last")
+    return obs.sort_values("timestamp").reset_index(drop=True)
 
 
 def prepare_forecast(df: pd.DataFrame) -> pd.DataFrame:

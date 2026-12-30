@@ -2,7 +2,8 @@
 Train a residual-correction model for Saggart.
 
 Idea: Met Éireann's forecast is for a grid cell. This learns the systematic error between
-that forecast and what Dublin Airport actually recorded (residual = actual - forecast),
+that forecast and what the nearest station recorded (residual = actual - forecast): Casement
+Aerodrome where it covers the hour, otherwise Dublin Airport. It learns
 from time of day, season, lead time, wind direction and the other forecast variables.
 At prediction time the learned residual is added to the forecast.
 
@@ -26,8 +27,8 @@ import pandas as pd
 from lightgbm import LGBMRegressor
 from sklearn.metrics import mean_absolute_error
 
-from config import COMBINED_CSV, MAX_LEAD_HOURS, MODEL_DIR, OBSERVATIONS_CSV, SPLIT_GAP_HOURS, TARGETS
-from features import feature_columns, prepare_forecast
+from config import COMBINED_CSV, GROUND_TRUTH_STATION, MAX_LEAD_HOURS, MODEL_DIR, OBSERVATIONS_CSV, SPLIT_GAP_HOURS, TARGETS
+from features import feature_columns, prepare_forecast, read_observations
 
 MIN_ROWS = 200
 
@@ -38,10 +39,9 @@ def load_paired_data(forecasts_path: str, observations_path: str, target: str) -
     if f"{target}_forecast" not in forecasts.columns:
         raise SystemExit(f"Forecast file has no '{target}' column.")
 
-    obs = pd.read_csv(observations_path)
+    obs = read_observations(observations_path)
     if target not in obs.columns:
         raise SystemExit(f"Observation file has no '{target}' column.")
-    obs["timestamp"] = pd.to_datetime(obs["timestamp"], utc=True)
     obs = obs[["timestamp", target]].dropna().rename(columns={target: f"{target}_actual"})
 
     merged = pd.merge_asof(
@@ -110,7 +110,7 @@ def train_one(args, target: str) -> bool:
         json.dump({"rows": len(data), "test_rows": len(test), "history_days": round(history_days, 1),
                    "split_gap_hours": SPLIT_GAP_HOURS, "baseline_mae": baseline_error,
                    "corrected_mae": corrected_error, "improvement_pct": gain, "by_lead_hours": by_lead,
-                   "features": features, "target_station": "Dublin Airport"}, f, indent=2)
+                   "features": features, "target_station": GROUND_TRUTH_STATION}, f, indent=2)
     print(f"[{target}] Saved model to {args.model_dir}")
     return True
 

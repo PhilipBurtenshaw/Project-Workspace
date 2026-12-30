@@ -13,9 +13,10 @@ LONGITUDE = -6.4430
 MET_EIREANN_FORECAST_URL = "https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast"
 MET_EIREANN_FORECAST_URL_HTTP = "http://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast"
 
-# Met Éireann hourly observations (JSON). Stations include "dublin" (Dublin Airport).
+# Met Éireann hourly observations (JSON). Station names include "casement" and "dublin" (Dublin Airport).
 MET_EIREANN_OBS_BASE = "https://prodapi.metweb.ie/observations"
-OBS_STATION = "dublin"
+# Every station listed here is saved to its own file, in data/observations/.
+OBS_STATIONS = {"casement": "casement.csv", "dublin": "dublin_airport.csv"}
 # Observation wind speed is reported in km/h; the forecast uses m/s. Convert to m/s.
 # (If you find the units differ, change this one number.)
 OBS_WIND_TO_MS = 1 / 3.6
@@ -28,8 +29,10 @@ OBS_TIMEZONE = "UTC"
 MET_EIREANN_OPENDATA_BASE = "https://opendata.met.ie"
 
 # Nearest official synoptic station used as ground truth for training.
-# Dublin Airport is the closest long-running synoptic station to Saggart (~15 km away).
-GROUND_TRUTH_STATION = "Dublin Airport"
+# Casement Aerodrome is about 3 km from Saggart, so it marks the forecast. Dublin Airport is 21 km away and lower down, but this
+# project has readings from it since 29 November 2026, so the model still learns from it for any hour Casement doesn't cover yet.
+GROUND_TRUTH_STATION = "Casement Aerodrome"
+FALLBACK_STATION = "Dublin Airport"
 
 # Variables that have both a forecast and an observation, so a correction can be learned.
 # (Rainfall is excluded: the forecast gives it per interval, the station per hour, and it
@@ -50,7 +53,8 @@ _BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(_BASE, "data")
 RAW_FORECAST_DIR = os.path.join(DATA_DIR, "raw_forecasts")
 OBSERVATIONS_DIR = os.path.join(DATA_DIR, "observations")
-OBSERVATIONS_CSV = os.path.join(OBSERVATIONS_DIR, "dublin_airport.csv")
+OBSERVATIONS_CSV = os.path.join(OBSERVATIONS_DIR, OBS_STATIONS["dublin"])
+CASEMENT_CSV = os.path.join(OBSERVATIONS_DIR, OBS_STATIONS["casement"])
 COMBINED_CSV = os.path.join(DATA_DIR, "combined_forecasts.csv")
 CORRECTED_DIR = os.path.join(DATA_DIR, "corrected")
 MODEL_DIR = os.path.join(_BASE, "models")

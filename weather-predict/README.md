@@ -4,7 +4,7 @@ Learns how Met Éireann's forecast is wrong for Saggart, Co. Dublin, and correct
 
 Met Éireann's HARMONIE-AROME forecast is for a grid cell. Saggart sits at the foot of the
 Dublin hills, so real conditions drift from that cell's average. Instead of building a weather
-model, this project records the official forecast and what Dublin Airport actually measured,
+model, this project records the official forecast and what Casement Aerodrome, 3 km away, measured,
 learns the **systematic error** (actual minus forecast) with a small LightGBM model, and adds
 that correction to future forecasts.
 
@@ -23,7 +23,7 @@ Variables corrected: temperature, wind speed, humidity, pressure. Rainfall is no
 
 ## Live page
 
-**[Live demo](https://philipburtenshaw.com/weather-predict/index.html)**: the next 48 hours raw and corrected, plus a 7-day chart of how far off the forecast was.
+**[Live demo](https://philipburtenshaw.com/weather-predict/index.html)**: opens with a game, "Can you beat the forecast?": three hours from this week, the sky over Saggart's real hills, and your guess against Met Éireann's. Then the next 48 hours, and how far off the forecast has been.
 
 The GitHub Actions workflow `.github/workflows/weather.yml` is set to run every three hours (GitHub skips some slots when busy, so expect a few updates a day): `collect.py` →
 `combine_data.py` (then deletes the raw snapshots) → `train_residual_model.py --all` →
@@ -38,12 +38,13 @@ and set `OBS_TIMEZONE` in `config.py` if it recommends it.
 
 | File | Purpose |
 |---|---|
-| `index.html` | The live demo page; reads `site/latest.json` |
+| `index.html` | The live page and its opening game; reads `site/latest.json` |
+| `sky.js` | The live sky: real Sun position, Saggart's real skyline (from `../space/data/skyline.js`), cloud and rain from the readings |
 | `make_site_data.py` | Writes `site/latest.json` for the page |
 | `check_obs_timezone.py` | Checks whether summer observations are in UTC or Irish time |
 | `config.py` | Coordinates, API URLs, paths, wind unit conversion, which variables to learn |
 | `fetch_forecast.py` | Downloads one forecast snapshot (CSV in `data/raw_forecasts/`) |
-| `fetch_observations.py` | Downloads Dublin Airport's hourly observations into one CSV (no duplicates) |
+| `fetch_observations.py` | Downloads hourly observations from Casement Aerodrome and Dublin Airport, one CSV each (no duplicates) |
 | `collect.py` | Runs both fetches: the one you schedule hourly |
 | `combine_data.py` | Merges all snapshots into `data/combined_forecasts.csv` |
 | `features.py` | Shared feature maths, so training and prediction can't drift apart |
@@ -132,7 +133,8 @@ trained model are shown uncorrected.
 
 ## How it learns
 
-- **Target:** residual = Dublin Airport actual minus the forecast for the same hour.
+- **Target:** residual = recorded minus forecast for the same hour. Casement Aerodrome where it covers the hour, otherwise Dublin Airport.
+- **Yardstick:** the forecast plus its average miss so far (`usual_gap` in `make_site_data.py`). Tested day by day from 17 to 30 December 2026, mostly against Dublin Airport, the average miss was 1.07 °C for the forecast, 0.97 °C for the model and 0.79 °C for this simple fix. The page shows the simple fix until the model beats the plain forecast.
 - **Lead time:** each forecast row knows when its model run started (`issued`), so the model
   learns that a 40-hour-ahead forecast errs differently from a 3-hour-ahead one. Only forecasts
   up to 48 hours ahead are used (`MAX_LEAD_HOURS` in `config.py`).
@@ -143,10 +145,11 @@ trained model are shown uncorrected.
 
 ## Known limits
 
-- **Ground truth is Dublin Airport, about 15 km from Saggart.** The model learns "forecast vs
-  Dublin Airport", which is not the same as "forecast vs Saggart". A home weather station in
-  Saggart would be a much better target: log it to `data/observations/` in the same format
-  (`timestamp` in UTC, plus `temperature`, `windSpeed` in m/s, `humidity`, `pressure`).
+- **Two stations.** Casement Aerodrome is 3 km from Saggart and marks the forecast, but this project only started saving its
+  readings on 29 December 2026. Dublin Airport, 21 km away and lower down, covers the hours before that, so some of the learned gap
+  is the distance between the two places. Met Éireann also publishes Casement's hourly history as a monthly file
+  (data.gov.ie, "Casement Hourly Data"), which could replace the airport for December. A home weather station in Saggart would be
+  better still: save it in `data/observations/` in the same format.
 - **Units assumed:** observation wind speed is treated as km/h and converted to m/s
   (`OBS_WIND_TO_MS` in `config.py`), and report times as UTC. Compare a few readings with
   met.ie once and change the constant if they differ.
