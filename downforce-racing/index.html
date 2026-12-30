@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="opening">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Downforce Racing</title>
 <meta name="claude:search" content="An interactive Formula 1 race engineering simulator in the browser, styled like an iPhone app. Set wing angles and ride height, test a 3D car in a virtual wind tunnel, see lap telemetry and plan pit stops. Then run a 3D night race from the pit wall: control one of three cars, set its pace, call its stops and answer a surprise safety car and a rain shower, with a debrief showing what each call would have given and synthesised engine, rain, crowd and radio sound. A Retro view shows the race in late-1990s console style, with several camera angles and live engineering readouts. A ghost lap runs your setup against a baseline setup and shows the time gained or lost at each turn. Seven races start from real 2026 pit decisions and compare your call with what the team did. Similar to an F1 manager game or strategy sandbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@1,112,800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--tx:#000;--mut:#6c6c70;--sep:#e5e5ea;--sep2:#d1d1d6;--fill:#7878801f;--acc:#0062cc;--onacc:#fff;--blue:#007aff;--orange:#ff9500;--green:#34c759;--red:#ff3b30;--purple:#af52de}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#fff;--mut:#aeaeb4;--sep:#38383a;--sep2:#2c2c2e;--fill:#7878805c;--acc:#6cb6ff;--onacc:#00132b;--blue:#0a84ff;--orange:#ff9f0a;--green:#30d158;--red:#ff453a;--purple:#bf5af2}}
@@ -15,6 +18,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,B
 </style>
 </head>
 <body>
+<script>if(location.hash.length>1)document.documentElement.classList.remove('opening')/* a link to one section goes straight there */</script>
 <div class="wrap">
 
 <style>
@@ -50,8 +54,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 </style>
 <div class="top">
   <a class="home" href="../portfolio/more.html#downforce-racing">← Portfolio</a>
-  <h1>Downforce Racing</h1>
-  <p>Test a Formula 1 car in a virtual wind tunnel, then run the race from the pit wall. All numbers are simulated.</p>
+  <h1>Downforce Racing</h1><i></i>
 </div>
 
 <style>
@@ -82,6 +85,44 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .home{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:600;font-size:16px;text-decoration:none}
 .pane[hidden]{display:none!important}.nx{margin:22px 0 0;text-align:center}.nx .btn{display:inline-flex;align-items:center;min-height:48px;text-decoration:none}
 </style>
+<style>
+/* THE OPENING: the wind tunnel fills the screen and asks one question. Everything else waits underneath */
+html.opening,html.opening body{overflow:hidden;background:#000}
+html.opening #jump{visibility:hidden}
+html.opening .stick{position:static;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.opening #tun{position:fixed;inset:0;height:auto;z-index:100;border-radius:0}
+html.opening #tun .cap,html.opening #tun .ramp,html.opening #tun .views,html.opening #tun .lb,html:not(.opening) #open{display:none!important}
+#open{position:absolute;inset:0;isolation:isolate;pointer-events:none;color:#fff;transition:opacity .35s;background:linear-gradient(rgba(6,6,9,.86),rgba(6,6,9,.5) 24%,rgba(6,6,9,0) 42%,rgba(6,6,9,0) 66%,rgba(6,6,9,.88) 86%)}
+#open.out{opacity:0}#open a,#open button,#open input{pointer-events:auto}
+.obar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(8px,env(safe-area-inset-top)) max(3vw,18px) 0;font-size:15px}
+.obar a,.obar button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#c9c9d2;font:inherit;text-decoration:none;cursor:pointer}
+.obar a:hover,.obar button:hover{color:#fff}.obar b{font-weight:600}
+.osay{padding:clamp(4px,1.6vh,18px) max(3vw,18px) 0;max-width:900px}
+.osay h1{margin:0;font:italic 800 clamp(35px,5.4vw,76px)/1 "Archivo","Arial Black",sans-serif;font-stretch:112%;letter-spacing:-.03em;text-wrap:balance}
+.osay p{margin:12px 0 0;max-width:31em;font-size:clamp(16px,1.4vw,19px);line-height:1.45;color:#d4d4dc;text-wrap:pretty}
+.odo{position:absolute;left:max(3vw,18px);right:max(3vw,18px);bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 40px;align-items:end}
+.odo:has(.ogo[hidden]){grid-template-columns:minmax(0,1fr)}
+.opush{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;font-variant-numeric:tabular-nums}
+.opush span{font-size:15px;color:#c9c9d2;line-height:1.3}.opush b{display:block;font:italic 800 clamp(30px,3.4vw,46px)/1 "Archivo","Arial Black",sans-serif;letter-spacing:-.03em;color:#fff}
+.opush em{font-style:normal}.opush span:last-child{text-align:right}.opush span:last-child b{font-size:clamp(21px,2vw,27px)}
+.obarg{height:6px;border-radius:3px;background:rgba(255,255,255,.2);margin:9px 0 14px;overflow:hidden}.obarg i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(.1);background:#4aa8ff;border-radius:3px}
+#open.stuck .obarg i{background:#ff3a2a}
+.owind{display:flex;align-items:center;gap:16px;font-size:16px}.owind output{min-width:92px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.owind label{font-weight:600}
+#oSp{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:48px;margin:0;background:none;cursor:pointer}
+#oSp::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#ff3a2a var(--p,15%),rgba(255,255,255,.26) var(--p,15%))}
+#oSp::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#ff3a2a var(--p,15%),rgba(255,255,255,.26) var(--p,15%))}
+#oSp::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-13px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#oSp::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#oSp.nudge::-webkit-slider-thumb{animation:nudge 1.5s ease-in-out infinite}@keyframes nudge{50%{box-shadow:0 0 0 12px rgba(255,255,255,.2)}}
+.ogo{display:flex;gap:10px}.ogo[hidden]{display:none}.ogo button{min-height:54px;padding:0 24px;border:0;border-radius:999px;font:inherit;font-size:17px;font-weight:600;white-space:nowrap;cursor:pointer;background:#fff;color:#000}.ogo button+button{background:rgba(255,255,255,.18);color:#fff}
+.ogo button:hover{opacity:.88}#open :focus-visible{outline:3px solid #6cb6ff;outline-offset:3px;border-radius:8px}#oSp:focus-visible{outline-offset:-4px}
+#oDark{position:absolute;inset:0;z-index:-1;background:#060609;opacity:0}
+@media(max-aspect-ratio:1/1){.osay h1{font-size:clamp(35px,10.6vw,92px)}.osay p{font-size:clamp(16px,2.5vw,23px)}.odo{grid-template-columns:minmax(0,1fr)}.ogo button{flex:1;padding:0 12px}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){.osay{padding-top:0;max-width:56vw}.osay h1{font-size:30px}.osay p{margin-top:6px;font-size:15px;line-height:1.35}.opush b{font-size:24px}.obarg{margin:5px 0 2px}.odo{gap:4px 24px;bottom:8px}.ogo button{min-height:46px;padding:0 16px;font-size:15px}}
+/* under the opening: one slim bar in place of the big title, so the tunnel is the first thing here too */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 4px}.top h1{font-size:17px;letter-spacing:-.01em;font-weight:600}.top i{flex:none;width:84px}
+#tunnel{margin-top:12px}
+</style>
 <nav id="jump" aria-label="Sections"><a href="#tunnel" class="hot">Tunnel</a><a href="#aero">Aero</a><a href="#telemetry">Lap</a><a href="#strategy">Strategy</a><a href="#calls">Calls</a><a href="#race">Race</a></nav>
 <div class="pane">
 <div class="gh" id="tunnel">Wind tunnel</div>
@@ -92,6 +133,19 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
       <div class="lb" id="lbF"></div><div class="lb" id="lbR"></div><div class="lb" id="lbD"></div>
       <div class="ramp" aria-hidden="true">Slow<i></i>Fast</div>
       <div class="views" id="views" role="group" aria-label="Camera view"><button data-v="front" class="on">3/4</button><button data-v="side">Side</button><button data-v="rear">Rear wing</button><button data-v="top">Top</button></div>
+      <div id="open">
+        <div id="oDark"></div>
+        <div class="obar"><a href="../portfolio/more.html#downforce-racing">← Portfolio</a><b>Downforce Racing</b><button type="button" id="oSkip">Skip</button></div>
+        <div class="osay"><h1 id="oH">Could it drive on the ceiling?</h1><p id="oP" aria-live="polite">Air presses a Formula 1 car into the road. Turn up the wind until it presses harder than the car weighs.</p></div>
+        <div class="odo">
+          <div>
+            <div class="opush" aria-hidden="true"><span><b id="oK">123 kg</b><em id="oKl">air pressing down</em></span><span><b>800 kg</b><em id="oWl">car’s weight</em></span></div>
+            <div class="obarg" aria-hidden="true"><i id="oB"></i></div>
+            <div class="owind"><label for="oSp">Wind</label><input id="oSp" class="nudge" type="range" min="40" max="340" step="1" value="80"><output id="oO" for="oSp">80 km/h</output></div>
+          </div>
+          <div class="ogo" id="oGo" hidden><button type="button" id="oSet">Set up the car</button><button type="button" id="oRace">Run the race</button></div>
+        </div>
+      </div>
     </div>
     <div class="hud">
       <div class="lead"><small>Lap time</small><b class="num" id="hLap">0</b><em class="num" id="hLapD"></em></div>
@@ -1338,6 +1392,48 @@ $('play').onclick=e=>{sndWake();tel.play=!tel.play;e.target.textContent=tel.play
 $('scr').oninput=e=>{tel.t=e.target.value/1000*sim.lap;dirty.tel=true};
 
 
+/* ---------- the opening: could it drive on the ceiling? ----------
+   The tunnel fills the screen with one control, the wind. The push comes from the same model as everything else.
+   Once the air presses harder than the car weighs, the whole room rolls over and the car stays on. Ease off and it falls. */
+const WEIGHT=800,OP={on:false,roll:0,to:0,drop:0,vel:0,oy:.05,zoom:1,state:'ask',t:0};
+const opKg=()=>M.forces(S,S.wind).kg,opNeed=()=>Math.ceil(3.6*Math.sqrt(WEIGHT/M.forces(S,3.6).kg));
+function opSync(){
+  const v=S.wind=+$('oSp').value,kg=opKg(),u=(v-40)/300;
+  $('oSp').style.setProperty('--p',(u*100).toFixed(1)+'%');$('oO').textContent=v+' km/h';$('oK').textContent=fmtN(kg)+' kg';$('oB').style.transform='scaleX('+Math.min(1,kg/WEIGHT)+')';
+  $('oSp').setAttribute('aria-valuetext',v+' kilometres an hour. The air presses with '+fmtN(kg)+' kilograms. The car weighs '+WEIGHT);
+  if(OP.state==='ask'&&kg>=WEIGHT)opFlip();else if(OP.state==='stuck'&&kg<WEIGHT)opFall();
+}
+function opFlip(){
+  OP.state='stuck';OP.t=0;OP.to=Math.PI;$('open').classList.add('stuck');$('oSp').classList.remove('nudge');$('oGo').hidden=false;$('oKl').textContent='↑ air pushing up';$('oWl').textContent='↓ weight pulling down';
+  $('oH').textContent='Yes, above '+(opNeed()-1)+' km/h';$('oP').textContent='The air holds it up there harder than gravity pulls it off. That is downforce, and in a fast corner it is what keeps the car on the road.';
+}
+function opFall(){
+  OP.state='fall';OP.t=0;OP.vel=0;$('open').classList.remove('stuck');$('oKl').textContent='air pressing down';$('oWl').textContent='car’s weight';
+  $('oH').textContent='Off it comes';$('oP').textContent='Under '+opNeed()+' km/h the car weighs more than the air can hold. Turn the wind back up.';
+}
+function opFrame(dt){
+  OP.t+=dt;const flipped=OP.roll>Math.PI*.98;
+  if(OP.state==='fall'&&(flipped||OP.drop>0)){OP.vel+=981*dt;OP.drop+=OP.vel*dt}          /* the model is drawn in centimetres, so this is real gravity */
+  if(OP.state==='fall'){const a=OP.t<.62?0:Math.min(1,(OP.t-.62)/.2);$('oDark').style.opacity=a;if(a>=1||reduce){OP.drop=OP.vel=0;OP.roll=OP.to=0;OP.state='back';OP.t=0}}
+  else if(OP.state==='back'){$('oDark').style.opacity=Math.max(0,1-OP.t/.4);if(OP.t>.4){OP.state='ask';opSync()}}
+  if(OP.state==='stuck'){const k=reduce?1:Math.min(1,OP.t/1.9);OP.roll=Math.PI*(k*k*k*(k*(6*k-15)+10))}
+}
+function opStart(){
+  if(!GL.ok||/^#./.test(location.hash)){document.documentElement.classList.remove('opening');return}
+  OP.on=true;$('oSp').oninput=opSync;opSync();GL.resize();
+  $('oSkip').onclick=()=>opEnd('tunnel');$('oSet').onclick=()=>opEnd('tunnel');$('oRace').onclick=()=>opEnd('race');
+  addEventListener('keydown',opKey);
+}
+const opKey=e=>{if(e.key==='Escape')opEnd('tunnel')};
+function opEnd(to){
+  if(!OP.on)return;removeEventListener('keydown',opKey);$('open').classList.add('out');
+  setTimeout(()=>{
+    OP.on=false;OP.roll=OP.drop=0;OP.oy=.05;OP.zoom=1;GL.shut();$('open').remove();document.documentElement.classList.remove('opening');
+    S.wind=+$('wind').value;hud();GL.dirty=true;resize();into(to);scrollTo(0,0);
+    const f=to==='race'?$('rPlay'):TABS[0];f.focus({preventScroll:true});
+  },reduce?0:350);
+}
+
 /* ---------- 3D wind tunnel (three.js) ---------- */
 function initGL(){
   if(!self.THREE)return;
@@ -1457,7 +1553,7 @@ function initGL(){
         for(let k=0;k<10;k++){const a=k*Math.PI/5,b=add(new T3.BoxGeometry(r*.44,1.7,1.4),metal,[Math.cos(a)*r*.36,Math.sin(a)*r*.36,z-s*2],sp);b.rotation.z=a}
         const nut=add(new T3.CylinderGeometry(r*.12,r*.14,4,12),red,[0,0,z-s*1],sp);nut.rotation.x=Math.PI/2});
       gp.userData.spin=sp;return gp};
-    [[95,31,34,1],[95,31,34,-1],[405,34,42,1],[405,34,42,-1]].forEach(([x,r,w,s])=>{const o=wheel(r,w);o.position.set(x,r,s*(w/2+64));scene.add(o);wheels.push(o)});
+    [[95,31,34,1],[95,31,34,-1],[405,34,42,1],[405,34,42,-1]].forEach(([x,r,w,s])=>{const o=wheel(r,w);o.position.set(x,r,s*(w/2+64));o.userData.y0=r;scene.add(o);wheels.push(o)});
     /* suspension follows ride height */
     const arms=new T3.Group();scene.add(arms);let armGap=-1;
     const link=(a,b)=>{const d=new T3.Vector3().subVectors(b,a),l=d.length(),m=add(new T3.CylinderGeometry(1.2,1.2,l,8),carbon,null,arms);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.scale.x=1.7};
@@ -1540,14 +1636,22 @@ function initGL(){
     const place=(id,x,y,z)=>{const v=V(x,y,z).project(cam),el_=$(id),hw=el_.offsetWidth/2+4;el_.style.left=Math.max(hw,Math.min(GL.w-hw,(v.x*.5+.5)*GL.w))+'px';el_.style.top=Math.max(34,(-v.y*.5+.5)*GL.h)+'px'};
     GL.resize=()=>{const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;rend.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();GL.w=w;GL.h=h;dist=0};
     let spin=0;
+    /* the opening's part of the shot: frame the car for this screen, roll the room over, drop the car */
+    const shift=d=>{car.position.y=gap()-G0+d;arms.position.y=d;wheels.forEach(w=>w.position.y=w.userData.y0+d)};
+    const opCam=dt=>{opFrame(dt);const tall=cam.aspect<1,k=OP.roll/Math.PI;
+      const up=OP.state==='stuck',aim=tall+'|'+up;if(OP.aim!==aim){const first=!OP.aim;OP.aim=aim;taz=tall?-61:-42;tel_=tall?(up?11:21):(up?9:17);if(first&&!reduce){az=taz-26;el=tel_+4}}   /* upside down, look from lower, so it clearly hangs from the road */
+      
+      OP.oy=tall?-.015+.03*k:-.06+.035*k;OP.zoom=tall?.98:1.12;scene.fog.near=dist+250;scene.fog.far=dist+1650;
+      cam.rotateZ(OP.roll);shift(OP.drop)};
+    GL.shut=()=>{scene.fog.near=900;scene.fog.far=2300;shift(0);setView('front')};
     GL.frame=dt=>{
       if(GL.dirty){flaps.forEach(f=>f.p.rotation.z=(6+S.fw*(.75+f.k*.18))*R);rflaps.forEach(f=>f.p.rotation.z=(8+S.rw*1.5)*R);
         car.position.y=gap()-G0;if(Math.abs(gap()-armGap)>.01){buildArms();tables()}rend.shadowMap.needsUpdate=true;dirtyFlow=true;GL.dirty=false}
       const k=reduce?1:1-Math.exp(-5.5*dt),sway=reduce||paused||drag?0:1;
       az+=(taz-az)*k;el+=(tel_-el)*k;look.lerp(tl.set(...view.look),k);
       const A=(az+Math.sin(t*.3)*1.6*sway)*R,E=el*R;dir.set(Math.sin(A)*Math.cos(E),Math.sin(E),Math.cos(A)*Math.cos(E));rt3.set(Math.cos(A),0,-Math.sin(A));up3.crossVectors(dir,rt3);tl.copy(look);
-      const D=fitD(S.mode==='forces'&&bx===FULL?FORCE:bx);dist=dist?dist+(D-dist)*k:D;cam.position.copy(look).addScaledVector(dir,dist);cam.lookAt(look);
-      cam.setViewOffset(GL.w,GL.h,0,GL.h*.05,GL.w,GL.h);
+      const D=fitD(S.mode==='forces'&&bx===FULL?FORCE:bx)*OP.zoom;dist=dist?dist+(D-dist)*k:D;cam.position.copy(look).addScaledVector(dir,dist);cam.lookAt(look);if(OP.on)opCam(dt);
+      cam.setViewOffset(GL.w,GL.h,0,GL.h*OP.oy,GL.w,GL.h);
       if(!paused){const sp=60+S.wind*1.5;t+=dt;spin+=dt*(2+S.wind*.09);wheels.forEach(w=>w.userData.spin.rotation.z=spin);rt.offset.x=(rt.offset.x-sp*dt/200)%1;
         if(S.mode!=='smoke')for(const p of P){p.x+=sp*dt*(p.under?1.4:1);if(p.x>X1)seed(p,false)}}
       if(!paused||dirtyFlow){flow();dirtyFlow=false}
@@ -2043,7 +2147,7 @@ function resize(){layoutTunnel();if(GL.ok)GL.resize();dirty.charts=dirty.tel=dir
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resize,120)});
 if(self.ResizeObserver)new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(resize,120)}).observe($('tun'));
 try{restore(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
-layoutTunnel();initParts();renderStrats();update(true);initGL();ready=true;scnDraw();
+layoutTunnel();initParts();renderStrats();update(true);initGL();ready=true;scnDraw();opStart();
 {const hk=()=>{const k=location.hash.replace(/^#call/,'r');if(!SCN[k])return;loadScn(k);let mv=false;['wheel','touchstart','keydown','pointerdown'].forEach(e=>addEventListener(e,()=>mv=true,{once:true,passive:true}));const g=()=>{if(!mv)into('calls').scrollIntoView({block:'start'})};g();[300,900,1800].forEach(t=>setTimeout(g,t))};hk();addEventListener('hashchange',hk)}
 try{self.claude?.hot?.ready?.(d=>{if(d&&d.s){const k=RC.scn;RC.scn=null;restore(d);renderStrats();update(true);if(k)loadScn(k)}})}catch(e){}
 if(self.IntersectionObserver)new IntersectionObserver(e=>seen=e[e.length-1].isIntersecting).observe($('tun'));
