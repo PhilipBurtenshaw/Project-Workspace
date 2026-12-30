@@ -1,6 +1,6 @@
 {
  "approaches": {
-  "updated": "2026-12-29T22:45Z",
+  "updated": "2026-12-30T12:59Z",
   "data": [
    {
     "des": "2026 YO1",
@@ -47,6 +47,18 @@
     "kms": 10.1,
     "min_m": 14.7,
     "max_m": 32.9,
+    "measured": false,
+    "hazardous": false
+   },
+   {
+    "des": "2026 YC3",
+    "name": "2026 YC3",
+    "time": "2026-12-26T13:20Z",
+    "km": 1728821,
+    "moons": 4.5,
+    "kms": 21.9,
+    "min_m": 14.0,
+    "max_m": 31.3,
     "measured": false,
     "hazardous": false
    },
@@ -233,7 +245,7 @@
   ]
  },
  "next_big": {
-  "updated": "2026-12-29T22:45Z",
+  "updated": "2026-12-30T12:59Z",
   "data": {
    "des": "2020 OP3",
    "name": "2020 OP3",
@@ -248,9 +260,9 @@
   }
  },
  "risk": {
-  "updated": "2026-12-29T22:45Z",
+  "updated": "2026-12-30T12:59Z",
   "data": {
-   "total": 2283,
+   "total": 2284,
    "highest_torino": 0,
    "top": [
     {
