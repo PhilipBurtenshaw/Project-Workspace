@@ -10,7 +10,7 @@ function createTimeline(map, { onYear, onPause }) {
   const INK = { sea: '#1b36d9', land: '#0c1a6b', beyond: '#1730bf', open: '#ffffff', ghost: 'rgba(176,190,255,.42)', lost: '#ffd23f' };
   const byId = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const show = { railway: false, wrecks: false, power: false };
+  const show = { railway: false, wrecks: false, power: false, water: false };
   const start = () => show.power && !show.railway && !show.wrecks && !show.trams ? 1903 : FIRST_YEAR;   // power begins with the Pigeon House
   let t = THIS_YEAR + REST, playing = false, frame = 0, last = 0;
   const year = () => Math.floor(t);
@@ -333,10 +333,11 @@ function createTimeline(map, { onYear, onPause }) {
 
   const ORDER = ['coal', 'gas', 'hydro', 'sea', 'bio', 'battery', 'solar', 'wind'];
   let shown = null, saying = null;
-  const standing = () => show.power ? '' : [show.railway && 'Railways spread, then shrink.', show.wrecks && 'Each gold dot is a ship lost at sea.'].filter(Boolean).join(' ');
+  const wet = () => show.water && year() >= THIS_YEAR && !show.power;                      // rivers and lakes are today's
+  const standing = () => show.power ? '' : wet() ? 'In the Republic, 48% of rivers and 68% of lakes are in good health.' : [show.railway && 'Railways spread, then shrink.', show.wrecks && 'Each gold dot is a ship lost at sea.'].filter(Boolean).join(' ');
   function update() {
     sheet.draw(); drawChart();
-    const y = year(), f = totals[y], key = y + '|' + show.railway + show.wrecks + show.power;
+    const y = year(), f = totals[y], key = y + '|' + show.railway + show.wrecks + show.power + show.water;
     if (key === shown) return;
     shown = key;
     byId('year').textContent = y;
@@ -345,8 +346,8 @@ function createTimeline(map, { onYear, onPause }) {
     if (show.wrecks) facts.push(`<span class="lost">${f.lost ? `<b>${num(f.lost)} ship${f.lost > 1 ? 's' : ''}</b> lost this year` : `<b>${num(f.wrecks)} wrecks</b>${y < THIS_YEAR ? ' so far' : ' in all'}`}</span>`);
     const s = supply[y], solo = show.power && !show.railway && !show.wrecks;
     if (show.power) facts.push(`<span><b>${num((s?.all || 0) / 10 < 100 ? s?.all || 0 : Math.round(s.all / 10) * 10)} MW</b> from ${num(s?.sites || 0)} ${s?.sites === 1 ? 'site' : 'sites'}</span>`);
-    byId('key').hidden = !show.power; document.body.classList.toggle('powered', show.power);
-    byId('key').innerHTML = show.power ? Object.entries(KINDS).filter(([k]) => s?.by[k] > 0).sort((a, b) => s.by[b[0]] - s.by[a[0]]).map(([k, [name, colour]]) => `<li><i style="background:${colour}"></i>${name}${solo ? ` <b>${num(s.by[k])}</b>` : ''}</li>`).join('') + '<li class="dc"><i></i>Data centres</li>' : '';
+    byId('key').hidden = !show.power && !wet(); document.body.classList.toggle('watered', wet()); document.body.classList.toggle('powered', show.power);
+    byId('key').innerHTML = show.power ? Object.entries(KINDS).filter(([k]) => s?.by[k] > 0).sort((a, b) => s.by[b[0]] - s.by[a[0]]).map(([k, [name, colour]]) => `<li><i style="background:${colour}"></i>${name}${solo ? ` <b>${num(s.by[k])}</b>` : ''}</li>`).join('') + '<li class="dc"><i></i>Data centres</li>' : wet() ? HEALTH.map(([word, colour]) => `<li><i style="background:${colour}"></i>${word}</li>`).join('') + '<li class="ring"><i></i>Place to swim</li>' : '';
     byId('facts').innerHTML = facts.join('');
     const say = momentFor(y);
     const line = say || standing();                 // between events, say what the map is showing instead of leaving a gap
@@ -430,7 +431,7 @@ function createTimeline(map, { onYear, onPause }) {
     hit, play, pause, setYear, year, stationState, stations, wrecks, running, totals, calm, start,
     get playing() { return playing; },
     lines, plants, Sheet, trace, inside, worldX, worldY, INK, KINDS,                   // for "What happened to my town?" (town.js)
-    show(id, on) { show[id] = on; shown = null; byId('dock').hidden = !(show.railway || show.wrecks || show.trams || show.power); slider.setAttribute('aria-valuemin', start()); if (year() < start()) t = start() + REST; setButton(); update(); },
+    show(id, on) { show[id] = on; shown = null; byId('dock').hidden = !(show.railway || show.wrecks || show.trams || show.power || show.water); document.body.classList.toggle('undated', show.water && !(show.railway || show.wrecks || show.trams || show.power)); slider.setAttribute('aria-valuemin', start()); if (year() < start()) t = start() + REST; setButton(); update(); },
     redraw() { drawChart(); sheet.draw(); }
   };
 }
