@@ -18,17 +18,5 @@ for(const[x,z,a]of SEAT)if(R()<.8){const t=pick([0,1,2,3,4,5]);still.push(who(t,
  [['tuba',-39],['tuba',-25],['trombone',19],['trombone',32]].forEach(([p,d])=>put(p,6.5,d));put('bass',7.0,-7);put('side',8.2,9);put('cymbals',8.0,-20)}
 for(const[a,d]of[[PI/4,82],[3*PI/4,82],[5*PI/4,82],[7*PI/4,82],[-PI/2,56],[PI/2,40]])for(let i=0;i<13;i++){const o=rr(-9,9),e=d+rr(1.4,6);still.push(who(kind(),{x:Math.sin(a)*e+Math.cos(a)*o,z:Math.cos(a)*e-Math.sin(a)*o,y:0,a:a+PI+rr(-1,1),m:0}))}
 const groundY=(x,z)=>{if(x<-236){const b=EL(x,z)[1];return b>7&&b<14||b>32&&b<38?.17:b>13?.1:0}for(const X of BR)if(Math.abs(x-X)<4)return deck(z-LAKE_Z);return 0};
-function walk(dt){if(!crowdS)return;const W=room?0:U.uW.value,ex=cam.position.x,ey=cam.position.y,ez=cam.position.z,rm=room&&ROOMS[room],LS=rm?rm.ppl:ppl,ST=rm?rm.still:still,nb=rm?rm.nbr:nbr,pos=rm?rm.N:NM;crowdS.begin();
- if(W<.97){for(const p of LS){if(p.k){const q=LS[p.g];p.a=q.a;p.b=q.b;p.u=q.u;p.stay=q.stay}else if(p.stay>0)p.stay-=dt;else{const l=Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1])||1;p.u+=p.v*dt/l;if(p.u>=1){const o=nb[p.nb].filter(q=>q!==p.na),n=o.length?pick(o):p.na;p.a=p.b;p.na=p.nb;p.nb=n;p.b=pos[n];p.u=0;if(R()<(rm?.3:.1))p.stay=rr(2,14)}}
-  const g=p.k?LS[p.g]:p,dx=p.b[0]-p.a[0],dz=p.b[1]-p.a[1],l=Math.hypot(dx,dz)||1,o=g.o*(rm?1:2.1)*Math.min(1,Math.min(p.u,1-p.u)*l/4+.35)+p.side,ux=dx/l,uz=dz/l;let x=lerp(p.a[0],p.b[0],p.u)-uz*o-ux*p.back,z=lerp(p.a[1],p.b[1],p.u)+ux*o-uz*p.back;
-  const want=p.stay>0?p.face:Math.atan2(dx,dz);if(p.yaw===undefined)p.yaw=want;let e=want-p.yaw;while(e>PI)e-=PI*2;while(e<-PI)e+=PI*2;p.yaw+=e*Math.min(1,dt*4);p.mv=lerp(p.mv??(p.stay>0?0:1),p.stay>0?0:1,Math.min(1,dt*5));p.ph+=dt*g.v*(p.t>5?7.4:5.1)*p.mv;
-  if(onFoot()){const qx=x-ex,qz=z-ez,qd=Math.hypot(qx,qz);if(qd<2.3){const k=(2.3-qd)*.8/(qd+.01);x+=qx*k;z+=qz*k}if(talking){const mx=x-(ex+talking.x)/2,mz=z-(ez+talking.z)/2,md=Math.hypot(mx,mz);if(md<2.4){const k=(2.4-md)/(md+.01);x+=mx*k;z+=mz*k}}}
-  const D2=Math.hypot(x-ex,z-ez,ey);crowdS.add(p.t,x,groundY(x,z)*(1-W),z,p.yaw,p.h,p.ph,p.mv,p.A,p.B,D2,p)}
-  for(const p of ST){const D2=Math.hypot(p.x-ex,p.z-ez,p.y-ey);if(onFoot()&&p.m<2&&!p.play&&(D2<2.1||talking&&Math.hypot(p.x-(ex+talking.x)/2,p.z-(ez+talking.z)/2)<2.2))continue;crowdS.add(p.t,p.x,p.y*(1-W),p.z,p.a+(p.play?0:Math.sin(clock*.4+p.ph)*.12),p.h,0,p.m,p.A,p.B,D2,p)}
-  for(const c of CAST){if((c.room||null)!==room)continue;const D2=Math.hypot(c.x-ex,c.z-ez,c.y-ey);let w=c.a+Math.sin(clock*.4+c.x)*.08;if(mode==='walk'&&D2<7)w=Math.atan2(ex-c.x,ez-c.z);c.yaw=c.yaw??c.a;let e=w-c.yaw;while(e>PI)e-=PI*2;while(e<-PI)e+=PI*2;c.yaw+=e*Math.min(1,dt*3);crowdS.add(c.t,c.x,c.y*(1-W),c.z,c.yaw,1.02,0,0,c.A,c.B,D2,{q:LOOKS[c.k],po:talking===c?'talk':0})}
-  if(!room)for(const b of[...boats,launch,...trams]){if(!b.visible)continue;b.updateMatrixWorld();const yw=PI/2+b.rotation.y;b.userData.crew.forEach((c,j)=>{if(rideT()>=0&&b===boats[0]&&j<5)return;p3.set(c.x,c.y,c.z).applyMatrix4(b.matrixWorld);crowdS.add(c.t,p3.x,p3.y,p3.z,yw,c.m?.94:1,0,c.m,c.A,c.B,p3.distanceTo(cam.position),c)})}
-  if(!room)for(const c of cart)if(c.visible){c.updateMatrixWorld();for(const z of[-.4,.7]){p3.set(0,.1,z).applyMatrix4(c.matrixWorld);crowdS.add(z>0?4:0,p3.x,p3.y,p3.z,c.rotation.y,.94,0,2,CC[4][0][0],CC[4][1][0],99)}}}
- crowdS.end()}
-
 /* people waiting for a tram */
 {const s0=seed;seed=77;for(const[a,b]of TW){const[x,z]=EW(a,b);still.push(who(kind(),{x,y:.17,z,a:ER+(b>20?PI:0)+rr(-.7,.7),m:0}))}seed=s0}

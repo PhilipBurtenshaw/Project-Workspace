@@ -45,7 +45,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .toy{margin-top:16px;border-radius:9px;overflow:hidden;background:var(--paper)}.toy canvas{display:block;width:100%}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 14px 12px}
 .bar label{flex:1 1 210px;font-weight:700;font-size:16.5px}.bar input{display:block;width:100%;height:32px;margin:0;accent-color:var(--red);cursor:pointer}
-.bar output{font-variant-numeric:tabular-nums}.go{background:var(--red);color:var(--paper);border-radius:12px;padding:0 20px;min-height:48px}
+.bar output{font-variant-numeric:tabular-nums}.bar button:not(.go){border-radius:12px;box-shadow:inset 0 0 0 1.5px #1c2a3b59}.go{background:var(--red);color:var(--paper);border-radius:12px;padding:0 20px;min-height:48px}
 .two{display:grid;gap:26px 34px;margin-top:22px}@media (min-width:640px){.two{grid-template-columns:1fr 1fr}}
 .two p{margin-top:6px}
 .cta{display:inline-flex;align-items:center;min-height:52px;margin-top:34px;padding:0 24px;border-radius:12px;background:var(--red);color:var(--paper);font-weight:800;text-decoration:none}
@@ -89,6 +89,15 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
     <p>There are only 19 figures, each modelled and dressed for 1907. Give them different colours, heights, poses and walks, and a crowd appears.</p>
     <p>Then the page saves effort where you can't see it. Someone 100 metres away looks a tenth of the size of someone 10 metres away, so they get a much simpler figure. Only the few people closest to you, never further than 13 metres, are drawn in full.</p></section>
 
+  <section class="sum"><h3>Feet that don't slide</h3>
+    <p class="eq">how far into a stride = distance walked ÷ 1.34 metres</p>
+    <p>Real people taught the crowd to walk. The steps come from free recordings made at Carnegie Mellon University, where people walked around wearing markers that cameras could follow.</p>
+    <p>This man covers 1.34 metres from one left footstep to the next, so his legs only move on as far as his body has really travelled. Get that number wrong and his shoes skate over the ground. Try it.</p>
+    <div class="toy"><canvas id="stroll" role="img" aria-label="A man walking from the side, leaving a mark wherever his shoe touches the ground"></canvas>
+      <div class="bar"><label>His body moves, each stride <output id="sOut">1.90 m</output><input id="s" type="range" min="0.6" max="2.2" step="0.01" value="1.9"></label><button id="sPlay" type="button">Pause</button><button id="sBack" type="button">Back to 1.34 m</button></div></div>
+    <p id="sSay" aria-live="polite"></p>
+    <p>They also look about three seconds ahead. If two people are about to bump into each other, both ease to one side, as you would on a busy street.</p></section>
+
   <h2>Problems worth solving</h2>
   <div class="two">
     <div><h3>Opening on a phone</h3><p>The first screen is just a few pictures. The 3D is only fetched when you ask for it, and the crowd comes last, so nobody waits at the gate for a thousand people to arrive.</p></div>
@@ -98,7 +107,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   </div>
 
   <h2>What it's made of</h2>
-  <p>Plain JavaScript and <a href="https://threejs.org/">three.js</a> in the browser, and Python for the light, trees and crowd. The plan and postcards are in <a href="https://digital.library.villanova.edu/Item/vudl:658769">Villanova University's Falvey Library</a>. Skies and stone are from <a href="https://polyhaven.com/">Poly Haven</a> and <a href="https://ambientcg.com/">ambientCG</a>, people start from <a href="https://github.com/makehumancommunity/makehuman">MakeHuman</a>'s free figure, and the trees were grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>.</p>
+  <p>Plain JavaScript and <a href="https://threejs.org/">three.js</a> in the browser, and Python for the light, trees and crowd. The plan and postcards are in <a href="https://digital.library.villanova.edu/Item/vudl:658769">Villanova University's Falvey Library</a>. Skies and stone are from <a href="https://polyhaven.com/">Poly Haven</a> and <a href="https://ambientcg.com/">ambientCG</a>, people start from <a href="https://github.com/makehumancommunity/makehuman">MakeHuman</a>'s free figure, their walks and gestures from the <a href="http://mocap.cs.cmu.edu/">CMU Graphics Lab Motion Capture Database</a>, and the trees were grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>.</p>
   <a class="cta" href="index.html">Visit the fair</a>
 </main>
 <script>
@@ -132,6 +141,26 @@ say();
 const seeds=pen($('seeds'),w=>w<520?.8:.52,(c,w,h)=>{ const turn=+$('a').value*Math.PI/180, R=Math.min(w,h)*.47, N=420; c.fillStyle='#1c2a3b'; c.fillRect(0,0,w,h);
   for(let i=0;i<N;i++){ const r=R*Math.sqrt((i+.5)/N), t=i*turn; c.fillStyle=i<64?'#ffd98a':'#e8e2d2'; c.globalAlpha=i<64?1:.72; c.beginPath(); c.arc(w/2+Math.cos(t)*r,h/2+Math.sin(t)*r,R*.021,0,7); c.fill(); } c.globalAlpha=1; });
 $('a').oninput=()=>{ $('aOut').textContent=(+$('a').value).toFixed(1)+'°'; seeds(); }; $('back').onclick=()=>{ $('a').value=137.5; $('a').oninput(); };
+
+/* the walk: 24 moments of one recorded stride, as centimetres forward and up. Order: hips, neck, head, elbow and hand (left, right), then knee, ankle, heel and toe (left, right) */
+const MAN=[[-1,91,8,148,14,168,-4,115,-8,90,17,114,35,95,26,54,38,12,36,4,55,12,-2,51,-20,12,-27,6,-7,1],[-1,91,8,147,14,168,-4,114,-10,89,16,114,35,95,26,53,36,11,33,3,53,10,-5,51,-25,13,-33,8,-13,1],[0,89,9,145,14,166,-3,112,-9,87,15,112,33,93,28,52,33,9,28,1,49,5,-4,49,-29,14,-37,10,-19,1],[1,89,10,145,15,165,-1,111,-6,85,15,111,31,91,28,51,28,8,22,1,43,2,3,47,-30,19,-39,18,-23,4],[1,89,10,146,16,166,1,111,-2,85,13,112,26,90,26,51,23,8,17,1,38,2,6,47,-29,23,-38,24,-27,6],[2,90,11,146,16,166,4,110,3,85,11,113,21,89,24,51,17,8,11,1,32,1,12,48,-25,26,-34,27,-22,9],[1,90,11,146,16,167,7,110,9,85,8,113,16,88,21,50,12,8,6,1,27,1,17,49,-18,25,-27,24,-13,9],[1,90,10,147,16,167,9,111,15,86,6,113,10,88,18,50,6,8,0,1,21,1,22,51,-10,21,-18,18,0,8],[1,90,9,147,15,167,11,111,21,87,3,113,4,88,14,49,1,8,-5,2,15,1,25,53,2,17,-5,11,15,7],[0,91,9,147,14,168,13,112,26,89,0,114,0,88,9,49,-5,9,-11,2,10,1,28,54,15,13,9,6,30,7],[0,91,8,147,14,168,15,112,30,92,-1,114,-4,89,4,49,-10,9,-16,2,4,1,29,55,26,12,22,4,42,9],[0,91,8,147,13,168,16,113,34,94,-2,114,-6,89,-4,51,-16,9,-22,2,-1,1,30,56,35,13,32,5,51,11],[-1,90,8,147,13,167,17,113,36,95,-3,114,-8,88,-8,51,-21,10,-27,4,-7,2,31,56,39,13,36,5,55,12],[-1,90,8,146,13,167,17,113,36,95,-3,113,-7,88,-11,52,-26,11,-33,6,-13,2,30,55,36,12,33,4,53,10],[0,87,9,144,14,164,17,110,35,92,-2,110,-6,84,-7,48,-31,12,-38,7,-18,1,31,52,32,9,28,1,48,4],[1,87,10,143,15,164,16,110,33,91,0,108,-3,83,2,46,-31,19,-40,16,-22,5,30,51,27,8,22,1,43,2],[1,88,11,144,16,164,15,110,29,89,3,108,1,83,7,46,-29,22,-38,22,-25,6,28,51,22,8,16,1,37,2],[1,88,11,145,16,165,13,111,24,88,5,109,6,83,13,47,-25,26,-34,27,-21,10,26,50,17,8,11,1,32,1],[0,89,10,145,16,166,10,112,18,87,7,109,11,84,18,49,-19,26,-28,25,-13,10,22,50,11,8,5,1,26,1],[0,89,9,146,15,166,7,112,12,86,9,110,17,85,22,50,-10,22,-19,19,-1,8,19,49,6,8,0,1,21,1],[0,89,8,146,14,166,4,112,6,86,11,110,22,87,24,52,0,16,-7,11,13,6,15,49,0,9,-6,2,15,1],[-1,90,7,146,13,167,0,113,0,87,13,111,26,89,25,53,12,12,7,4,28,5,11,49,-5,9,-11,2,9,1],[-2,90,7,147,13,167,-2,113,-4,88,14,112,30,91,25,53,24,10,20,2,40,7,6,48,-11,9,-17,2,4,2],[-2,91,8,148,13,168,-3,115,-7,89,15,113,33,94,25,54,34,12,31,3,50,11,2,50,-15,10,-22,4,-2,1]];
+{ const STRIDE=1.337, SPEED=1.05; let gone=0, marks=[], was=null, on=!calm, seen=false, raf=0, t0=0;
+  const pose=u=>{ const f=(u%1)*24, i=f|0, k=f-i, a=MAN[i], b=MAN[(i+1)%24]; return a.map((v,j)=>(v+(b[j]-v)*k)/100); };
+  /* the shoe point nearest the ground is the one taking his weight */
+  const touch=p=>{ let b=9; for(const j of [9,10,13,14]) if(b===9||p[j*2+1]<p[b*2+1]-.004) b=j; return b; };
+  const walkOn=d=>{ const body=+$('s').value, slip=Math.abs(body-STRIDE)>.045; let left=d; while(left>0){ const q=Math.min(left,.012); left-=q; gone+=q; const p=pose(gone/body), j=touch(p), x=gone+p[j*2]; if(was&&was.j===j) marks.push([was.x,x,slip]); else marks.push([x,x,slip]); was={j,x}; } if(marks.length>1600) marks.splice(0,marks.length-1600); };
+  const stroll=pen($('stroll'),w=>w<520?.62:.4,(c,w,h)=>{ const m=h*.8/1.85, y0=h*.88, cam=gone-w*.62/m, X=x=>(x-cam)*m, Y=y=>y0-y*m, body=+$('s').value, p=pose(gone/body), P=i=>[X(gone+p[i*2]),Y(p[i*2+1])];
+    const sky=c.createLinearGradient(0,0,0,y0); sky.addColorStop(0,'#a9cbe4'); sky.addColorStop(1,'#eef0e4'); c.fillStyle=sky; c.fillRect(0,0,w,h); c.fillStyle='#d9c7a0'; c.fillRect(0,y0,w,h);
+    c.fillStyle='#b9a478'; for(let i=Math.floor(cam*2);i<(cam+w/m)*2+1;i++) c.fillRect(X(i/2)-1,y0,2,i%2?4:8);
+    c.lineCap='round'; c.lineWidth=Math.max(4,m*.035); for(const[a,b,slip]of marks){ if(X(b)<-20) continue; c.strokeStyle=slip?'#b3261e':'#1c2a3b'; c.beginPath(); c.moveTo(X(a),y0+h*.045); c.lineTo(X(b)+.01,y0+h*.045); c.stroke(); }
+    const limb=(ids,wd,col)=>{ c.strokeStyle=col; c.lineWidth=m*wd; c.lineJoin='round'; c.beginPath(); ids.forEach((i,k)=>{ const q=P(i); k?c.lineTo(...q):c.moveTo(...q); }); c.stroke(); };
+    limb([1,5,6],.075,'#4d5b6d'); limb([0,11,12],.115,'#4d5b6d'); limb([13,14],.06,'#4d5b6d'); limb([0,1],.2,'#1c2a3b'); limb([0,7,8],.115,'#1c2a3b'); limb([9,10],.06,'#1c2a3b'); limb([1,3,4],.075,'#33445a');
+    const H=P(2); c.fillStyle='#d9a983'; c.beginPath(); c.arc(H[0],H[1],m*.105,0,7); c.fill(); c.fillStyle='#1c2a3b'; c.fillRect(H[0]-m*.16,H[1]-m*.085,m*.32,m*.03); c.beginPath(); c.arc(H[0],H[1]-m*.075,m*.105,Math.PI,0); c.fill(); });
+  const tell=()=>{ const v=+$('s').value, d=Math.abs(v-STRIDE); $('sOut').textContent=v.toFixed(2)+' m'; $('sSay').textContent=d<.045?'Each shoe stays where it lands, so he looks as if he has weight.':`Too ${v>STRIDE?'far':'short'}. His shoes slide ${Math.round(d*100)} centimetres ${v>STRIDE?'forwards':'backwards'} in every stride. The red marks show the slip.`; };
+  const go=t=>{ raf=0; if(!on||!seen) return; walkOn(Math.min(.05,(t-t0)/1000)*SPEED); t0=t; stroll(); raf=requestAnimationFrame(go); };
+  const wake=()=>{ if(on&&seen&&!raf){ t0=performance.now(); raf=requestAnimationFrame(go); } $('sPlay').textContent=on?'Pause':'Walk'; };
+  const fresh=()=>{ marks=[]; was=null; tell(); if(!on||!raf){ walkOn(3); stroll(); } };
+  $('s').oninput=fresh; $('sBack').onclick=()=>{ $('s').value=1.34; fresh(); }; $('sPlay').onclick=()=>{ on=!on; wake(); }; new IntersectionObserver(e=>{ seen=e[0].isIntersecting; wake(); }).observe($('stroll')); walkOn(3); tell(); stroll(); wake(); }
 document.fonts?.ready.then(()=>{ chute(); });
 }
 </script>

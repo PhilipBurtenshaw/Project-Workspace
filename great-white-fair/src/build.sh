@@ -11,7 +11,7 @@ const THREE_SRC="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js";
 const lib=()=>new Promise((ok,no)=>{if(window.THREE)return ok();const s=document.createElement("script");s.src=THREE_SRC;s.onload=ok;s.onerror=()=>{s.remove();no(new Error("library"))};document.head.append(s)});
 '; cat data.js words.js glsl.js; echo '
 function build(AS){'; cat batch.js start.js; cat geo.js lamps.js; echo 'const p3=V(0,0,0);'; cat surf.js leaf.js world2.js crowd.js world3.js; 
-cat crowd2.js cast.js rooms.js tail2.js post.js tour.js coach.js main.js; cat <<'J'
+cat crowd2.js people.js cast.js rooms.js tail2.js post.js tour.js coach.js main.js; cat <<'J'
 }
 /* ---------- fetch the scans, skies and light, then build ---------- */
 const FILES={skyD:'sky_day.jpg',skyN:'sky_dusk.jpg',tc:'tex_c.jpg',tn:'tex_n.jpg',leaf:'leaf.jpg',tree:'tree.jpg',trees:'trees.json',orn:'orn.jpg',v0:'v0.jpg',v1:'v1.jpg',v2:'v2.jpg',v3:'v3.jpg',vol:'vol.json'},SIZE=/*SIZE*/4e6;let got=0;

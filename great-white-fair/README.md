@@ -77,7 +77,8 @@ Then open http://localhost:8000/great-white-fair/
 ## Credits
 
 - Skies, stone, gravel, shrub leaves and the scenes behind the gallery pictures: [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0 (public domain)
-- People: built on the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, its targets and its default rig, CC0 (public domain). The clothes, hats, poses and walking are made by the scripts in `tools/people/`
+- People: built on the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, its targets and its default rig, CC0 (public domain). The clothes, hats and standing poses are made by the scripts in `tools/people/`
+- Walks and conversation gestures: real recordings from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/), Carnegie Mellon University, free to use. The .bvh copies are from [una-dinosauria/cmu-mocap](https://github.com/una-dinosauria/cmu-mocap)
 - Trees and their leaf pictures: grown with [EZ-Tree](https://github.com/dgreenheck/ez-tree), MIT licence
 - [three.js](https://threejs.org), MIT licence
 - Fonts: Federo and Alegreya Sans, from Google Fonts
