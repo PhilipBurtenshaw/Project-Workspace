@@ -1,8 +1,8 @@
-// The storeroom: ten crates, a crane, and one laser line.
+// The storeroom: five crates, a crane, and one laser line.
 // Names, words and links come from the plain list in the page. The falls were worked out beforehand (falls-*.js).
 import * as T from './three.min.js';
-import { NAMES, SIZES, haul, PULL } from './crates.js?v=2';
-import { EXHIBITS, LININGS } from './exhibits.js?v=2';
+import { NAMES, SIZES, haul, PULL } from './crates.js?v=3';
+import { EXHIBITS, LININGS } from './exhibits.js?v=3';
 
 const $ = id => document.getElementById(id), root = document.documentElement, stage = $('stage'), canvas = $('room');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -167,12 +167,12 @@ function theme() {
 const VIEW = { x: .2, y: .16 }; let W = 0, H = 0, pileC = new T.Vector3(), dist = 20, ppm = 100, bend = 0, bendTo = 0;
 async function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const tall = w / h < .85, want = tall ? 'tall' : 'wide';
-  if (want !== shape) { const f = falls[want] ??= decode((await import(`./falls-${want}.js?v=2`)).default); if (busy()) { T0 = 0; dir = 0; held = next = -1; words(-1); hash(-1); } shape = want; stack = f; }
+  if (want !== shape) { const f = falls[want] ??= decode((await import(`./falls-${want}.js?v=3`)).default); if (busy()) { T0 = 0; dir = 0; held = next = -1; words(-1); hash(-1); } shape = want; stack = f; }
   W = w; H = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false); LASER.px.value = R.getPixelRatio() > 1.5 ? 1.3 : 1;
-  const pw = tall ? 4.95 : 7.9, ph = tall ? 5.85 : 4.05;                                      // the pile, with a little room round it
+  const pw = tall ? 4.1 : 7.2, ph = tall ? 5.6 : 4.05;                                      // the pile, with a little room round it
   ppm = tall ? Math.min(w * .97 / pw, h * .53 / ph) : Math.min(w * .74 / pw, h * .62 / ph);
   const cx = tall ? w * .5 : Math.max(w - ppm * pw / 2 - w * .025, w * .5), foot = tall ? 34 : Math.max(26, h * .06);
-  dist = h / ppm / 2 / Math.tan(cam.fov * Math.PI / 360); pileC.set(tall ? .05 : .1, 1.6, 0);
+  dist = h / ppm / 2 / Math.tan(cam.fov * Math.PI / 360); pileC.set(tall ? .1 : -.1, 1.6, 0);
   cam.aspect = w / h; frame = { x: cx, y: h - foot - ppm * 1.95 };
   if (!tall) { stage.style.setProperty('--px', cx / w * 100 + '%'); stage.style.setProperty('--py', '46%'); } else { stage.style.setProperty('--px', '50%'); stage.style.setProperty('--py', '62%'); }
   aim(); shadows(); pose(); tags(); fade(); wake();
