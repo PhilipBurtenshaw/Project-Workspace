@@ -5,7 +5,7 @@ export const PULL = 1.9;
 export const haul = t => ({ pull: ease(t / .62), up: ease((t - .6) / 1.5), over: ease((t - .62) / 1.35) });
 
 // The names must match the list in more.html. A project in the list but not here has no crate, and one here must be in the list.
-export const NAMES = ['Irish ATC Simulator', 'The Bunker', 'Downforce Racing', 'Space Desk', 'Saggart Weather, Corrected'];
+export const NAMES = ['Irish ATC Simulator', 'The Bunker', 'Downforce Racing', 'Space Desk', 'Saggart Weather'];
 // The five crates: size in metres (wide, high, deep), and where each one stands. On a wide screen they make two piles, on a phone one tower.
 // Change anything here and the falls have to be worked out again with bake.mjs.
 export const SIZES = [
@@ -13,7 +13,7 @@ export const SIZES = [
   [1.80, 1.55, 1.30],  // The Bunker
   [2.95, 1.15, 1.35],  // Downforce Racing
   [1.66, 1.55, 1.25],  // Space Desk
-  [2.55, 1.20, 1.25],  // Saggart Weather, Corrected
+  [2.55, 1.20, 1.25],  // Saggart Weather
 ];
 // Each crate: x, height of its base, z, turn. The walls keep the falls in the picture: sides, back, front, and how far across can be seen.
 export const STACKS = {

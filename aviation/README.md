@@ -12,8 +12,11 @@ file in a browser.
 
 ## Irish ATC simulator
 
+- **Opening**: two aircraft are on course to get too close. Send one up, watch the radar tip over to show the height
+  between them, then start the shift. **Skip** or **Esc** goes straight to the radar.
 - **Airport tabs** (ALL, DUB, ORK, SNN, CFN, WAT, KIR, NOC) zoom the radar to one airport's area.
 - Click an aircraft, then use **ATC Instructions**:
+  - **Quick buttons**: 2,000 ft up or down, or 30° left or right, in one tap.
   - **HDG**: heading 001–360.
   - **ALT**: altitude in feet (1,000–41,000). An assigned altitude is held even on the final
     leg; the aircraft orbits its destination until you clear it lower (below 1,000 ft above the
