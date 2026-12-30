@@ -55,18 +55,45 @@ function addLayer(def) {
 }
 const HOSTED = !/^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 
-/* Lighthouses: a small tower, so they are never taken for a place to swim */
+/* Lighthouses: a small tower, so they are never taken for a place to swim. Harbour lights are smaller and wait for you to zoom in */
 const LAMP = '<svg viewBox="0 0 15 20" aria-hidden="true"><path d="M4.6 6h5.8l1.6 13H3zM4.8 1.2h5.4V5H4.8z" fill="#fff" stroke="#0d1a63" stroke-width="1.2"/><path d="M4.1 10.5h6.8l.4 3.2H3.7z" fill="#ff5a4f"/></svg>';
+const BEAM = { w: ['white', '#ffe9a8'], r: ['red', '#ff5a4f'], g: ['green', '#3fd98b'] };
+const LIGHT_MAP = '../ireland-lighthouses/lighthouses.html';
+const secs = n => +n.toFixed(1) + (n === 1 ? ' second' : ' seconds');
+const cycle = beat => beat.reduce((a, b) => a + b, 0);
+function rhythm(beat) {
+  const [on, off] = beat, all = secs(cycle(beat)), n = beat.length / 2;
+  return n > 1 ? `${n} flashes, then dark, every ${all}` : Math.abs(on - off) < .05 ? `On for ${secs(on)}, off for ${secs(off)}` : on > off ? `Steady, with a short dark blink every ${all}` : `One flash every ${all}`;
+}
+// A lamp in the popup that keeps the light's own time
+function flasher(h) {
+  const all = cycle(h.beat); let t = 0;
+  const steps = h.beat.map((d, i) => { const at = t / all * 100, to = (t += d) / all * 100; return `${at.toFixed(2)}%,${Math.max(at, to - .01).toFixed(2)}%{opacity:${i % 2 ? .12 : 1}}`; }).join('');
+  return `<style>@keyframes beat{${steps}}</style><i class="flash" style="background:${BEAM[h.cols[0]][1]};animation:beat ${all}s linear infinite"></i>`;
+}
+function lightPopup(h) {
+  const name = h.name || 'Harbour light';
+  if (!h.beat.length) return `<b>${esc(name)}</b><br>Its light was switched off in 1965. You can still sleep there.<div class="plinks"><a href="${h.stay}" target="_blank" rel="noopener">Stay here ↗</a><a href="${LIGHT_MAP}#trip">Plan a trip</a></div>`;
+  const cols = [...h.cols].map(c => BEAM[c][0]);
+  return `<b>${flasher(h)}${esc(name)}</b><br>${rhythm(h.beat)}.` +
+    `<br>${cols.length > 1 ? cols.join(', ').replace(/, (\w+)$/, ' and $1').replace(/^./, c => c.toUpperCase()) + ', depending on where you are.' : cols[0].replace(/^./, c => c.toUpperCase()) + ' light.'}` +
+    (h.km ? ` Seen from up to ${h.km} km.` : '') + (h.stay ? '<br>You can stay the night here.' : '') +
+    (h.page ? '' : '<br><small>From OpenStreetMap, not checked against Irish Lights</small>') +
+    `<div class="plinks">${h.name ? `<a href="${LIGHT_MAP}#${encodeURIComponent(h.name)}">See its beam</a>` : ''}` +
+    (h.stay ? `<a href="${h.stay}" target="_blank" rel="noopener">Stay here ↗</a>` : '') +
+    (h.page ? `<a href="https://irishlights.ie/tourism/our-lighthouses/${h.page}.aspx" target="_blank" rel="noopener">Its history ↗</a>` : '') + '</div>';
+}
+const harbour = L.layerGroup();
 addLayer({
   id: 'lighthouses', label: 'Lighthouses', color: '#fff', swatch: `<span class="swatches"><span class="lamp">${LAMP}</span></span>`,
   async load() {
     for (const h of LIGHTHOUSES) {
-      L.marker([h.lat, h.lng], { icon: L.divIcon({ className: 'lamp', html: LAMP, iconSize: [15, 20], iconAnchor: [7, 18], popupAnchor: [0, -16] }), title: h.name }).addTo(this.group)
-        .bindPopup(`<b>${esc(h.name)}</b><br>Light: ${h.flashes} flash${h.flashes > 1 ? 'es' : ''} every ${h.period}s` +
-          `<br>${h.stay ? 'Overnight stays available' : 'No overnight stays'}` +
-          (h.verified ? '' : '<br><small>Characteristics not independently verified</small>') +
-          moreLinks(/lighthouse/i.test(h.name) ? h.name : h.name + ' Lighthouse', h.name + ' lighthouse Ireland'));
+      const size = h.big ? [15, 20] : [9, 12];
+      h.marker = L.marker([h.lat, h.lng], { icon: L.divIcon({ className: h.big ? 'lamp' : 'lamp small', html: LAMP, iconSize: size, iconAnchor: [size[0] >> 1, size[1] - 2], popupAnchor: [0, 4 - size[1]] }), title: h.name || 'Harbour light', zIndexOffset: h.big ? 100 : 0 })
+        .addTo(h.big ? this.group : harbour).bindPopup(() => lightPopup(h), { maxWidth: 300, autoPanPaddingTopLeft: [12, 165], autoPanPaddingBottomRight: [12, 60] });
     }
+    const near = () => { const show = map.getZoom() >= 10; if (show !== this.group.hasLayer(harbour)) this.group[show ? 'addLayer' : 'removeLayer'](harbour); };
+    map.on('zoomend', near); near();
     return LIGHTHOUSES.length;
   }
 });
@@ -571,7 +598,7 @@ function buildThemes() {
   });
 }
 
-const ABOUT = {"rivers": "How healthy each river and lake is for the life in it, from the Environmental Protection Agency's 2019 to 2024 assessment and Northern Ireland's own. Some small lakes still show 2016 to 2021. The smallest streams are left out, and smaller rivers appear as you zoom in. Present day only.", "swims": "Beaches and lakes where the water is tested, across the island. The colour is the yearly rating, 2026 in Northern Ireland and 2025 in the Republic, or the latest test where there is no rating. Smaller dots are places the council checks. Present day only.", "lighthouses": "Irish lighthouses with their flash pattern and whether you can stay overnight. Click a pin for details.", "wrecks": "Recorded wrecks around Ireland, each appearing in the year it was lost (National Monuments Service). Wrecks with no recorded year appear only at the present day. Press a dot for its story.", "railway": "Lines and stations since 1834, each opening and closing in its own year. Closed lines stay as a faint trace. Press a line or a station for its dates.", "luas": "All 67 stops of today's Luas, coloured by line (OpenStreetMap). They appear from 2004, when it first ran.", "roads": "Today's motorways (thick) and national primary roads (thin), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "power": "Where electricity comes from: 500 power stations, wind and solar farms and batteries, each appearing in the year it opened. Bigger dots can make more. About 170 sites have no known year, so they appear only at the present day. Press a dot for its story.", "datacentres": "Ireland's data centres, as squares, at the present day only: blue operational, orange in the pipeline, purple under appeal."};
+const ABOUT = {"rivers": "How healthy each river and lake is for the life in it, from the Environmental Protection Agency's 2019 to 2024 assessment and Northern Ireland's own. Some small lakes still show 2016 to 2021. The smallest streams are left out, and smaller rivers appear as you zoom in. Present day only.", "swims": "Beaches and lakes where the water is tested, across the island. The colour is the yearly rating, 2026 in Northern Ireland and 2025 in the Republic, or the latest test where there is no rating. Smaller dots are places the council checks. Present day only.", "lighthouses": "The lights around the coast, with their real rhythm, colour and reach. The main ones are checked against Irish Lights, who run them. Small harbour lights appear as you zoom in. Press one for its details and a link to the night map, which draws every beam and helps you plan a trip.", "wrecks": "Recorded wrecks around Ireland, each appearing in the year it was lost (National Monuments Service). Wrecks with no recorded year appear only at the present day. Press a dot for its story.", "railway": "Lines and stations since 1834, each opening and closing in its own year. Closed lines stay as a faint trace. Press a line or a station for its dates.", "luas": "All 67 stops of today's Luas, coloured by line (OpenStreetMap). They appear from 2004, when it first ran.", "roads": "Today's motorways (thick) and national primary roads (thin), from OpenStreetMap. Click a road for its number.", "trams": "Dublin's old tram network, horse, steam and electric, 1872 to 1949, as mapped by OpenHistoricalMap and OpenStreetMap volunteers. Lines vanish in the year they closed.", "darksky": "Good spots for a telescope, away from light pollution. Pins are approximate.", "aircraft": "Live aircraft from public ADS-B receivers, refreshed every 15 seconds. Grey planes are on the ground. Click one for its flight.", "power": "Where electricity comes from: 500 power stations, wind and solar farms and batteries, each appearing in the year it opened. Bigger dots can make more. About 170 sites have no known year, so they appear only at the present day. Press a dot for its story.", "datacentres": "Ireland's data centres, as squares, at the present day only: blue operational, orange in the pipeline, purple under appeal."};
 function buildPanel() {
   const host = $('layers');
   for (const def of layers) {
@@ -639,7 +666,7 @@ map.on('moveend', saveHash);
 function searchIndex() {
   const items = [];
   const add = (layer, name, lat, lng, extra) => { if (name && Number.isFinite(lat) && Number.isFinite(lng)) items.push({ layer, name, lat, lng, extra: extra || '' }); };
-  (window.LIGHTHOUSES || []).forEach(h => add('lighthouses', h.name, h.lat, h.lng, 'Lighthouse'));
+  (window.LIGHTHOUSES || []).forEach(h => { add('lighthouses', h.name, h.lat, h.lng, h.big ? 'Lighthouse' : 'Harbour light'); if (h.name) items[items.length - 1].open = () => h.marker?.openPopup(); });
   timeline.stations.forEach(s => { add('railway', s.name, s.lat, s.lng, (s.open ? 'Station' : 'Closed station') + (s.county ? ' · ' + s.county : '')); if (items.length) items[items.length - 1].station = s; });
   (window.LUAS || []).forEach(s => add('luas', s.name, s.lat, s.lng, `Luas ${s.line === 'red' ? 'Red' : s.line === 'green' ? 'Green' : ''} Line stop`));
   (window.DC_SITES || []).forEach(s => add('datacentres', s.name, s.lat, s.lng, 'Data centre · ' + s.county));
