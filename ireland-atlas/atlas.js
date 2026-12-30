@@ -524,7 +524,7 @@ async function toggle(def) {
 /* ── Shareable views: #layers=a,b&year=1900&view=53.40,-8.00,7 ── */
 let hashReady = false;
 function saveHash() {
-  if (!hashReady) return;
+  if (!hashReady || document.body.classList.contains('town')) return;          // a town's story has its own address
   const on = layers.filter(l => l.box.checked).map(l => l.id);
   const c = map.getCenter();
   const p = new URLSearchParams({ layers: on.join(','), view: `${c.lat.toFixed(3)},${c.lng.toFixed(3)},${map.getZoom()}` });
@@ -667,6 +667,7 @@ const timeline = createTimeline(map, {
 });
 const reach = matchMedia('(pointer: coarse)').matches ? 20 : 10;
 map.on('click', e => {
+  if (document.body.classList.contains('town')) return;
   const h = timeline.hit(e.containerPoint, reach);
   if (!h) return;
   timeline.pause();
@@ -676,7 +677,7 @@ if (matchMedia('(hover: hover)').matches) {
   const tip = L.tooltip({ direction: 'top', offset: [0, -8] });
   let busy = false;
   map.on('mousemove', e => {
-    if (busy || timeline.playing) return;
+    if (busy || timeline.playing || document.body.classList.contains('town')) return;
     busy = true;
     requestAnimationFrame(() => {
       busy = false;
@@ -741,7 +742,7 @@ $('storyBack')?.addEventListener('click', () => showChapter(storyAt - 1));
 $('storyNext')?.addEventListener('click', () => storyAt === STORY.length - 1 ? closeStory() : showChapter(storyAt + 1));
 $('storyClose')?.addEventListener('click', closeStory);
 document.addEventListener('keydown', e => {
-  if ($('story')?.hidden || ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if ($('story')?.hidden || document.body.classList.contains('town') || ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.key === 'ArrowRight') showChapter(storyAt + 1);
   else if (e.key === 'ArrowLeft') showChapter(storyAt - 1);
   else if (e.key === 'Escape') closeStory();
@@ -754,10 +755,10 @@ hashReady = true;
 markTheme();
 if (!shared) {
   if (timeline.calm) timeline.setYear(1917);
-  else { timeline.setYear(FIRST_YEAR); setTimeout(() => { if (!timeline.playing && timeline.year() === FIRST_YEAR) timeline.play(); }, 1100); }
+  else { timeline.setYear(FIRST_YEAR); setTimeout(() => { if (!timeline.playing && timeline.year() === FIRST_YEAR && !document.body.classList.contains('town')) timeline.play(); }, 1100); }
 }
 // Close up, station names run under the timeline's words, so put some sea behind them
 const closeUp = () => document.body.classList.toggle('close', map.getZoom() >= 8.5);
 map.on('zoomend', closeUp); closeUp();
 let wide = innerWidth;
-addEventListener('resize', () => { if (Math.abs(innerWidth - wide) > 60) { wide = innerWidth; goHome(false); } });
+addEventListener('resize', () => { if (Math.abs(innerWidth - wide) > 60) { wide = innerWidth; if (!document.body.classList.contains('town')) goHome(false); } });

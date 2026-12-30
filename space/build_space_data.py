@@ -26,7 +26,9 @@ import requests
 
 CAD_URL = "https://ssd-api.jpl.nasa.gov/cad.api"
 SENTRY_URL = "https://ssd-api.jpl.nasa.gov/sentry.api"
+SKY_URL = "https://api.open-meteo.com/v1/forecast"
 OUT = Path(__file__).resolve().parent / "data" / "space.json"
+SKY_OUT = OUT.with_name("sky-forecast.json")
 
 AU_KM = 149_597_870.7      # one astronomical unit: the Earth-Sun distance
 MOON_KM = 384_400
@@ -152,6 +154,20 @@ def parse_risk(payload):
     }
 
 
+def save_sky_forecast(now):
+    """The cloud forecast Saggart Sky Station falls back on when its live one won't load.
+    Same request as sky-station.js: Saggart first, then the Sally Gap."""
+    places = get(SKY_URL, {
+        "latitude": "53.279,53.14", "longitude": "-6.445,-6.31",
+        "hourly": "cloud_cover,temperature_2m,wind_speed_10m", "timeformat": "unixtime",
+        "timezone": "Europe/Dublin", "past_days": 1, "forecast_days": 9,
+    })
+    if len(places) != 2 or any(len(p["hourly"]["cloud_cover"]) < 48 for p in places):
+        raise ValueError("forecast is incomplete")
+    saved = {"at": int(now.timestamp() * 1000), "F": [{"hourly": p["hourly"]} for p in places]}
+    SKY_OUT.write_text(json.dumps(saved, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
 def main():
     now = datetime.now(timezone.utc)
     try:
@@ -172,6 +188,13 @@ def main():
             print(f"{name}: updated")
         except (requests.RequestException, ValueError, KeyError, TypeError) as e:
             print(f"{name}: kept the last good copy ({type(e).__name__}: {e})", file=sys.stderr)
+
+    try:
+        save_sky_forecast(now)
+        worked += 1
+        print("sky forecast: updated")
+    except (requests.RequestException, ValueError, KeyError, TypeError) as e:
+        print(f"sky forecast: kept the last good copy ({type(e).__name__}: {e})", file=sys.stderr)
 
     if not worked:
         sys.exit("Nothing could be updated")

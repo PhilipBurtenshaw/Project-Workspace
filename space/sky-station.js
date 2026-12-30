@@ -7,7 +7,7 @@
   const fmt = (t, o) => new Intl.DateTimeFormat('en-IE', { timeZone: M.TZ, ...o }).format(t), clock = t => { const p = M.parts(Math.round(t / 6e4) * 6e4); return `${p.hour % 12 || 12}:${String(p.minute).padStart(2, '0')}${p.hour < 12 ? 'am' : 'pm'}`; };
   const about = t => { const p = M.parts(Math.round(t / 18e5) * 18e5), h = p.hour % 12 || 12; return p.hour === 0 && !p.minute ? 'midnight' : h + (p.minute ? ':30' : '') + (p.hour < 12 ? 'am' : 'pm'); };
 
-  let tonight = 0, now = Date.now(), F = null, savedAt = 0, nights = [], N = 0, T = now, face = 180, faceTo = null, split = .5, bare = 0, bareTo = 0, tle = null, W = 0, Hh = 0, R = 1, hy = 0, dpr = 1;
+  let tonight = 0, now = Date.now(), F = null, nights = [], N = 0, T = now, face = 180, faceTo = null, split = .5, bare = 0, bareTo = 0, old = 0, tle = null, W = 0, Hh = 0, R = 1, hy = 0, dpr = 1;
 
   /* ---------- the forecast ---------- */
   const at = (key, name, t) => { const h = F?.[key === 'home' ? 0 : 1].hourly; if (!h) return null; const i = (t / 1000 - h.time[0]) / 3600, a = Math.floor(i); return a < 0 || a + 1 >= h.time.length || h[name][a] == null || h[name][a + 1] == null ? null : mix(h[name][a], h[name][a + 1], i - a); };
@@ -15,11 +15,13 @@
   const get = async (u, ms = 9000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(r.status); return r; };
   async function forecast() {
     if (globalThis.SAVED) { F = SAVED.places; now = SAVED.saved * 1000; return; }
-    let kept = null; try { kept = JSON.parse(localStorage.getItem('sky-forecast')); if (kept && now - kept.at < 40 * 6e4) { F = kept.F; return; } } catch {}
-    // Ask for the live forecast. If it's slow or down, start with the newest saved one, and swap if the live one turns up.
+    let kept = null; try { kept = JSON.parse(localStorage.getItem('sky-forecast')); } catch {}
+    if (kept && now - kept.at < 40 * 6e4) { F = kept.F; return; }
+    // Ask for the live forecast. If it's slow or down, start with the newest saved one, from this browser or from the site, and swap if the live one turns up.
     const fresh = live(), first = await Promise.race([fresh.catch(() => null), new Promise(r => setTimeout(r, 2500))]); if (first) { F = first; return; }
-    try { const j = await (await get('data/sky-forecast.json', 5000)).json(), at = j.saved * 1000; if (!kept?.F || at > kept.at) kept = { at, F: j.places }; } catch {}
-    if (kept?.F && now - kept.at < 3 * 864e5) { F = kept.F; savedAt = kept.at; fresh.then(f => { F = f; savedAt = 0; plan(); choose(N); }, () => {}); } else F = await fresh;
+    const site = await get('data/sky-forecast.json', 5000).then(r => r.json()).catch(() => null), best = [kept, site].filter(c => c?.F && now - c.at < 48 * H).sort((x, y) => y.at - x.at)[0];
+    if (!best) { F = await fresh; return; }
+    F = best.F; old = best.at; fresh.then(f => { F = f; old = 0; plan(); choose(N); }, () => {});
   }
   async function live() {
     const f = await (await get(`https://api.open-meteo.com/v1/forecast?latitude=${HOME.lat},${GAP.lat}&longitude=${HOME.lon},${GAP.lon}&hourly=cloud_cover,temperature_2m,wind_speed_10m&timeformat=unixtime&timezone=Europe%2FDublin&past_days=1&forecast_days=9`)).json();
@@ -212,7 +214,7 @@
     const later = nights.find(o => o.start > n.start && (o.say === 'drive' || o.say === 'look' || o.say === 'wake')); return `Too much cloud over Saggart and the mountains.${later ? ` ${dayName(later)[0].toUpperCase() + dayName(later).slice(1)} looks better.` : isTonight(n) ? ' No clear night in the next week yet.' : ''}`;
   }
   function choose(i, first) {
-    N = i; const n = nights[i]; $('when').textContent = (isTonight(n) ? 'Tonight, ' : '') + longDay(n.start); $('say').textContent = n.say ? SAY[n.say][0] : F ? 'Too soon to say.' : 'Look outside.'; $('why').textContent = reason(n) + (savedAt && n.say ? ` Going by the ${now - savedAt < 20 * H ? '' : fmt(savedAt, { weekday: 'long' }) + ' '}${clock(savedAt)} forecast.` : ''); words();
+    N = i; const n = nights[i]; $('when').textContent = (isTonight(n) ? 'Tonight, ' : '') + longDay(n.start); $('say').textContent = n.say ? SAY[n.say][0] : F ? 'Too soon to say.' : 'Look outside.'; $('why').textContent = reason(n) + (old && n.say ? ` The live forecast isn’t loading, so this one was saved at ${clock(old)} ${longDay(old) === longDay(now) ? 'today' : 'on ' + fmt(old, { weekday: 'long' })}.` : ''); words();
     [...$('nights').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const b = n.say === 'wake' ? spell(n) : n.say === 'drive' ? n.gap : n.say ? (n.home?.seen ?? 0) >= (n.gap?.seen ?? 0) ? n.home : n.gap : null, live = isTonight(n) && now > n.dark[0].t && now < n.rise, to = live && n.say !== 'wake' ? now : b?.mid ?? n.dark[Math.min(n.dark.length - 1, 24)].t; list(n); if (n.say === 'wake') { turned = true; turn(M.stream(n.shower.w, to).az); } else if (turned) { turned = false; turn(180); }
     if (calm.matches) { T = to; go(); } else run(first ? n.set : T >= n.set && T <= n.rise ? T : n.set, to, first ? 3600 : 1800);
   }

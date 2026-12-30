@@ -1,7 +1,6 @@
 name: Space data
 
-# Twice a day: fetch asteroid flybys and the impact-risk list from NASA/JPL into space/data/space.json,
-# and a cloud forecast into space/data/sky-forecast.json, the backup for Saggart Sky Station.
+# Twice a day: fetch asteroid flybys and the impact-risk list from NASA/JPL into space/data/space.json.
 # A source that is down keeps its last good copy.
 on:
   schedule:
@@ -9,7 +8,7 @@ on:
   workflow_dispatch:            # "Run workflow" button on the Actions tab
   push:
     branches: [main]
-    paths: [space/build_space_data.py, space/build_sky_forecast.py]   # also runs once when either is first merged
+    paths: [space/build_space_data.py]   # also runs once when this is first merged
 
 permissions:
   contents: write
@@ -36,19 +35,11 @@ jobs:
         working-directory: space
         run: python build_space_data.py
 
-      - name: Save a backup cloud forecast
-        if: ${{ !cancelled() }}    # one source being down shouldn't stop the other
-        continue-on-error: true
-        working-directory: space
-        run: python build_sky_forecast.py
-
       - name: Save changes
-        if: ${{ !cancelled() }}
         run: |
           git config user.name "space-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add space/data/space.json
-          [ ! -f space/data/sky-forecast.json ] || git add space/data/sky-forecast.json
+          git add space/data/space.json space/data/sky-forecast.json
           if git diff --cached --quiet; then
             echo "Nothing new"
           else

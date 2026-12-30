@@ -1,0 +1,64 @@
+/* What happened to my town? The same map, with one story on it at a time. */
+.starts{display:flex;gap:8px;align-items:center}
+#townStart{min-height:44px;padding:0 16px;background:#fff;color:var(--sea);border:0;border-radius:3px;font-weight:700}
+.town .title,.town #dock,.town #panel,.town #story,.town .leaflet-top,.town .leaflet-tile-pane,.town .leaflet-time-pane,.town .leaflet-overlay-pane,.town .leaflet-marker-pane,.town .leaflet-popup-pane{display:none}
+#town{position:absolute;inset:0;z-index:1200;pointer-events:none;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+#town button,#town input,#town li{pointer-events:auto}
+.town-top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+#townBack{min-height:44px;padding:0 10px 0 0;border:0;background:none;font-weight:600;text-shadow:0 0 8px #0c1a6b}
+#townPick{min-height:44px;max-width:62vw;padding:0 38px 0 16px;border:1px solid var(--line);border-radius:3px;font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--sea) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") right 15px center/12px no-repeat}
+#town h2{font-weight:700;font-stretch:80%;letter-spacing:-.04em;line-height:.98;text-wrap:balance}
+
+/* Asking */
+#townAsk{margin:clamp(14px,5vh,56px) 0 0;max-width:560px}
+#townAsk h2{font-size:clamp(46px,6.2vw,84px);margin-bottom:26px}
+#townFind{display:block;width:100%;height:60px;padding:0 17px;border:0;border-radius:3px;background:#fff;color:#0d1a63;font:600 22px var(--font)}
+#townFind::placeholder{color:#5563a6;font-weight:500}
+#townList{list-style:none;margin:0;padding:0;background:#0c1a6b;border-radius:0 0 3px 3px;overflow:auto;max-height:min(312px,42vh);pointer-events:auto}
+#townList li{display:flex;align-items:baseline;gap:10px;min-height:52px;padding:14px 17px;font-size:17px;font-weight:700;cursor:pointer}
+#townList li+li{border-top:1px solid #24349a}
+#townList li span{font-weight:400;color:var(--muted);font-size:15px}
+#townList li.on{background:var(--raise)}
+#townAsk .or{margin:12px 0 0;font-size:17px;font-weight:600;text-shadow:0 0 6px var(--sea),0 0 14px var(--sea)}
+#townHere{min-height:44px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-shadow:inherit}
+#townNote{min-height:1.5em;margin-top:4px;max-width:30em;font-weight:600;color:var(--lost);text-shadow:0 0 6px var(--sea),0 0 14px var(--sea)}
+
+/* Telling */
+#townStory{position:relative;margin-top:auto;max-width:600px}
+.town.telling-town #town::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--tall,380px) + 130px);background:linear-gradient(transparent,var(--sea) 120px)}
+#townStory>*{position:relative}
+#townHead{font-size:clamp(38px,4.3vw,62px)}
+#townText{margin-top:14px;font-size:17px;line-height:1.45;color:#e4e9ff;max-width:34em;text-wrap:pretty}
+#townWords.in>*{animation:say .45s ease-out both}
+#townWords.in>p{animation-delay:.08s}
+#townBars{position:relative;height:66px;margin-top:20px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+#townBars:empty,#townKey:empty{display:none}
+#townBars .axis{position:absolute;left:0;right:0;top:43px;height:2px;background:#6f86ff}
+#townBars .bar{position:absolute;top:20px;height:23px;background:var(--lost);min-width:4px;transform-origin:left;animation:grow .8s .25s cubic-bezier(.2,.7,.2,1) both}
+#townBars .bar.on{background:#fff}
+@keyframes grow{from{transform:scaleX(0)}}
+#townBars .name{position:absolute;top:-1px;white-space:nowrap;color:var(--lost)}
+#townBars .name.on{color:#fff}
+#townBars .gap{position:absolute;top:20px;height:23px;display:flex;align-items:center;gap:8px;padding:0 6px;white-space:nowrap}
+#townBars .gap::before,#townBars .gap::after{content:"";flex:1;border-top:2px dashed #aebcff}
+#townBars .yr{position:absolute;top:48px;color:var(--muted);font-weight:500;transform:translateX(-50%)}
+#townKey{list-style:none;display:flex;flex-wrap:wrap;gap:4px 20px;margin:18px 0 0;padding:0;font-weight:600}
+#townKey li{display:flex;align-items:center;gap:8px}
+#townKey i{width:13px;height:13px;border-radius:50%}
+#townKey i.sq{border-radius:1px}
+.town-go{display:flex;align-items:center;gap:10px;margin-top:22px}
+.town-go button{min-height:52px;padding:0 22px;border:0;border-radius:3px;font-weight:700;font-size:16px}
+#townShare{background:#fff;color:#0d1a63}
+#townNext{background:#0c1a6b}
+#townDots{display:flex;gap:9px;margin-left:auto}
+#townDots i{width:10px;height:10px;border-radius:50%;background:#7288ff}
+#townDots i.on{background:#fff}
+@media (hover:hover){#townStart:hover{background:var(--lost);color:#0d1a63}#townPick:hover{background-color:var(--raise)}#townShare:hover{background:var(--lost)}#townNext:hover,#townList li:hover{background:var(--raise)}#townBack:hover{text-decoration:underline}}
+@media (min-width:760px){#townDots{margin-left:14px}
+  .town.telling-town #town::before{inset:0 auto 0 0;height:auto;width:min(820px,56vw);background:linear-gradient(90deg,var(--sea) 70%,transparent)}}
+@media (max-width:760px){
+  #town{padding:max(10px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+  .starts{gap:7px}#townStart{min-height:40px;padding:0 12px;font-size:14px}#toggle span{display:none}
+  #townText{font-size:16px}}
+@media (max-height:660px){#townHead{font-size:32px}#townText{font-size:15px;margin-top:9px}#townBars{margin-top:12px}.town-go{margin-top:12px}.town-go button{min-height:46px}#townAsk h2{font-size:42px;margin-bottom:16px}#townAsk{margin-top:8px}}
+@media (max-height:520px) and (min-width:560px){#town{padding-bottom:14px}#townStory{max-width:56vw}#townHead{font-size:27px}#townBars{transform:scale(.94);transform-origin:left}#townAsk h2{font-size:30px;margin-bottom:10px}#townFind{height:48px}}
