@@ -1,6 +1,6 @@
 {
  "approaches": {
-  "updated": "2026-12-31T13:20Z",
+  "updated": "2026-12-31T22:44Z",
   "data": [
    {
     "des": "2026 YM2",
@@ -47,6 +47,18 @@
     "kms": 2.3,
     "min_m": 3.4,
     "max_m": 7.6,
+    "measured": false,
+    "hazardous": false
+   },
+   {
+    "des": "2026 YQ3",
+    "name": "2026 YQ3",
+    "time": "2026-12-28T01:55Z",
+    "km": 3578102,
+    "moons": 9.31,
+    "kms": 9.9,
+    "min_m": 15.7,
+    "max_m": 35.2,
     "measured": false,
     "hazardous": false
    },
@@ -123,6 +135,30 @@
     "hazardous": false
    },
    {
+    "des": "2026 YR3",
+    "name": "2026 YR3",
+    "time": "2026-12-30T23:59Z",
+    "km": 175974,
+    "moons": 0.46,
+    "kms": 12.5,
+    "min_m": 10.6,
+    "max_m": 23.7,
+    "measured": false,
+    "hazardous": false
+   },
+   {
+    "des": "2026 YM3",
+    "name": "2026 YM3",
+    "time": "2027-01-02T05:10Z",
+    "km": 614762,
+    "moons": 1.6,
+    "kms": 7.3,
+    "min_m": 5.6,
+    "max_m": 12.5,
+    "measured": false,
+    "hazardous": false
+   },
+   {
     "des": "2026 XP5",
     "name": "2026 XP5",
     "time": "2027-01-03T15:39Z",
@@ -143,6 +179,18 @@
     "kms": 7.4,
     "min_m": 8.3,
     "max_m": 18.5,
+    "measured": false,
+    "hazardous": false
+   },
+   {
+    "des": "2026 YS3",
+    "name": "2026 YS3",
+    "time": "2027-01-05T06:01Z",
+    "km": 1262635,
+    "moons": 3.28,
+    "kms": 3.8,
+    "min_m": 9.0,
+    "max_m": 20.2,
     "measured": false,
     "hazardous": false
    },
@@ -245,7 +293,7 @@
   ]
  },
  "next_big": {
-  "updated": "2026-12-31T13:20Z",
+  "updated": "2026-12-31T22:44Z",
   "data": {
    "des": "2020 OP3",
    "name": "2020 OP3",
@@ -260,7 +308,7 @@
   }
  },
  "risk": {
-  "updated": "2026-12-31T13:20Z",
+  "updated": "2026-12-31T22:44Z",
   "data": {
    "total": 2285,
    "highest_torino": 0,
